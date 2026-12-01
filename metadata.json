@@ -1,0 +1,6 @@
+{
+  "name": "Fellowship Bros",
+  "description": "A Middle-earth 2D platformer inspired by Super Mario Bros, spanning The Shire, the Mines of Moria, and Mount Doom.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
