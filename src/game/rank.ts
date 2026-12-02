@@ -4,8 +4,8 @@ import type {StageRecord} from './storage';
 export interface StageRankInput {
   bossDead: boolean;
   tookDamage: boolean;
-  /** timeLeft / timeLimit, clamped to [0, 1] by the caller's math below. */
-  timeRatio: number;
+  timeLeft: number;
+  timeLimit: number;
   stageScore: number;
 }
 
@@ -14,12 +14,14 @@ export interface StageRankInput {
  * Points: boss kill 3, no damage 3, time remaining up to 2, score up to 2.
  * S >= 8, A >= 5, B >= 3, else C.
  */
-export function computeStageRank({bossDead, tookDamage, timeRatio, stageScore}: StageRankInput): StageRank {
+export function computeStageRank({bossDead, tookDamage, timeLeft, timeLimit, stageScore}: StageRankInput): StageRank {
   let rankScore = 0;
   if (bossDead) rankScore += 3;
   if (!tookDamage) rankScore += 3;
-  if (timeRatio >= 0.45) rankScore += 2;
-  else if (timeRatio >= 0.25) rankScore += 1;
+  // Multiplicative comparison on purpose: preserves the exact pre-extraction
+  // threshold behavior (division would round differently at the boundary).
+  if (timeLeft >= timeLimit * 0.45) rankScore += 2;
+  else if (timeLeft >= timeLimit * 0.25) rankScore += 1;
   if (stageScore >= 6000) rankScore += 2;
   else if (stageScore >= 3200) rankScore += 1;
 

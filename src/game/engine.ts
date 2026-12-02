@@ -1276,15 +1276,16 @@ export class GameEngine {
 
     const bossClearedBonus = !isFinalVictory && bossDead ? 1000 : 0;
     const noDamageBonus = !this.tookDamageThisStage ? 1500 : 0;
-    const stageBonus = timeBonus + bossClearedBonus + noDamageBonus;
-    this.addScore(stageBonus);
+    this.stageBonus = timeBonus + bossClearedBonus + noDamageBonus;
+    this.addScore(this.stageBonus);
 
     this.stageScore = Math.max(0, this.score - this.stageStartScore);
 
     this.stageRank = computeStageRank({
       bossDead,
       tookDamage: this.tookDamageThisStage,
-      timeRatio: this.timeLeft / this.level.timeLimit,
+      timeLeft: this.timeLeft,
+      timeLimit: this.level.timeLimit,
       stageScore: this.stageScore,
     });
 
