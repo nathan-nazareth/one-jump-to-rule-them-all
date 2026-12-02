@@ -97,6 +97,23 @@ test('field guide opens and closes', async ({page}) => {
   await expect(page.getByText('Fellowship Field Guide')).toBeHidden();
 });
 
+test('boss stage (Moria) boots, animates and tolerates blind play', async ({page}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => consoleErrors.push(String(err)));
+
+  await page.goto('/');
+  await page.getByRole('button', {name: /1-4 ·/}).click();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(6000); // boss intro, hazards, likely a death or two
+
+  const playingDelta = await canvasPixelDelta(page);
+  expect(playingDelta).toBeGreaterThan(0);
+  expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+});
+
 test('mute state persists across reloads', async ({page}) => {
   await page.goto('/');
   const canvas = page.locator('canvas');
