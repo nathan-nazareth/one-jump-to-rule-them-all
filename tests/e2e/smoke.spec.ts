@@ -1,0 +1,98 @@
+import {expect, test, type Page} from '@playwright/test';
+
+/**
+ * Samples the game canvas and returns how many pixels changed between two
+ * snapshots taken `delayMs` apart. A live simulation must animate.
+ */
+async function canvasPixelDelta(page: Page, delayMs = 450): Promise<number> {
+  return page.evaluate(
+    async (delay) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('canvas');
+      if (!canvas) throw new Error('canvas not found');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('2d context unavailable');
+      const sample = () => {
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let sum = 0;
+        for (let i = 0; i < img.length; i += 397 * 4) {
+          sum += img[i] + img[i + 1] + img[i + 2];
+        }
+        return sum;
+      };
+      const a = sample();
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      const b = sample();
+      return Math.abs(b - a);
+    },
+    delayMs
+  );
+}
+
+test('game boots to the title screen without console errors', async ({page}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => consoleErrors.push(String(err)));
+
+  await page.goto('/');
+  await expect(page).toHaveTitle(/One Jump to Rule Them All/);
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+
+  // The title screen renders animated art; give the loop a few frames.
+  await page.waitForTimeout(1200);
+  expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+
+  const blankness = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas');
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return -1;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let nonBlack = 0;
+    for (let i = 0; i < img.length; i += 997 * 4) {
+      if (img[i] + img[i + 1] + img[i + 2] > 30) nonBlack++;
+    }
+    return nonBlack;
+  });
+  expect(blankness, 'title screen should draw visible art').toBeGreaterThan(0);
+});
+
+test('starting a game animates the canvas and pausing freezes it', async ({page}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  page.on('pageerror', (err) => consoleErrors.push(String(err)));
+
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+
+  // Enter starts the game from TITLE_MENU.
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(800);
+
+  const playingDelta = await canvasPixelDelta(page);
+  expect(playingDelta, 'simulation must render motion while playing').toBeGreaterThan(0);
+
+  // P pauses; a paused simulation redraws a frozen frame (delta ~0).
+  await page.keyboard.press('KeyP');
+  await page.waitForTimeout(150);
+  const pausedDelta = await canvasPixelDelta(page, 400);
+  expect(pausedDelta, 'paused simulation must not animate').toBeLessThan(500);
+
+  // Resume and mute must not throw.
+  await page.keyboard.press('KeyP');
+  await page.keyboard.press('KeyM');
+  await page.waitForTimeout(300);
+  expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+});
+
+test('field guide opens and closes', async ({page}) => {
+  await page.goto('/');
+  await page.getByRole('button', {name: 'Field Guide', exact: true}).first().click();
+  await expect(page.getByText('Fellowship Field Guide')).toBeVisible();
+  await page.getByRole('button', {name: 'Close Field Guide'}).click();
+  await expect(page.getByText('Fellowship Field Guide')).toBeHidden();
+});

@@ -698,12 +698,13 @@ export class GameEngine {
   }
 
   private update(dt: number): void {
-    this.elapsedTime += dt;
-
     if (this.gameState !== 'PLAYING') {
-      // Gentle idle animation on title screen? No, keep world frozen or paused cleanly.
+      // Keep the world frozen on the title screen and while paused; elapsed
+      // time drives renderer animation (bobbing, water), so it must not
+      // advance outside active play.
       return;
     }
+    this.elapsedTime += dt;
 
     if (this.stageBannerTimer > 0 && !this.inSubArea) {
       this.stageBannerTimer = Math.max(0, this.stageBannerTimer - dt);

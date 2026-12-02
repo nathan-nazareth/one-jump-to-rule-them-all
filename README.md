@@ -17,6 +17,7 @@ Other scripts:
 | `npm run preview` | Serve the production build locally |
 | `npm test` | Run the Vitest unit suite once |
 | `npm run test:watch` | Vitest in watch mode |
+| `npm run test:e2e` | Playwright browser smoke tests (boots a dev server) |
 | `npm run lint` | TypeScript check (`tsc --noEmit`) |
 
 Requires Node.js 20.11+ (the Vite config uses `import.meta.dirname`).
@@ -57,6 +58,8 @@ The Vitest suite runs in bare Node — no browser required:
 - `src/game/particles.test.ts` — structural invariants of every particle factory.
 - `src/game/audio.test.ts` — the sound engine's mute state machine without a WebAudio context.
 - `src/game/storage.test.ts` — persistence round-trips against malformed data.
+
+Playwright E2E tests (`tests/e2e/`) run the real game in Chromium: boot to title, start a stage, assert the simulation animates and freezing works, and watch the console for errors across every interaction.
 
 ## Deployment
 
