@@ -24,7 +24,7 @@ Requires Node.js 22.12+ (the Vite config uses `import.meta.dirname`; the Vitest 
 
 ## Configuration
 
-Copy `.env.example` if you need environment variables; `DISABLE_HMR=true` disables Vite HMR/file-watching (useful for automated tooling editing files while the dev server runs). `GEMINI_API_KEY` and `APP_URL` are placeholders reserved for the AI Studio hosting platform; the game itself is fully client-side and makes no network calls.
+Copy `.env.example` if you need environment variables. `DISABLE_HMR=true` (as a real process environment variable, e.g. `DISABLE_HMR=true npm run dev`) disables Vite HMR/file-watching — useful for automated tooling editing files while the dev server runs. `GEMINI_API_KEY` and `APP_URL` are placeholders reserved for the AI Studio hosting platform; the game itself is fully client-side and makes no network calls.
 
 ## Architecture
 
