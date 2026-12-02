@@ -27,6 +27,7 @@ import {
 import { BossHealthBar } from './components/BossHealthBar';
 import { GameEngine } from './game/engine';
 import { LEVELS, VIEW_HEIGHT, VIEW_WIDTH } from './game/levels';
+import { loadStageRanks } from './game/storage';
 import { HeroId, HudSnapshot, InputState, StageRank } from './game/types';
 
 const INITIAL_HUD: HudSnapshot = {
@@ -94,7 +95,6 @@ const REALM_CLEAR_META: Record<number, { banner: string; deed: string }> = {
 };
 
 const CLEARED_STAGES_KEY = 'fellowship_bros_cleared_stages';
-const STAGE_RECORDS_KEY = 'fellowship_bros_stage_records';
 
 const RANK_COLOR: Record<StageRank, string> = {
   S: 'text-amber-300',
@@ -102,24 +102,6 @@ const RANK_COLOR: Record<StageRank, string> = {
   B: 'text-sky-300',
   C: 'text-stone-300',
 };
-
-function loadStageRanks(): Record<number, StageRank> {
-  try {
-    const raw = localStorage.getItem(STAGE_RECORDS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, { rank?: StageRank }>;
-    const out: Record<number, StageRank> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      const idx = Number(k);
-      if (!Number.isNaN(idx) && v?.rank && v.rank in RANK_COLOR) {
-        out[idx] = v.rank;
-      }
-    }
-    return out;
-  } catch {
-    return {};
-  }
-}
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

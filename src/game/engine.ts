@@ -1,5 +1,6 @@
 import { SoundEngine } from './audio';
 import { GRID_ROWS, LEVELS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './levels';
+import { loadStageRecords, saveStageRecords, type StageRecord } from './storage';
 import {
   createAmbientParticle,
   createCoinCollectParticles,
@@ -47,12 +48,6 @@ const JUMP_VELOCITY = -515;
 const RUN_JUMP_VELOCITY = -550;
 
 const HIGH_SCORE_KEY = 'fellowship_bros_high_score';
-const STAGE_RECORDS_KEY = 'fellowship_bros_stage_records';
-
-interface StageRecord {
-  rank: StageRank;
-  score: number;
-}
 
 const RANK_ORDER: Record<StageRank, number> = { S: 4, A: 3, B: 2, C: 1 };
 
@@ -210,16 +205,7 @@ export class GameEngine {
     try {
       const saved = localStorage.getItem(HIGH_SCORE_KEY);
       if (saved) this.highScore = Math.max(0, parseInt(saved, 10) || 0);
-      const rawRecords = localStorage.getItem(STAGE_RECORDS_KEY);
-      if (rawRecords) {
-        const parsed = JSON.parse(rawRecords) as Record<string, StageRecord>;
-        for (const [k, v] of Object.entries(parsed)) {
-          const idx = Number(k);
-          if (!Number.isNaN(idx) && v && typeof v.score === 'number' && v.rank in RANK_ORDER) {
-            this.stageRecords[idx] = v;
-          }
-        }
-      }
+      this.stageRecords = loadStageRecords();
     } catch {
       // ignore storage failure
     }
@@ -1317,7 +1303,7 @@ export class GameEngine {
         score: Math.max(this.stageScore, prevRecord?.score ?? 0),
       };
       try {
-        localStorage.setItem(STAGE_RECORDS_KEY, JSON.stringify(this.stageRecords));
+        saveStageRecords(this.stageRecords);
       } catch {
         // ignore storage error
       }
