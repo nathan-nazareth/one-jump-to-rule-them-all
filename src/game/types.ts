@@ -382,6 +382,10 @@ export interface LevelDefinition {
 
 export type StageRank = 'S' | 'A' | 'B' | 'C';
 
+export const STAGE_RANKS: readonly StageRank[] = ['S', 'A', 'B', 'C'];
+/** Higher rank value = better mastery. */
+export const RANK_VALUE: Record<StageRank, number> = {S: 4, A: 3, B: 2, C: 1};
+
 export interface ActiveBossHud {
   kind: EnemyKind;
   name: string;

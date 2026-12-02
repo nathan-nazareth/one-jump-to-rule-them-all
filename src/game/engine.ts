@@ -32,6 +32,7 @@ import {
   PlayerState,
   PowerUpForm,
   ProjectileEntity,
+  RANK_VALUE,
   StageRank,
   TileType,
 } from './types';
@@ -49,7 +50,7 @@ const RUN_JUMP_VELOCITY = -550;
 
 const HIGH_SCORE_KEY = 'fellowship_bros_high_score';
 
-const RANK_ORDER: Record<StageRank, number> = { S: 4, A: 3, B: 2, C: 1 };
+const RANK_ORDER = RANK_VALUE;
 
 export function cloneGrid(grid: number[][]): number[][] {
   return grid.map((row) => [...row]);

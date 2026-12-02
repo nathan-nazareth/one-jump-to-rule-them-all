@@ -1,4 +1,4 @@
-import type {StageRank} from './types';
+import {STAGE_RANKS, type StageRank} from './types';
 
 export const STAGE_RECORDS_KEY = 'fellowship_bros_stage_records';
 
@@ -7,7 +7,7 @@ export interface StageRecord {
   rank: StageRank;
 }
 
-const VALID_RANKS: ReadonlySet<string> = new Set<StageRank>(['S', 'A', 'B', 'C']);
+const VALID_RANKS: ReadonlySet<string> = new Set<StageRank>(STAGE_RANKS);
 
 function isStageRecord(value: unknown): value is StageRecord {
   if (typeof value !== 'object' || value === null) return false;

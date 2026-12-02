@@ -1,18 +1,24 @@
 import { Flame, ShieldAlert, Skull } from 'lucide-react';
 import { ActiveBossHud } from '../game/types';
 
-interface BossHealthBarProps {
-  boss: ActiveBossHud;
+interface BossTier {
+  border: string;
+  nameColor: string;
+  statusColor: string;
+  fill: string;
+  rim: string;
+  statusText: string;
+  Icon: typeof Skull;
 }
 
-export function BossHealthBar({ boss }: BossHealthBarProps) {
+/** Pure mapping from health ratio/phase to the display tier. */
+export function resolveBossTier(boss: ActiveBossHud): BossTier {
   const ratio = boss.maxHp > 0 ? Math.max(0, Math.min(1, boss.hp / boss.maxHp)) : 0;
-  const pct = Math.round(ratio * 100);
 
   const isCritical = ratio <= 0.35;
   const isWounded = !isCritical && (ratio <= 0.6 || boss.phaseTwo);
 
-  const tier = isCritical
+  return isCritical
     ? {
         border: 'border-red-500/80',
         nameColor: 'text-red-200',
@@ -41,6 +47,17 @@ export function BossHealthBar({ boss }: BossHealthBarProps) {
           statusText: 'Guarded',
           Icon: ShieldAlert,
         };
+}
+
+interface BossHealthBarProps {
+  boss: ActiveBossHud;
+}
+
+export function BossHealthBar({ boss }: BossHealthBarProps) {
+  const ratio = boss.maxHp > 0 ? Math.max(0, Math.min(1, boss.hp / boss.maxHp)) : 0;
+  const pct = Math.round(ratio * 100);
+
+  const tier = resolveBossTier(boss);
 
   const StatusIcon = tier.Icon;
 
