@@ -553,6 +553,8 @@ export default function App() {
             ref={canvasRef}
             width={VIEW_WIDTH}
             height={VIEW_HEIGHT}
+            role="img"
+            aria-label="Game viewport"
             className="w-full h-full block pixel-canvas"
           />
 
