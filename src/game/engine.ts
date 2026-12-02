@@ -161,6 +161,7 @@ export class GameEngine {
 
   private bossCollapseActive = false;
   private bossCollapseCol = 0;
+  private leverTiles: Array<{col: number; row: number}> = [];
   private bossCollapseTimer = 0;
   private bossVictoryWalk = false;
   private stageBannerTimer = 0;
@@ -369,6 +370,12 @@ export class GameEngine {
     this.touchingWallDir = 0;
     this.ambientTimer = 0;
     this.fireworkTimer = 0;
+    this.leverTiles = [];
+    for (const [rowIndex, row] of this.tiles.entries()) {
+      for (const [colIndex, tile] of row.entries()) {
+        if (tile === TileType.AXE_LEVER) this.leverTiles.push({col: colIndex, row: rowIndex});
+      }
+    }
 
     if (resetCheckpoint) {
       this.tookDamageThisStage = false;
@@ -951,21 +958,19 @@ export class GameEngine {
     if (!this.inSubArea && this.level.isBossStage) {
       const col = Math.floor((this.player.x + this.player.width / 2) / TILE_SIZE);
       const row = Math.floor((this.player.y + this.player.height / 2) / TILE_SIZE);
-      if (
-        row >= 8 &&
-        row <= 11 &&
-        col >= 154 &&
-        col <= 156 &&
-        this.tiles[10][155] === TileType.AXE_LEVER
-      ) {
-        this.tiles[10][155] = TileType.EMPTY;
+      const lever = this.leverTiles.find(
+        (l) => Math.abs(col - l.col) <= 1 && row >= l.row - 2 && row <= l.row + 1
+      );
+      if (lever) {
+        this.tiles[lever.row][lever.col] = TileType.EMPTY;
+        this.leverTiles = this.leverTiles.filter((l) => l !== lever);
         this.bossCollapseActive = true;
-        this.bossCollapseCol = 153;
+        this.bossCollapseCol = lever.col - 2;
         this.bossCollapseTimer = 0.05;
         this.sound.bridgeCollapse();
         this.sound.bossRoar();
         this.triggerShake(8, 0.9);
-        this.addScore(5000, 155 * TILE_SIZE, 9 * TILE_SIZE, '#fbbf24', '+5000');
+        this.addScore(5000, lever.col * TILE_SIZE, (lever.row - 1) * TILE_SIZE, '#fbbf24', '+5000');
       } else if (this.level.isFinalStage && this.player.x + this.player.width >= this.level.goalX - 6) {
         const sauronAlive = this.enemies.some((e) => e.kind === 'SAURON' && e.alive);
         if (!sauronAlive) {
