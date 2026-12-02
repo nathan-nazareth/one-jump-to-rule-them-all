@@ -1,6 +1,7 @@
 import { SoundEngine } from './audio';
 import { GRID_ROWS, LEVELS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './levels';
 import { loadStageRecords, saveStageRecords, type StageRecord } from './storage';
+import { computeStageRank, mergeStageRecord } from './rank';
 import {
   createAmbientParticle,
   createCoinCollectParticles,
@@ -32,7 +33,6 @@ import {
   PlayerState,
   PowerUpForm,
   ProjectileEntity,
-  RANK_VALUE,
   StageRank,
   TileType,
 } from './types';
@@ -49,8 +49,6 @@ const JUMP_VELOCITY = -515;
 const RUN_JUMP_VELOCITY = -550;
 
 const HIGH_SCORE_KEY = 'fellowship_bros_high_score';
-
-const RANK_ORDER = RANK_VALUE;
 
 export function cloneGrid(grid: number[][]): number[][] {
   return grid.map((row) => [...row]);
@@ -1277,37 +1275,25 @@ export class GameEngine {
 
     const bossClearedBonus = !isFinalVictory && bossDead ? 1000 : 0;
     const noDamageBonus = !this.tookDamageThisStage ? 1500 : 0;
-    this.stageBonus = timeBonus + bossClearedBonus + noDamageBonus;
-    this.addScore(this.stageBonus);
+    const stageBonus = timeBonus + bossClearedBonus + noDamageBonus;
+    this.addScore(stageBonus);
 
     this.stageScore = Math.max(0, this.score - this.stageStartScore);
 
-    let rankScore = 0;
-    if (bossDead) rankScore += 3;
-    if (!this.tookDamageThisStage) rankScore += 3;
-    if (this.timeLeft >= this.level.timeLimit * 0.45) rankScore += 2;
-    else if (this.timeLeft >= this.level.timeLimit * 0.25) rankScore += 1;
-    if (this.stageScore >= 6000) rankScore += 2;
-    else if (this.stageScore >= 3200) rankScore += 1;
-
-    this.stageRank =
-      rankScore >= 8 ? 'S' : rankScore >= 5 ? 'A' : rankScore >= 3 ? 'B' : 'C';
+    this.stageRank = computeStageRank({
+      bossDead,
+      tookDamage: this.tookDamageThisStage,
+      timeRatio: this.timeLeft / this.level.timeLimit,
+      stageScore: this.stageScore,
+    });
 
     const prevRecord = this.stageRecords[this.stageIndex];
-    const betterRank = !prevRecord || RANK_ORDER[this.stageRank] > RANK_ORDER[prevRecord.rank];
-    const betterScore = !prevRecord || this.stageScore > prevRecord.score;
-    this.isNewStageRecord = betterRank || betterScore;
+    const {record, improved} = mergeStageRecord(prevRecord, this.stageRank, this.stageScore);
+    this.isNewStageRecord = improved;
 
-    if (this.isNewStageRecord) {
-      this.stageRecords[this.stageIndex] = {
-        rank: betterRank ? this.stageRank : prevRecord.rank,
-        score: Math.max(this.stageScore, prevRecord?.score ?? 0),
-      };
-      try {
-        saveStageRecords(this.stageRecords);
-      } catch {
-        // ignore storage error
-      }
+    if (improved) {
+      this.stageRecords[this.stageIndex] = record;
+      saveStageRecords(this.stageRecords);
     }
   }
 
