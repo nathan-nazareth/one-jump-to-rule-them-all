@@ -97,7 +97,6 @@ function isOneWayBridge(t: TileType): boolean {
 }
 
 export class GameEngine {
-  private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private sound = new SoundEngine();
   private onHudChange: (hud: HudSnapshot) => void;
@@ -201,7 +200,6 @@ export class GameEngine {
   private fireworkTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, onHudChange: (hud: HudSnapshot) => void) {
-    this.canvas = canvas;
     const context = canvas.getContext('2d');
     if (!context) {
       throw new Error('Could not initialize 2D canvas context');
