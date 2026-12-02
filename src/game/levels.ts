@@ -88,12 +88,14 @@ function buildShireLevel(): LevelDefinition {
   // Opening ? & Brick cluster (SMB 1-1 homage)
   g[9][16] = TileType.RUNE_COIN;
   g[9][18] = TileType.RUNE_LEMBAS; // Dedicated Lembas Bread
+  g[9][19] = TileType.RUNE_ATHELAS; // Fragrant Kingsfoil protective ward
   g[9][20] = TileType.BRICK;
   g[9][21] = TileType.RUNE_POWER; // Lembas Bread / Flame of Anor
   g[9][22] = TileType.BRICK;
   g[9][23] = TileType.RUNE_SPRING; // Spring Boots
   g[9][24] = TileType.BRICK;
   g[5][22] = TileType.RUNE_COIN;
+  g[5][24] = TileType.RUNE_HORN; // Horn of Gondor rally blast
 
   // Pipes (Hobbit chimneys)
   placePipe(g, 28, 11, 12); // 2 tall
@@ -121,6 +123,7 @@ function buildShireLevel(): LevelDefinition {
 
   // Multi-coin block & Ring section
   fillRect(g, 92, 9, 3, 1, TileType.BRICK);
+  g[9][93] = TileType.RUNE_STAFF; // White Staff lightning powerup!
   g[9][95] = TileType.MULTI_COIN_BRICK;
 
   g[9][101] = TileType.BRICK;
@@ -239,13 +242,16 @@ function buildShireLevel(): LevelDefinition {
       { kind: 'GOBLIN', col: 51, row: 12 },
       { kind: 'GOBLIN', col: 53, row: 12 },
       { kind: 'SPIDER', col: 46, row: 9 },
+      { kind: 'WARG_RIDER', col: 62, row: 12, patrolCols: [59, 66] },
       { kind: 'ARCHER', col: 78, row: 12, patrolCols: [74, 83] },
       { kind: 'GOBLIN', col: 81, row: 4, patrolCols: [80, 85] },
       { kind: 'URUK', col: 96, row: 12 },
+      { kind: 'BOMBER_ORC', col: 98, row: 12, patrolCols: [91, 102] },
       { kind: 'GOBLIN', col: 104, row: 12 },
       { kind: 'GOBLIN', col: 106, row: 12 },
       { kind: 'ARCHER', col: 112, row: 12, patrolCols: [108, 116] },
       { kind: 'SPIDER', col: 120, row: 10 },
+      { kind: 'ARCHER', col: 138, row: 12, patrolCols: [134, 141] },
       { kind: 'LOBELIA', col: 151, row: 12, patrolCols: [141, 158] },
     ],
   };
@@ -278,6 +284,7 @@ function buildMirkwoodLevel(): LevelDefinition {
   g[9][12] = TileType.BRICK;
   g[9][13] = TileType.RUNE_COIN;
   g[9][14] = TileType.RUNE_BLADE; // Sting glows blue near Spiders!
+  g[9][16] = TileType.RUNE_ATHELAS;
 
   // Canopy boughs & Spring Boots showcase
   fillRect(g, 20, 9, 6, 1, TileType.BRIDGE);
@@ -295,6 +302,7 @@ function buildMirkwoodLevel(): LevelDefinition {
   // Deep forest thickets
   g[9][53] = TileType.RUNE_LEMBAS;
   fillRect(g, 54, 9, 5, 1, TileType.BRICK);
+  g[9][55] = TileType.RUNE_STAFF;
   g[9][56] = TileType.MULTI_COIN_BRICK;
   placePipe(g, 62, 10, 12); // Secret pipe to Thranduil's Barrel Vault!
   g[9][65] = TileType.RUNE_ROCKET;
@@ -310,6 +318,7 @@ function buildMirkwoodLevel(): LevelDefinition {
 
   // Wood-elf outpost beyond river
   g[9][106] = TileType.RUNE_LEMBAS;
+  g[5][106] = TileType.RUNE_HORN;
   fillRect(g, 107, 9, 4, 1, TileType.BRICK);
   g[9][108] = TileType.RUNE_MAGNET;
   g[5][108] = TileType.RUNE_MAGNET;
@@ -442,14 +451,18 @@ function buildMirkwoodLevel(): LevelDefinition {
       { kind: 'GOBLIN', col: 17, row: 12 },
       { kind: 'GOBLIN', col: 24, row: 12 },
       { kind: 'SPIDER', col: 33, row: 10 },
+      { kind: 'WARG_RIDER', col: 36, row: 12, patrolCols: [34, 42] },
       { kind: 'ARCHER', col: 30, row: 5, patrolCols: [28, 32] },
       { kind: 'GOBLIN', col: 52, row: 12 },
+      { kind: 'BOMBER_ORC', col: 60, row: 12, patrolCols: [53, 61] },
       { kind: 'ARCHER', col: 66, row: 12, patrolCols: [64, 74] },
       { kind: 'URUK', col: 70, row: 12 },
       { kind: 'SPIDER', col: 76, row: 9 },
       { kind: 'ARCHER', col: 87, row: 12, patrolCols: [84, 92] },
+      { kind: 'RINGWRAITH', col: 89, row: 7, patrolCols: [82, 93] },
       { kind: 'NAZGUL_BAT', col: 98, row: 6, patrolCols: [93, 103] },
       { kind: 'ARCHER', col: 108, row: 12, patrolCols: [105, 112] },
+      { kind: 'TROLL', col: 121, row: 12, patrolCols: [117, 130] },
       { kind: 'ARCHER', col: 125, row: 12 },
       { kind: 'GIANT_SPIDER', col: 151, row: 12, patrolCols: [141, 159] },
     ],
@@ -478,6 +491,7 @@ function buildLaketownLevel(): LevelDefinition {
   g[9][11] = TileType.RUNE_POWER;
   g[9][12] = TileType.BRICK;
   g[9][13] = TileType.RUNE_COIN;
+  g[9][15] = TileType.RUNE_ATHELAS;
   fillRect(g, 18, 9, 5, 1, TileType.BRICK);
   g[9][21] = TileType.RUNE_SPRING;
   g[9][23] = TileType.RUNE_SPRING;
@@ -487,6 +501,7 @@ function buildLaketownLevel(): LevelDefinition {
   g[9][47] = TileType.BRICK;
   g[9][48] = TileType.RUNE_STAR;
   g[9][49] = TileType.RUNE_EAGLE;
+  g[5][49] = TileType.RUNE_HORN;
   g[9][51] = TileType.RUNE_EAGLE;
   fillRect(g, 55, 9, 6, 1, TileType.BRIDGE);
   g[9][58] = TileType.MULTI_COIN_BRICK; // Alfrid's hidden tax stash!
@@ -503,7 +518,7 @@ function buildLaketownLevel(): LevelDefinition {
   // Checkpoint Pier 3 (85..114)
   g[9][93] = TileType.BRICK;
   g[9][94] = TileType.RUNE_MAGNET;
-  g[9][95] = TileType.BRICK;
+  g[9][95] = TileType.RUNE_STAFF;
   g[9][96] = TileType.RUNE_BLADE;
   fillRect(g, 99, 5, 4, 1, TileType.BRICK);
   g[5][100] = TileType.RUNE_RING;
@@ -617,14 +632,17 @@ function buildLaketownLevel(): LevelDefinition {
       { kind: 'ARCHER', col: 21, row: 12, patrolCols: [16, 25] },
       { kind: 'ALFRID', col: 24, row: 12, patrolCols: [16, 26] },
       { kind: 'GOBLIN', col: 45, row: 12 },
+      { kind: 'BOMBER_ORC', col: 52, row: 12, patrolCols: [45, 62] },
       { kind: 'ALFRID', col: 56, row: 12, patrolCols: [50, 65] },
       { kind: 'ARCHER', col: 58, row: 8, patrolCols: [55, 60] },
       { kind: 'ARCHER', col: 63, row: 5, patrolCols: [62, 66] },
       { kind: 'NAZGUL_BAT', col: 79, row: 6, patrolCols: [74, 83] },
       { kind: 'ARCHER', col: 94, row: 12, patrolCols: [90, 99] },
       { kind: 'ALFRID', col: 97, row: 12, patrolCols: [91, 105] },
+      { kind: 'WARG_RIDER', col: 100, row: 12, patrolCols: [90, 108] },
       { kind: 'URUK', col: 102, row: 12 },
       { kind: 'NAZGUL_BAT', col: 121, row: 5, patrolCols: [116, 127] },
+      { kind: 'RINGWRAITH', col: 137, row: 6, patrolCols: [131, 143] },
       { kind: 'ALFRID', col: 139, row: 12, patrolCols: [133, 142] },
       { kind: 'ARCHER', col: 148, row: 7, patrolCols: [145, 153] },
       { kind: 'MASTER', col: 151, row: 12, patrolCols: [143, 157] },
@@ -664,6 +682,7 @@ function buildMoriaLevel(): LevelDefinition {
   g[9][12] = TileType.RUNE_SPRING;
   g[9][13] = TileType.RUNE_COIN;
   g[9][14] = TileType.RUNE_SPRING;
+  g[9][15] = TileType.RUNE_ATHELAS;
 
   // Stepped Dwarven columns
   fillRect(g, 19, 11, 2, 2, TileType.STONE_STEP);
@@ -680,6 +699,7 @@ function buildMoriaLevel(): LevelDefinition {
   g[9][46] = TileType.RUNE_PHIAL;
   fillRect(g, 42, 5, 5, 1, TileType.BRICK);
   g[5][42] = TileType.RUNE_ROCKET;
+  g[5][43] = TileType.RUNE_HORN;
   g[5][44] = TileType.RUNE_ROCKET;
 
   // Stone pipes with Mirkwood spiders
@@ -693,6 +713,7 @@ function buildMoriaLevel(): LevelDefinition {
   g[9][80] = TileType.RUNE_MITHRIL;
   g[9][82] = TileType.RUNE_MITHRIL;
   g[5][80] = TileType.RUNE_1UP;
+  g[9][87] = TileType.RUNE_STAFF;
   g[9][89] = TileType.RUNE_LEMBAS;
 
   // Brick fortress with Goblin Archers
@@ -733,6 +754,7 @@ function buildMoriaLevel(): LevelDefinition {
   sub[6][6] = TileType.RUNE_LEMBAS;
   sub[6][8] = TileType.RUNE_1UP;
   sub[6][11] = TileType.RUNE_PHIAL;
+  sub[6][13] = TileType.RUNE_STAFF;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -820,16 +842,20 @@ function buildMoriaLevel(): LevelDefinition {
       { kind: 'GOBLIN', col: 15, row: 12 },
       { kind: 'URUK', col: 31, row: 12 },
       { kind: 'ARCHER', col: 45, row: 4, patrolCols: [42, 46] },
+      { kind: 'BOMBER_ORC', col: 42, row: 12, patrolCols: [38, 50] },
       { kind: 'GOBLIN', col: 44, row: 12 },
       { kind: 'URUK', col: 48, row: 12 },
       { kind: 'SPIDER', col: 52, row: 10 },
       { kind: 'SPIDER', col: 57, row: 9 },
       { kind: 'NAZGUL_BAT', col: 66, row: 7, patrolCols: [62, 72] },
       { kind: 'ARCHER', col: 80, row: 12, patrolCols: [76, 82] },
+      { kind: 'TROLL', col: 88, row: 12, patrolCols: [84, 98] },
       { kind: 'ARCHER', col: 94, row: 8, patrolCols: [92, 97] },
       { kind: 'GOBLIN', col: 97, row: 12 },
+      { kind: 'WARG_RIDER', col: 100, row: 12, patrolCols: [95, 105] },
       { kind: 'URUK', col: 124, row: 12 },
       { kind: 'ARCHER', col: 125, row: 12, patrolCols: [122, 126] },
+      { kind: 'RINGWRAITH', col: 129, row: 7, patrolCols: [122, 133] },
       { kind: 'LAVA_SPARK', col: 136, row: 13 },
       { kind: 'BALROG', col: 147, row: 8, patrolCols: [137, 152] },
     ],
@@ -856,6 +882,7 @@ function buildIsengardLevel(): LevelDefinition {
   g[9][11] = TileType.RUNE_POWER;
   g[9][12] = TileType.BRICK;
   g[9][13] = TileType.RUNE_COIN;
+  g[9][14] = TileType.RUNE_ATHELAS;
   fillRect(g, 18, 10, 2, 3, TileType.STONE_STEP);
   fillRect(g, 25, 9, 6, 1, TileType.BRICK);
   g[9][26] = TileType.RUNE_ROCKET;
@@ -870,6 +897,7 @@ function buildIsengardLevel(): LevelDefinition {
   fillRect(g, 65, 9, 6, 1, TileType.STONE_STEP);
   g[9][65] = TileType.RUNE_ENT; // Paired Ent-draught to storm Isengard!
   g[9][66] = TileType.RUNE_ENT;
+  g[9][67] = TileType.RUNE_HORN;
   g[9][68] = TileType.RUNE_SPRING;
   g[9][70] = TileType.RUNE_SPRING;
   g[9][74] = TileType.MULTI_COIN_BRICK;
@@ -890,6 +918,7 @@ function buildIsengardLevel(): LevelDefinition {
   fillRect(g, 121, 9, 5, 1, TileType.BRICK);
   g[9][121] = TileType.RUNE_PHIAL;
   g[5][121] = TileType.RUNE_PHIAL;
+  g[9][122] = TileType.RUNE_STAFF;
   g[9][123] = TileType.RUNE_MAGNET;
   g[5][123] = TileType.RUNE_MAGNET;
   g[9][125] = TileType.RUNE_BLADE;
@@ -924,6 +953,7 @@ function buildIsengardLevel(): LevelDefinition {
   sub[6][8] = TileType.RUNE_EAGLE;
   sub[6][9] = TileType.RUNE_EAGLE;
   sub[6][11] = TileType.RUNE_1UP;
+  sub[6][13] = TileType.RUNE_HORN;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -1009,20 +1039,25 @@ function buildIsengardLevel(): LevelDefinition {
       { kind: 'URUK', col: 15, row: 12 },
       { kind: 'ARCHER', col: 28, row: 8, patrolCols: [25, 30] },
       { kind: 'GOBLIN', col: 28, row: 12 },
+      { kind: 'WARG_RIDER', col: 32, row: 12, patrolCols: [25, 38] },
       { kind: 'GOBLIN', col: 40, row: 12 },
       { kind: 'URUK', col: 45, row: 12 },
       { kind: 'LAVA_SPARK', col: 50, row: 13 },
       { kind: 'LAVA_SPARK', col: 57, row: 13 },
       { kind: 'ARCHER', col: 67, row: 8, patrolCols: [65, 70] },
+      { kind: 'BOMBER_ORC', col: 69, row: 12, patrolCols: [62, 76] },
       { kind: 'URUK', col: 72, row: 12 },
       { kind: 'ARCHER', col: 78, row: 4, patrolCols: [76, 80] },
       { kind: 'NAZGUL_BAT', col: 82, row: 6, patrolCols: [76, 86] },
+      { kind: 'TROLL', col: 85, row: 12, patrolCols: [81, 91] },
       { kind: 'SPIDER', col: 92, row: 10 },
       { kind: 'LAVA_SPARK', col: 109, row: 13 },
       { kind: 'NAZGUL_BAT', col: 110, row: 5, patrolCols: [104, 115] },
       { kind: 'ARCHER', col: 123, row: 12, patrolCols: [119, 126] },
       { kind: 'URUK', col: 124, row: 12 },
+      { kind: 'RINGWRAITH', col: 128, row: 6, patrolCols: [119, 134] },
       { kind: 'ARCHER', col: 133, row: 12 },
+      { kind: 'ARCHER', col: 139, row: 8, patrolCols: [136, 140] },
       { kind: 'SARUMAN', col: 151, row: 12, patrolCols: [143, 158] },
     ],
   };
@@ -1051,6 +1086,7 @@ function buildMordorLevel(): LevelDefinition {
   // Opening power-up & blocks
   g[9][8] = TileType.RUNE_LEMBAS;
   g[9][10] = TileType.RUNE_POWER;
+  g[9][12] = TileType.RUNE_ATHELAS;
   g[9][14] = TileType.BRICK;
   g[9][15] = TileType.RUNE_SPRING;
   g[5][15] = TileType.RUNE_SPRING;
@@ -1069,6 +1105,7 @@ function buildMordorLevel(): LevelDefinition {
   fillRect(g, 62, 9, 5, 1, TileType.STONE_STEP);
   g[5][62] = TileType.RUNE_BLADE;
   g[5][64] = TileType.RUNE_RING; // One Ring before the big push!
+  g[5][66] = TileType.RUNE_HORN;
   placePipe(g, 72, 10, 12);
 
   // Checkpoint at col 83
@@ -1092,6 +1129,7 @@ function buildMordorLevel(): LevelDefinition {
   // Approach to Sammath Naur Bridge
   fillRect(g, 120, 9, 5, 1, TileType.STONE_STEP);
   g[9][120] = TileType.RUNE_BLADE;
+  g[9][121] = TileType.RUNE_STAFF;
   g[9][122] = TileType.RUNE_BLADE; // Anduril Flame of the West!
   g[9][124] = TileType.RUNE_MITHRIL;
   g[9][126] = TileType.RUNE_MITHRIL; // Mithril Armor for the Sauron duel!
@@ -1156,18 +1194,22 @@ function buildMordorLevel(): LevelDefinition {
     enemies: [
       { kind: 'GOBLIN', col: 18, row: 12 },
       { kind: 'LAVA_SPARK', col: 26, row: 13 },
+      { kind: 'WARG_RIDER', col: 36, row: 12, patrolCols: [30, 44] },
       { kind: 'URUK', col: 38, row: 12 },
       { kind: 'ARCHER', col: 39, row: 12, patrolCols: [36, 42] },
       { kind: 'LAVA_SPARK', col: 47, row: 13 },
       { kind: 'LAVA_SPARK', col: 52, row: 13 },
       { kind: 'ARCHER', col: 64, row: 8, patrolCols: [62, 66] },
+      { kind: 'BOMBER_ORC', col: 65, row: 12, patrolCols: [59, 71] },
       { kind: 'NAZGUL_BAT', col: 65, row: 6, patrolCols: [60, 71] },
       { kind: 'SPIDER', col: 72, row: 10 },
       { kind: 'LAVA_SPARK', col: 79, row: 13 },
       { kind: 'ARCHER', col: 90, row: 8, patrolCols: [88, 92] },
+      { kind: 'TROLL', col: 92, row: 12, patrolCols: [85, 102] },
       { kind: 'URUK', col: 100, row: 12 },
       { kind: 'NAZGUL_BAT', col: 109, row: 6, patrolCols: [104, 114] },
       { kind: 'ARCHER', col: 122, row: 8, patrolCols: [120, 124] },
+      { kind: 'RINGWRAITH', col: 123, row: 6, patrolCols: [117, 130] },
       { kind: 'GOBLIN', col: 122, row: 12 },
       { kind: 'LAVA_SPARK', col: 135, row: 13 },
       { kind: 'SAURON', col: 147, row: 8, patrolCols: [137, 152] },

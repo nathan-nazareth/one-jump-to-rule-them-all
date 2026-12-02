@@ -16,7 +16,8 @@ export type PowerUpForm =
   | 'ROCKET'
   | 'MITHRIL'
   | 'EAGLE'
-  | 'BLADE';
+  | 'BLADE'
+  | 'WIZARD_WHITE';
 
 export type BiomeType =
   | 'SHIRE'
@@ -74,6 +75,9 @@ export enum TileType {
   ICE_PLANK = 36, // Lake-town black-ice frosted pier planks (low-friction slide)
   VENT_BASE = 37, // Solid grate/fissure base for periodic fire/magma jets
   RUNE_LEMBAS = 38, // Dedicated Lembas Bread block (always spawns Lembas)
+  RUNE_STAFF = 39, // Spawns Gandalf the White's Staff (piercing lightning beams)
+  RUNE_HORN = 40, // Spawns Horn of Gondor (sonic blast + rally speed)
+  RUNE_ATHELAS = 41, // Spawns Kingsfoil / Athelas Herb (ward shield + vitality)
 }
 
 export type HazardKind = 'TRAP_SPIKE' | 'FIRE_JET' | 'SAW_BLADE';
@@ -87,6 +91,10 @@ export type EnemyKind =
   | 'NAZGUL_BAT'
   | 'LAVA_SPARK'
   | 'ALFRID'
+  | 'WARG_RIDER'
+  | 'BOMBER_ORC'
+  | 'TROLL'
+  | 'RINGWRAITH'
   | 'LOBELIA'
   | 'GIANT_SPIDER'
   | 'MASTER'
@@ -107,13 +115,19 @@ export type ItemKind =
   | 'FEATHER_GWAIHIR'
   | 'STING_BLADE'
   | 'ENT_DRAUGHT'
-  | 'PHIAL_GALADRIEL';
+  | 'PHIAL_GALADRIEL'
+  | 'STAFF_WHITE'
+  | 'HORN_GONDOR'
+  | 'ATHELAS_HERB';
 
 export type ProjectileKind =
   | 'PLAYER_FIRE'
   | 'PLAYER_ARROW'
   | 'PLAYER_AXE'
+  | 'PLAYER_LIGHT'
   | 'ORC_AXE'
+  | 'TROLL_BOULDER'
+  | 'SHADOW_BOLT'
   | 'BALROG_FIRE'
   | 'GOLD_BAG'
   | 'SARUMAN_ORB'
@@ -156,6 +170,9 @@ export interface PlayerState {
   phialTimer: number;
   phialLevel: number;
   phialWispCooldown: number;
+  wizardLevel: number;
+  hornTimer: number;
+  athelasWard: number;
   slamming: boolean;
   invulnTimer: number;
   coyoteTimer: number;
@@ -420,6 +437,8 @@ export interface HudSnapshot {
   giantSeconds: number;
   giantStacks: number;
   phialSeconds: number;
+  hornSeconds: number;
+  athelasWard: number;
   muted: boolean;
   inSubArea: boolean;
   defeatedEnemies: number;

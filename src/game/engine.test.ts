@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {GameEngine} from './engine';
-import {LEVELS} from './levels';
+import {LEVELS, TILE_SIZE} from './levels';
+import {TileType} from './types';
 import {makeCanvasStub, makeHudCapture, FrameStepper} from './engine.test-helpers';
 
 describe('GameEngine simulation (canvas stubbed)', () => {
@@ -151,5 +152,188 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     expect(hud?.score).not.toBeNaN();
     expect(hud?.coins).not.toBeNaN();
     expect(hud?.lives).toBeGreaterThan(0);
+  });
+
+  it('breaks a BRICK tile into EMPTY immediately when hit from below by jumping', () => {
+    const {engine, capture} = boot(0);
+    // Let player settle firmly onto the starting ground
+    stepper.run(20);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const grid: number[][] = eng.tiles;
+    const targetCol = Math.floor((eng.player.x + eng.player.width / 2) / TILE_SIZE);
+    const targetRow = Math.floor(eng.player.y / TILE_SIZE) - 2;
+    grid[targetRow][targetCol] = TileType.BRICK;
+
+    expect(eng.player.form).toBe('HALFLING');
+    expect(eng.player.onGround).toBe(true);
+    engine.setInputKey('jump', true);
+    stepper.run(30);
+    engine.setInputKey('jump', false);
+
+    expect(grid[targetRow][targetCol]).toBe(TileType.EMPTY);
+    expect(capture.get()?.score).toBeGreaterThanOrEqual(50);
+  });
+
+  it('applies STAFF_WHITE, HORN_GONDOR, and ATHELAS_HERB powerups and updates HUD', () => {
+    const {engine, capture} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+
+    // Collect STAFF_WHITE -> WIZARD_WHITE + fires PLAYER_LIGHT projectile
+    eng.collectItem({
+      id: 9001,
+      kind: 'STAFF_WHITE',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(capture.get()?.form).toBe('WIZARD_WHITE');
+    expect(capture.get()?.formTier).toBe(1);
+
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(eng.projectiles.some((p: {kind: string}) => p.kind === 'PLAYER_LIGHT')).toBe(true);
+
+    // Collect HORN_GONDOR -> sets hornTimer / hornSeconds and clears nearby enemies
+    eng.enemies.push({
+      id: 9002,
+      kind: 'GOBLIN',
+      x: eng.player.x + 80,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 26,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: eng.player.x + 80,
+      homeY: eng.player.y,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    });
+    eng.collectItem({
+      id: 9003,
+      kind: 'HORN_GONDOR',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(capture.get()?.hornSeconds).toBeGreaterThan(0);
+    expect(eng.enemies.find((e: {id: number}) => e.id === 9002)?.alive).toBe(false);
+
+    // Collect ATHELAS_HERB -> grants stackable ward that absorbs hurtPlayer without losing WIZARD_WHITE
+    eng.collectItem({
+      id: 9004,
+      kind: 'ATHELAS_HERB',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(capture.get()?.athelasWard).toBe(1);
+    eng.player.invulnTimer = 0;
+    eng.hurtPlayer();
+    expect(eng.player.athelasWard).toBe(0);
+    expect(eng.player.form).toBe('WIZARD_WHITE');
+  });
+
+  it('simulates TROLL multi-HP combat and BOMBER_ORC rock-shattering explosion', () => {
+    const {engine} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const grid: number[][] = eng.tiles;
+
+    // Bomber Orc detonates on defeat and shatters adjacent breakable brick
+    const bx = 240;
+    const by = 320;
+    const brickCol = Math.floor((bx + 16) / TILE_SIZE);
+    const brickRow = Math.floor(by / TILE_SIZE);
+    grid[brickRow][brickCol] = TileType.BRICK;
+
+    const bomber = {
+      id: 9101,
+      kind: 'BOMBER_ORC',
+      x: bx,
+      y: by,
+      vx: 0,
+      vy: 0,
+      width: 28,
+      height: 28,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: bx,
+      homeY: by,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.enemies.push(bomber);
+    eng.defeatEnemyByImpact(bomber, 1, 'FIRE');
+    expect(bomber.alive).toBe(false);
+    expect(grid[brickRow][brickCol]).toBe(TileType.EMPTY);
+
+    // Cave Troll takes multiple hits via damageHeavyEnemy
+    const troll = {
+      id: 9102,
+      kind: 'TROLL',
+      x: 400,
+      y: 320,
+      vx: 0,
+      vy: 0,
+      width: 42,
+      height: 46,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: 400,
+      homeY: 320,
+      actionTimer: 0,
+      hp: 3,
+      maxHp: 3,
+    };
+    eng.enemies.push(troll);
+    eng.damageHeavyEnemy(troll, 1, 1, 'FIRE');
+    expect(troll.hp).toBe(2);
+    expect(troll.alive).toBe(true);
+    eng.damageHeavyEnemy(troll, 2, 1, 'FIRE');
+    expect(troll.hp).toBe(0);
+    expect(troll.alive).toBe(false);
   });
 });

@@ -16,6 +16,7 @@ function makePlayer(): PlayerState {
     istariLevel: 1,
     rocketLevel: 1,
     bladeLevel: 1,
+    wizardLevel: 1,
     maxAirSprings: 1,
     maxEagleFlaps: 1,
     armorHits: 1,
@@ -31,6 +32,8 @@ function makePlayer(): PlayerState {
     starTimer: 0,
     giantTimer: 0,
     phialTimer: 0,
+    hornTimer: 0,
+    athelasWard: 0,
     animTime: 0,
   } as unknown as PlayerState;
 }
@@ -40,12 +43,19 @@ describe('formTierFor', () => {
     ['ISTARI', 3, 'istariLevel', 3],
     ['ROCKET', 4, 'rocketLevel', 4],
     ['BLADE', 2, 'bladeLevel', 2],
+    ['WIZARD_WHITE', 3, 'wizardLevel', 3],
     ['SPRING', 5, 'maxAirSprings', 5],
     ['EAGLE', 3, 'maxEagleFlaps', 3],
   ] as const)('reads the %s level', (form, _tier, field, value) => {
     const player = makePlayer();
     (player as unknown as Record<string, number>)[field] = value;
     expect(formTierFor(form, player)).toBe(value);
+  });
+
+  it('defaults WIZARD_WHITE tier to at least 1', () => {
+    const player = makePlayer();
+    player.wizardLevel = 0;
+    expect(formTierFor('WIZARD_WHITE', player)).toBe(1);
   });
 
   it('clamps MITHRIL armor hits to at least 1', () => {

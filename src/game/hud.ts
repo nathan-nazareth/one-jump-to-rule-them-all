@@ -20,6 +20,8 @@ export function formTierFor(form: PowerUpForm, player: PlayerState): number {
       return Math.max(1, player.armorHits);
     case 'LEMBAS':
       return player.sizeBonus + 1;
+    case 'WIZARD_WHITE':
+      return player.wizardLevel || 1;
     default:
       return 1;
   }

@@ -8,7 +8,9 @@ import {
   Feather,
   Flame,
   Heart,
+  Leaf,
   Magnet,
+  Megaphone,
   Pause,
   Play,
   Rocket,
@@ -21,6 +23,7 @@ import {
   Trophy,
   Volume2,
   VolumeX,
+  Wand2,
   X,
   Zap,
 } from 'lucide-react';
@@ -55,6 +58,8 @@ const INITIAL_HUD: HudSnapshot = {
   giantSeconds: 0,
   giantStacks: 0,
   phialSeconds: 0,
+  hornSeconds: 0,
+  athelasWard: 0,
   muted: false,
   inSubArea: false,
   defeatedEnemies: 0,
@@ -78,6 +83,7 @@ const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   MITHRIL: 'Mithril Mail',
   EAGLE: 'Gwaihir Wings',
   BLADE: 'Sting Blade',
+  WIZARD_WHITE: 'White Staff',
 };
 
 const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
@@ -354,6 +360,8 @@ export default function App() {
               <div className="flex items-center gap-1.5">
                 {hud.form === 'ISTARI' ? (
                   <Flame className="w-4 h-4 text-orange-400" />
+                ) : hud.form === 'WIZARD_WHITE' ? (
+                  <Wand2 className="w-4 h-4 text-amber-100" />
                 ) : hud.form === 'ROCKET' ? (
                   <Rocket className="w-4 h-4 text-red-400" />
                 ) : hud.form === 'SPRING' ? (
@@ -373,7 +381,7 @@ export default function App() {
                     : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
                       ? 'Dwarven Axe'
                       : FORM_LABEL[hud.form]}
-                  {hud.form === 'ISTARI' || hud.form === 'BLADE'
+                  {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
                     ? hud.formTier > 1
                       ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
                       : ''
@@ -402,6 +410,20 @@ export default function App() {
                         : ''}
                 </span>
               </div>
+
+              {hud.athelasWard > 0 && (
+                <div className="flex items-center gap-1 text-emerald-300 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Leaf className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Kingsfoil x{hud.athelasWard}</span>
+                </div>
+              )}
+
+              {hud.hornSeconds > 0 && (
+                <div className="flex items-center gap-1 text-amber-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Megaphone className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Horn {hud.hornSeconds}s</span>
+                </div>
+              )}
 
               {hud.giantSeconds > 0 && (
                 <div className="flex items-center gap-1 text-lime-300 font-semibold whitespace-nowrap font-mono-tabular">
@@ -505,7 +527,7 @@ export default function App() {
                 : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
                   ? 'Dwarven Axe'
                   : FORM_LABEL[hud.form]}
-              {hud.form === 'ISTARI' || hud.form === 'BLADE'
+              {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
                 ? hud.formTier > 1
                   ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
                   : ''
@@ -534,6 +556,10 @@ export default function App() {
                     : ''}
             </span>
             <div className="flex items-center gap-3 font-mono-tabular font-semibold">
+              {hud.athelasWard > 0 && (
+                <span className="text-emerald-300">Kingsfoil x{hud.athelasWard}</span>
+              )}
+              {hud.hornSeconds > 0 && <span className="text-amber-200">Horn {hud.hornSeconds}s</span>}
               {hud.giantSeconds > 0 && (
                 <span className="text-lime-300">
                   Ent{hud.giantStacks > 1 ? ` x${hud.giantStacks}` : ''} {hud.giantSeconds}s
@@ -1003,25 +1029,28 @@ export default function App() {
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
                       Relics &amp; Power-Ups
                     </div>
+                    <p><strong className="text-stone-100">Staff of the White:</strong> Fires piercing lightning bolts that shatter rocks and unlocks slow-fall hover while holding Jump.</p>
+                    <p><strong className="text-stone-100">Horn of Gondor:</strong> Unleashes a sonic blast clearing projectiles, stunning foes, and granting +18% rally speed &amp; jump.</p>
+                    <p><strong className="text-stone-100">Kingsfoil (Athelas):</strong> Grants up to 4 protective ward shields that absorb hits before losing your current form.</p>
                     <p><strong className="text-stone-100">Feather of Gwaihir:</strong> Hold Jump to glide and press mid-air for 3–7 wing flaps.</p>
                     <p><strong className="text-stone-100">Sting Blade:</strong> Glows blue near enemies; slash &amp; parry bolts, gaining sword waves on repeat pickups.</p>
-                    <p><strong className="text-stone-100">Lembas &amp; Ent-draught:</strong> Stack multiple times to grow larger, smash bricks, and tank extra hits.</p>
-                    <p><strong className="text-stone-100">Phial &amp; Starlight Magnet:</strong> Repeat pickups extend duration, widen starlight ward/pull, and speed up parries.</p>
+                    <p><strong className="text-stone-100">Lembas &amp; Ent-draught:</strong> Stack to grow larger, break bricks on jump or dash, and tank extra hits.</p>
                     <p><strong className="text-stone-100">Istari / Rocket / Spring / Mithril:</strong> Stack multi-shot volleys, extra air dashes/jumps, and ward hits.</p>
-                    <p><strong className="text-stone-100">Star of Eärendil / Ring:</strong> Classic star-invincibility — repeat pickups extend duration.</p>
+                    <p><strong className="text-stone-100">Phial, Magnet &amp; Star:</strong> Extend starlight invincibility, widen coin pull, and slow nearby dangers.</p>
                   </div>
 
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Secret Pipes &amp; 6 Realm Bosses
+                      Foes, Pipes &amp; 6 Realms
                     </div>
-                    <p><strong className="text-emerald-300">Secret Pipes (▼):</strong> Stand atop any pipe marked with a golden ▼ chevron and press Down / S to enter treasure vaults or Warp Zones.</p>
-                    <p><strong className="text-stone-100">1-1 The Shire:</strong> Bramble thorns · Lobelia · Goal: Board Bucklebury Ferry</p>
-                    <p><strong className="text-stone-100">1-2 Mirkwood:</strong> Web snares &amp; venom thorns · Giant Spider · Goal: Ride Wine Barrel</p>
-                    <p><strong className="text-stone-100">1-3 Lake-town:</strong> Black-ice planks &amp; caltrops · Master · Goal: Fire Wind-Lance</p>
-                    <p><strong className="text-stone-100">1-4 Moria:</strong> Retracting blade traps · Balrog · Goal: Sound East-gate Horn</p>
-                    <p><strong className="text-stone-100">1-5 Isengard:</strong> Foundry saws &amp; flame vents · Saruman · Goal: Claim Palantír</p>
-                    <p><strong className="text-stone-100">1-6 Mount Doom:</strong> Magma geysers &amp; Morgul traps · Sauron · Goal: Cast the Ring</p>
+                    <p><strong className="text-emerald-300">Rock Smash &amp; Pipes (▼):</strong> Jump beneath bricks or stone steps in any form to shatter them; press Down / S on ▼ pipes to enter vaults.</p>
+                    <p><strong className="text-amber-200">New Foes:</strong> Warg Riders pounce fast; Bomber Orcs detonate on defeat (shattering bricks &amp; foes); Cave Trolls take 3 hits and hurl boulders; Ringwraiths fire Morgul bolts.</p>
+                    <p><strong className="text-stone-100">1-1 The Shire:</strong> Bramble thorns · Lobelia · Goal: Bucklebury Ferry</p>
+                    <p><strong className="text-stone-100">1-2 Mirkwood:</strong> Web snares · Giant Spider · Goal: Wine Barrel</p>
+                    <p><strong className="text-stone-100">1-3 Lake-town:</strong> Black-ice planks · Master · Goal: Wind-Lance</p>
+                    <p><strong className="text-stone-100">1-4 Moria:</strong> Blade traps · Balrog · Goal: East-gate Horn</p>
+                    <p><strong className="text-stone-100">1-5 Isengard:</strong> Foundry saws · Saruman · Goal: Palantír</p>
+                    <p><strong className="text-stone-100">1-6 Mount Doom:</strong> Magma geysers · Sauron · Goal: Cast the Ring</p>
                   </div>
                 </div>
               </div>
@@ -1095,13 +1124,15 @@ export default function App() {
                   ? 'Rocket'
                   : hud.form === 'BLADE'
                     ? 'Slash'
-                    : hud.form === 'ISTARI'
-                      ? hud.hero === 'LEGOLAS'
-                        ? 'Bow'
-                        : hud.hero === 'GIMLI'
-                          ? 'Axe'
-                          : 'Flame'
-                      : 'Action'}
+                    : hud.form === 'WIZARD_WHITE'
+                      ? 'Staff'
+                      : hud.form === 'ISTARI'
+                        ? hud.hero === 'LEGOLAS'
+                          ? 'Bow'
+                          : hud.hero === 'GIMLI'
+                            ? 'Axe'
+                            : 'Flame'
+                        : 'Action'}
               </button>
               <button
                 type="button"

@@ -541,6 +541,31 @@ export class SoundEngine {
     }
   }
 
+  public hornBlast(): void {
+    this.playTone(220.0, 0.18, 'sawtooth', 0.085);
+    this.playTone(329.63, 0.24, 'sawtooth', 0.08, undefined, 0.09);
+    this.playTone(440.0, 0.42, 'triangle', 0.095, undefined, 0.18);
+    this.playTone(659.25, 0.48, 'triangle', 0.07, undefined, 0.22);
+  }
+
+  public lightningCast(): void {
+    this.playNoise(0.06, 0.07);
+    this.playTone(980, 0.07, 'square', 0.06, 1760);
+    this.playTone(1320, 0.1, 'triangle', 0.055, 620, 0.04);
+  }
+
+  public athelasHeal(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.11, 'triangle', 0.07, undefined, idx * 0.05);
+    });
+  }
+
+  public trollSlam(): void {
+    this.playNoise(0.16, 0.11);
+    this.playTone(95, 0.18, 'triangle', 0.1, 42);
+  }
+
   public death(delay = 0): void {
     this.stopMusic();
     const notes = [493.88, 523.25, 493.88, 440.0, 392.0, 349.23, 329.63];

@@ -69,7 +69,12 @@ const ITEM_KINDS = [
   'STING_BLADE',
   'ENT_DRAUGHT',
   'PHIAL_GALADRIEL',
+  'STAFF_WHITE',
+  'HORN_GONDOR',
+  'ATHELAS_HERB',
 ] as const;
+
+const NEW_ENEMY_KINDS = ['WARG_RIDER', 'BOMBER_ORC', 'TROLL', 'RINGWRAITH'] as const;
 
 function expectFiniteParticles(particles: readonly Particle[], label: string) {
   expect(particles.length, `${label} count`).toBeGreaterThan(0);
@@ -95,6 +100,10 @@ describe('particle factories', () => {
     for (const method of defeatMethods) {
       expectFiniteParticles(createEnemyDefeatParticles(makeEnemy(), method), `defeat ${method}`);
       expectFiniteParticles(createEnemyDefeatParticles(makeEnemy(), method, -1), `defeat ${method} flipped`);
+    }
+    for (const kind of NEW_ENEMY_KINDS) {
+      const enemy = {...makeEnemy(), kind};
+      expectFiniteParticles(createEnemyDefeatParticles(enemy, 'STOMP'), `defeat ${kind}`);
     }
   });
 

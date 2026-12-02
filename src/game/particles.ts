@@ -309,6 +309,47 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
         drag: 2.6,
       });
       break;
+
+    case 'STAFF_WHITE':
+      addRing('#f8fafc', 8, 52, 0.4);
+      addRing('#fde047', 4, 34, 0.28);
+      addBurst(16, ['#ffffff', '#e0f2fe', '#fde047', '#38bdf8'], {
+        shape: 'STAR',
+        minSpd: 105,
+        maxSpd: 235,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 30,
+        drag: 2.5,
+      });
+      break;
+
+    case 'HORN_GONDOR':
+      addRing('#fbbf24', 10, 68, 0.46);
+      addRing('#ef4444', 6, 44, 0.34);
+      addBurst(18, ['#fbbf24', '#fef08a', '#f97316', '#ffffff'], {
+        shape: 'SPARK',
+        minSpd: 130,
+        maxSpd: 270,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 120,
+        drag: 2.2,
+      });
+      break;
+
+    case 'ATHELAS_HERB':
+      addRing('#34d399', 8, 44, 0.38);
+      addBurst(14, ['#34d399', '#86efac', '#10b981', '#fde047'], {
+        shape: 'LEAF',
+        minSpd: 80,
+        maxSpd: 185,
+        sizeMin: 5,
+        sizeMax: 8.5,
+        gravity: 90,
+        drag: 2.4,
+      });
+      break;
   }
 
   return out;
@@ -454,6 +495,18 @@ export function createEnemyDefeatParticles(
       break;
     case 'ALFRID':
       palette = ['#fbbf24', '#fef08a', '#292524', '#78350f'];
+      break;
+    case 'WARG_RIDER':
+      palette = ['#78716c', '#44403c', '#991b1b', '#e2e8f0'];
+      break;
+    case 'BOMBER_ORC':
+      palette = ['#f97316', '#fde047', '#dc2626', '#292524'];
+      break;
+    case 'TROLL':
+      palette = ['#57534e', '#44403c', '#78716c', '#a8a29e'];
+      break;
+    case 'RINGWRAITH':
+      palette = ['#09090b', '#3f3f46', '#7c3aed', '#ef4444'];
       break;
     default:
       palette = ['#f97316', '#fde047', '#cbd5e1'];
