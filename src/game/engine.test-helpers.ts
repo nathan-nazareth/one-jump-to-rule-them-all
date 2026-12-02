@@ -3,8 +3,14 @@ import type {HudSnapshot} from './types';
 
 export const DT_MS = 16.672; // ~60fps
 
-export function makeCanvasStub(): HTMLCanvasElement {
+export interface CtxSaveCounts {
+  save: number;
+  restore: number;
+}
+
+export function makeCanvasStub(): HTMLCanvasElement & {__ctxCounts: CtxSaveCounts} {
   const gradientStub = {addColorStop: () => {}};
+  const counts: CtxSaveCounts = {save: 0, restore: 0};
   const ctxStub = new Proxy<Record<string | symbol, unknown>>(
     {},
     {
@@ -18,6 +24,16 @@ export function makeCanvasStub(): HTMLCanvasElement {
         if (prop === 'getImageData') {
           return () => ({data: new Uint8ClampedArray(4)});
         }
+        if (prop === 'save') {
+          return () => {
+            counts.save++;
+          };
+        }
+        if (prop === 'restore') {
+          return () => {
+            counts.restore++;
+          };
+        }
         return (..._args: unknown[]) => undefined;
       },
       set() {
@@ -25,8 +41,8 @@ export function makeCanvasStub(): HTMLCanvasElement {
       },
     }
   );
-  return new Proxy(
-    {getContext: () => ctxStub},
+  const canvas = new Proxy(
+    {getContext: () => ctxStub, __ctxCounts: counts},
     {
       get(target, prop) {
         if (prop in target) return target[prop as keyof typeof target];
@@ -36,7 +52,8 @@ export function makeCanvasStub(): HTMLCanvasElement {
         return true;
       },
     }
-  ) as unknown as HTMLCanvasElement;
+  ) as unknown as HTMLCanvasElement & {__ctxCounts: CtxSaveCounts};
+  return canvas;
 }
 
 export function makeHudCapture() {

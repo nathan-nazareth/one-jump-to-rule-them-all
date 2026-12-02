@@ -61,6 +61,12 @@ describe('GameEngine cross-stage simulation smoke', () => {
       expect(['PLAYING', 'PAUSED', 'STAGE_CLEAR', 'GAME_OVER', 'VICTORY', 'TITLE_MENU']).toContain(
         engine.getState()
       );
+      // Canvas state stack must not leak across a long session: saves and
+      // restores stay balanced (within one open wrapper) per frame.
+      const counts = (canvas as HTMLCanvasElement & {__ctxCounts: {save: number; restore: number}}).__ctxCounts;
+      expect(counts.save, `${level.code} ctx saves`)
+        .toBeGreaterThan(0);
+      expect(counts.save - counts.restore, `${level.code} ctx state stack leak`).toBeLessThanOrEqual(2);
       engine.destroy();
     });
   }
