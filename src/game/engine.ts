@@ -937,13 +937,14 @@ export class GameEngine {
       const col = Math.floor((this.player.x + this.player.width / 2) / TILE_SIZE);
       const row = Math.floor((this.player.y + this.player.height / 2) / TILE_SIZE);
       if (
-        row >= 7 &&
+        row >= 6 &&
         row <= 9 &&
-        col >= 138 &&
-        col <= 140 &&
-        this.tiles[8][139] === TileType.FLOODGATE_LEVER
+        col >= 137 &&
+        col <= 141 &&
+        this.leverTiles.some((l) => l.col === 139 && l.row === 8)
       ) {
         this.tiles[8][139] = TileType.USED_BLOCK;
+        this.leverTiles = this.leverTiles.filter((l) => !(l.col === 139 && l.row === 8));
         this.floodWaveActive = true;
         this.floodWaveX = 117 * TILE_SIZE;
         this.floodHitBoss = false;
