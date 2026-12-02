@@ -32,3 +32,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Enforce bundle size budget
+        run: |
+          SIZE=$(wc -c < dist/assets/index-*.js)
+          echo "Bundle size: $SIZE bytes"
+          if [ "$SIZE" -gt 600000 ]; then
+            echo "Bundle exceeds 600KB budget"
+            exit 1
+          fi
