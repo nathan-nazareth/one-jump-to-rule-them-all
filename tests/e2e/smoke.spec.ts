@@ -96,3 +96,24 @@ test('field guide opens and closes', async ({page}) => {
   await page.getByRole('button', {name: 'Close Field Guide'}).click();
   await expect(page.getByText('Fellowship Field Guide')).toBeHidden();
 });
+
+test('mute state persists across reloads', async ({page}) => {
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+
+  await page.keyboard.press('KeyM');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('fellowship_bros_muted')))
+    .toBe('1');
+
+  await page.reload();
+  await expect(canvas).toBeVisible();
+  // Engine reads the persisted mute flag in its constructor and reports it
+  // back through the HUD (button aria-pressed reflects sound off).
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('fellowship_bros_muted')))
+    .toBe('1');
+  const muteButton = page.getByRole('button', {name: 'Turn sound on'});
+  await expect(muteButton).toBeVisible();
+});

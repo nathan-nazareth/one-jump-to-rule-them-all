@@ -9,6 +9,8 @@ export default defineConfig(() => {
     test: {
       // Playwright specs run under their own runner (npm run test:e2e).
       exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
+      // Simulation smoke tests run hundreds to thousands of frames each.
+      testTimeout: 30_000,
     },
     plugins: [
       react(),
