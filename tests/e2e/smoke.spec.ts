@@ -1,4 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
+import {devices} from '@playwright/test';
 
 /**
  * Samples the game canvas and returns how many pixels changed between two
@@ -112,6 +113,25 @@ test('boss stage (Moria) boots, animates and tolerates blind play', async ({page
   const playingDelta = await canvasPixelDelta(page);
   expect(playingDelta).toBeGreaterThan(0);
   expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+});
+
+test('touch pad drives input on a phone-sized viewport', async ({browser}) => {
+  const phone = devices['iPhone 13'];
+  const consoleErrors: string[] = [];
+  const context = await browser.newContext({...phone});
+  const page = await context.newPage();
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  await page.goto('/');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+
+  await page.getByRole('button', {name: 'Move Right'}).tap();
+  await page.getByRole('button', {name: /jump/i}).tap();
+  await page.waitForTimeout(600);
+  expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+  await context.close();
 });
 
 test('mute state persists across reloads', async ({page}) => {
