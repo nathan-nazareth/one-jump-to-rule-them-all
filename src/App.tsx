@@ -626,7 +626,7 @@ export default function App() {
 
               <div className="relative z-10 max-w-2xl my-auto">
                 <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
-                  Fellowship Bros
+                  One Jump to Rule Them All
                 </h1>
                 <p className="mt-1.5 text-xs sm:text-sm text-stone-200 leading-relaxed max-w-xl">
                   Battle across six realms from Bag End to Sammath Naur. Confront Lobelia, the Giant
