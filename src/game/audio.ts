@@ -153,6 +153,7 @@ export class SoundEngine {
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
     if (!this.ctx) {
+      if (typeof window === 'undefined') return null;
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
@@ -266,7 +267,7 @@ export class SoundEngine {
         this.playTone(step.bass, step.dur * 1.4, 'triangle', 0.04);
       }
 
-      this.musicTimer = window.setTimeout(scheduleNext, step.dur * 1000);
+      this.musicTimer = setTimeout(scheduleNext, step.dur * 1000) as unknown as number;
     };
 
     scheduleNext();
