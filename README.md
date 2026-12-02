@@ -20,7 +20,7 @@ Other scripts:
 | `npm run test:e2e` | Playwright browser smoke tests (boots a dev server) |
 | `npm run lint` | TypeScript check (`tsc --noEmit`) |
 
-Requires Node.js 20.11+ (the Vite config uses `import.meta.dirname`).
+Requires Node.js 22.12+ (the Vite config uses `import.meta.dirname`; the Vitest toolchain needs `Map.groupBy`).
 
 ## Configuration
 
