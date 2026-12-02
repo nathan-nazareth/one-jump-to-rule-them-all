@@ -134,6 +134,24 @@ test('touch pad drives input on a phone-sized viewport', async ({browser}) => {
   await context.close();
 });
 
+test('each hero starts a playable game', async ({page}) => {
+  const consoleErrors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  for (const heroName of ['Legolas', 'Gimli', 'Hobbit']) {
+    await page.goto('/');
+    await page.getByRole('button', {name: new RegExp(heroName)}).click();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1200);
+    const delta = await canvasPixelDelta(page, 300);
+    expect(delta, `${heroName} game should animate`).toBeGreaterThan(0);
+    await page.keyboard.press('KeyP'); // pause before reload
+  }
+  expect(consoleErrors, consoleErrors.join('\n')).toEqual([]);
+});
+
 test('mute state persists across reloads', async ({page}) => {
   await page.goto('/');
   const canvas = page.locator('canvas');
