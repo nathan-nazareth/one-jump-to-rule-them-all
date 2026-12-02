@@ -135,7 +135,38 @@ describe('LEVELS data integrity', () => {
         expect(platform.col + platform.widthCols).toBeLessThanOrEqual(level.widthCols);
         expect(platform.endCol).toBeGreaterThanOrEqual(0);
         expect(platform.endCol + platform.widthCols).toBeLessThanOrEqual(level.widthCols);
+        expect(platform.row).toBeGreaterThanOrEqual(0);
+        expect(platform.row).toBeLessThan(level.tiles.length);
+        expect(platform.endRow).toBeGreaterThanOrEqual(0);
+        expect(platform.endRow).toBeLessThan(level.tiles.length);
         expect(platform.speed).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('places pipe warps and sub-area coins inside bounds', () => {
+    for (const level of LEVELS) {
+      for (const warp of level.pipeWarps ?? []) {
+        expect(warp.col).toBeGreaterThanOrEqual(0);
+        expect(warp.col).toBeLessThan(level.widthCols);
+        expect(warp.row).toBeGreaterThanOrEqual(0);
+        expect(warp.row).toBeLessThan(level.tiles.length);
+        expect(warp.targetX).toBeGreaterThanOrEqual(0);
+        expect(warp.targetY).toBeGreaterThanOrEqual(0);
+        if (warp.targetStageIndex !== undefined) {
+          expect(warp.targetStageIndex, `${level.code} warp target stage`).toBeGreaterThanOrEqual(0);
+          expect(warp.targetStageIndex).toBeLessThan(LEVELS.length);
+        }
+      }
+      if (level.subAreaTiles && level.subAreaCoins) {
+        const subWidth = level.subAreaTiles[0].length;
+        const subHeight = level.subAreaTiles.length;
+        for (const coin of level.subAreaCoins) {
+          expect(coin.col, `${level.code} subArea coin col`).toBeGreaterThanOrEqual(0);
+          expect(coin.col).toBeLessThan(subWidth);
+          expect(coin.row).toBeGreaterThanOrEqual(0);
+          expect(coin.row).toBeLessThan(subHeight);
+        }
       }
     }
   });
