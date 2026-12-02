@@ -50,8 +50,10 @@ The engine is a single class driven by a fixed clamped-delta `requestAnimationFr
 
 The Vitest suite runs in bare Node — no browser required:
 
-- `src/game/levels.test.ts` — validates every level's grid integrity (spawns, coins, enemies, hazards, platforms, bounds).
+- `src/game/levels.test.ts` — validates every level's grid integrity (spawns, coins, enemies, hazards, platforms, pipe warps, sub-areas, bounds).
 - `src/game/engine.test.ts` — drives `GameEngine` through a stubbed canvas and a deterministic frame stepper (lifecycle, pause semantics, stage flow, destroy).
+- `src/game/engine.stages.test.ts` — full simulation smoke of every stage under held input, including canvas state-stack leak detection.
+- `src/game/rank.test.ts` — mastery-rank thresholds and stage-record merging.
 - `src/game/particles.test.ts` — structural invariants of every particle factory.
 - `src/game/audio.test.ts` — the sound engine's mute state machine without a WebAudio context.
 - `src/game/storage.test.ts` — persistence round-trips against malformed data.
