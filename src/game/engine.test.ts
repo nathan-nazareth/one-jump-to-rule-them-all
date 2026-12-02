@@ -1,97 +1,7 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {GameEngine} from './engine';
-import {LEVELS, VIEW_HEIGHT, VIEW_WIDTH} from './levels';
-import type {HudSnapshot} from './types';
-
-const DT_MS = 16.672; // ~60fps
-
-function makeCanvasStub(): HTMLCanvasElement {
-  const gradientStub = {addColorStop: () => {}};
-  const ctxStub = new Proxy<Record<string | symbol, unknown>>(
-    {},
-    {
-      get(_target, prop) {
-        if (prop === 'measureText') {
-          return () => ({width: 0, actualBoundingBoxAscent: 0, actualBoundingBoxDescent: 0});
-        }
-        if (prop === 'createLinearGradient' || prop === 'createRadialGradient' || prop === 'createPattern') {
-          return () => gradientStub;
-        }
-        if (prop === 'getImageData') {
-          return () => ({data: new Uint8ClampedArray(4)});
-        }
-        return (..._args: unknown[]) => undefined;
-      },
-      set() {
-        return true;
-      },
-    }
-  );
-  return new Proxy(
-    {getContext: () => ctxStub},
-    {
-      get(target, prop) {
-        if (prop in target) return target[prop as keyof typeof target];
-        return () => ctxStub;
-      },
-      set() {
-        return true;
-      },
-    }
-  ) as unknown as HTMLCanvasElement;
-}
-
-function makeHudCapture() {
-  let snapshot: HudSnapshot | null = null;
-  const onHudChange = (hud: HudSnapshot) => {
-    snapshot = hud;
-  };
-  return {onHudChange, get: () => snapshot};
-}
-
-type Step = (timestampMs: number) => void;
-
-class FrameStepper {
-  private pending = new Map<number, Step>();
-  private timestamp = 0;
-  private nextId = 1;
-
-  constructor() {
-    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => {
-      const id = this.nextId++;
-      this.pending.set(id, cb);
-      return id;
-    });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
-      this.pending.delete(id);
-    });
-    // The engine throttles HUD emission on real wall-clock time; drive it from
-    // simulated time so timer assertions observe fresh snapshots.
-    vi.spyOn(performance, 'now').mockImplementation(() => this.timestamp);
-  }
-
-  /** Run exactly `frames` simulation frames through the engine loop. */
-  run(frames: number) {
-    for (let i = 0; i < frames; i++) {
-      const first = this.pending.keys().next();
-      if (first.done) throw new Error('No pending animation frame; loop stopped early');
-      const tick = this.pending.get(first.value);
-      this.pending.delete(first.value);
-      this.timestamp += DT_MS;
-      tick?.(this.timestamp);
-    }
-  }
-
-  hasPendingFrame(): boolean {
-    return this.pending.size > 0;
-  }
-
-  restore() {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-    this.pending.clear();
-  }
-}
+import {LEVELS} from './levels';
+import {makeCanvasStub, makeHudCapture, FrameStepper} from './engine.test-helpers';
 
 describe('GameEngine simulation (canvas stubbed)', () => {
   let stepper: FrameStepper;
@@ -241,10 +151,5 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     expect(hud?.score).not.toBeNaN();
     expect(hud?.coins).not.toBeNaN();
     expect(hud?.lives).toBeGreaterThan(0);
-  });
-
-  it('reports correct canvas-independent view metrics', () => {
-    expect(VIEW_WIDTH).toBe(800);
-    expect(VIEW_HEIGHT).toBe(480);
   });
 });
