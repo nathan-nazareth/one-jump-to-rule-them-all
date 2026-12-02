@@ -1040,7 +1040,10 @@ export default function App() {
           </div>
 
           {/* Touch / Click Arcade Pad for Mobile & Tablet */}
-          <div className="flex md:hidden w-full items-center justify-between gap-4 pt-1">
+          <div
+            className="flex md:hidden w-full items-center justify-between gap-4 pt-1"
+            onContextMenu={(e) => e.preventDefault()}
+          >
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1049,7 +1052,7 @@ export default function App() {
                 onPointerUp={() => setTouchKey('left', false)}
                 onPointerLeave={() => setTouchKey('left', false)}
                 onPointerCancel={() => setTouchKey('left', false)}
-                className="w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
+                className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
@@ -1060,7 +1063,7 @@ export default function App() {
                 onPointerUp={() => setTouchKey('down', false)}
                 onPointerLeave={() => setTouchKey('down', false)}
                 onPointerCancel={() => setTouchKey('down', false)}
-                className="w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
+                className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowDown className="w-5 h-5" />
               </button>
@@ -1071,7 +1074,7 @@ export default function App() {
                 onPointerUp={() => setTouchKey('right', false)}
                 onPointerLeave={() => setTouchKey('right', false)}
                 onPointerCancel={() => setTouchKey('right', false)}
-                className="w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
+                className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowRight className="w-5 h-5" />
               </button>
@@ -1084,7 +1087,7 @@ export default function App() {
                 onPointerUp={() => setTouchKey('run', false)}
                 onPointerLeave={() => setTouchKey('run', false)}
                 onPointerCancel={() => setTouchKey('run', false)}
-                className="h-12 px-4 rounded-xl bg-orange-600 active:bg-orange-500 text-white font-bold text-sm"
+                className="touch-none h-12 px-4 rounded-xl bg-orange-600 active:bg-orange-500 text-white font-bold text-sm"
               >
                 {hud.form === 'ROCKET'
                   ? 'Rocket'
@@ -1104,7 +1107,7 @@ export default function App() {
                 onPointerUp={() => setTouchKey('jump', false)}
                 onPointerLeave={() => setTouchKey('jump', false)}
                 onPointerCancel={() => setTouchKey('jump', false)}
-                className="h-12 px-5 rounded-xl bg-emerald-500 active:bg-emerald-400 text-stone-950 font-bold text-sm"
+                className="touch-none h-12 px-5 rounded-xl bg-emerald-500 active:bg-emerald-400 text-stone-950 font-bold text-sm"
               >
                 Jump
               </button>
