@@ -28,6 +28,7 @@ function fillRect(
 
 function placePipe(grid: number[][], col: number, topRow: number, bottomRow: number): void {
   if (topRow < 0 || bottomRow >= grid.length) return;
+  if (col < 0 || col + 1 >= grid[0].length) return;
   grid[topRow][col] = TileType.PIPE_TOP_L;
   grid[topRow][col + 1] = TileType.PIPE_TOP_R;
   for (let r = topRow + 1; r <= bottomRow; r++) {
