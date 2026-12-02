@@ -104,6 +104,17 @@ const RING_MELODY: NoteStep[] = [
   { freq: 587.33, dur: 0.11 },
 ];
 
+/** Every biome theme plus the Ring invincibility theme. */
+const THEME_MELODIES: Record<BiomeType | 'RING', NoteStep[]> = {
+  SHIRE: SHIRE_MELODY,
+  MIRKWOOD: MIRKWOOD_MELODY,
+  LAKETOWN: LAKETOWN_MELODY,
+  MORIA: MORIA_MELODY,
+  ISENGARD: ISENGARD_MELODY,
+  MORDOR: MORDOR_MELODY,
+  RING: RING_MELODY,
+};
+
 const SOUND_MUTED_KEY = 'fellowship_bros_muted';
 
 export class SoundEngine {
@@ -234,20 +245,7 @@ export class SoundEngine {
 
     const scheduleNext = () => {
       if (this.muted || !this.currentTheme) return;
-      const melody =
-        this.currentTheme === 'RING'
-          ? RING_MELODY
-          : this.currentTheme === 'SHIRE'
-            ? SHIRE_MELODY
-            : this.currentTheme === 'MIRKWOOD'
-              ? MIRKWOOD_MELODY
-              : this.currentTheme === 'LAKETOWN'
-                ? LAKETOWN_MELODY
-                : this.currentTheme === 'MORIA'
-                  ? MORIA_MELODY
-                  : this.currentTheme === 'ISENGARD'
-                    ? ISENGARD_MELODY
-                    : MORDOR_MELODY;
+      const melody = THEME_MELODIES[this.currentTheme];
 
       const step = melody[this.stepIndex % melody.length];
       this.stepIndex++;
