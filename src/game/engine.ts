@@ -161,6 +161,7 @@ export class GameEngine {
 
   private bossCollapseActive = false;
   private bossCollapseCol = 0;
+  private bossBridgeRow = 11;
   private leverTiles: Array<{col: number; row: number}> = [];
   private bossCollapseTimer = 0;
   private bossVictoryWalk = false;
@@ -371,9 +372,11 @@ export class GameEngine {
     this.ambientTimer = 0;
     this.fireworkTimer = 0;
     this.leverTiles = [];
+    this.bossBridgeRow = 11;
     for (const [rowIndex, row] of this.tiles.entries()) {
       for (const [colIndex, tile] of row.entries()) {
         if (tile === TileType.AXE_LEVER) this.leverTiles.push({col: colIndex, row: rowIndex});
+        if (tile === TileType.BOSS_BRIDGE) this.bossBridgeRow = rowIndex;
       }
     }
 
@@ -842,8 +845,14 @@ export class GameEngine {
       if (this.bossCollapseTimer <= 0) {
         this.bossCollapseTimer = 0.08;
         if (this.bossCollapseCol >= 136) {
-          this.tiles[11][this.bossCollapseCol] = TileType.EMPTY;
-          this.spawnParticles(this.bossCollapseCol * TILE_SIZE + 16, 11 * TILE_SIZE, '#f97316', 6, 140);
+          this.tiles[this.bossBridgeRow][this.bossCollapseCol] = TileType.EMPTY;
+          this.spawnParticles(
+            this.bossCollapseCol * TILE_SIZE + 16,
+            this.bossBridgeRow * TILE_SIZE,
+            '#f97316',
+            6,
+            140
+          );
           this.bossCollapseCol--;
         } else {
           this.bossCollapseActive = false;
