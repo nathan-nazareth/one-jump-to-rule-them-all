@@ -802,6 +802,7 @@ export class GameEngine {
         if (this.pendingWarpStage !== undefined) {
           const warpStage = this.pendingWarpStage;
           this.pendingWarpStage = undefined;
+          if (warpStage < 0 || warpStage >= LEVELS.length) return;
           const carryForm = this.player.form;
           const carryStacks = {
             sizeBonus: this.player.sizeBonus,
