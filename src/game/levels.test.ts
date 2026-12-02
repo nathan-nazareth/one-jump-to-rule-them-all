@@ -187,6 +187,46 @@ describe('LEVELS data integrity', () => {
     }
   });
 
+  it('has landing ground under spawn and near the goal', () => {
+    for (const level of LEVELS) {
+      // Spawn: some column within ±1 of the spawn column must have solid
+      // ground within a few rows below the spawn point, or the player
+      // spawns into an immediate fall.
+      const spawnCol = Math.floor(level.spawnX / TILE_SIZE);
+      const spawnRow = Math.floor(level.spawnY / TILE_SIZE);
+      let spawnGround = false;
+      for (let c = Math.max(0, spawnCol - 1); c <= spawnCol + 1; c++) {
+        for (let r = spawnRow; r < Math.min(level.tiles.length, spawnRow + 7); r++) {
+          const tile = level.tiles[r][c] as TileType;
+          if (isSolidTile(tile) || isOneWayBridge(tile)) {
+            spawnGround = true;
+          }
+        }
+      }
+      expect(spawnGround, `${level.code} spawn has landing ground`).toBe(true);
+
+      // Goal: near goalX there must be a standable spot — solid ground with
+      // headroom — or the stage cannot be completed.
+      const goalCol = Math.floor(level.goalX / TILE_SIZE);
+      let goalStand = false;
+      for (let c = Math.max(0, goalCol - 3); c <= Math.min(level.widthCols - 1, goalCol + 3); c++) {
+        for (let r = 1; r < level.tiles.length; r++) {
+          const ground = level.tiles[r][c] as TileType;
+          const above = level.tiles[r - 1][c] as TileType;
+          const above2 = level.tiles[Math.max(0, r - 2)][c] as TileType;
+          if (
+            (isSolidTile(ground) || isOneWayBridge(ground)) &&
+            !isSolidTile(above) &&
+            !isSolidTile(above2)
+          ) {
+            goalStand = true;
+          }
+        }
+      }
+      expect(goalStand, `${level.code} goal area is standable`).toBe(true);
+    }
+  });
+
   it('has rectangular sub area grids of valid tiles when present', () => {
     for (const level of LEVELS) {
       if (level.subAreaTiles) {
