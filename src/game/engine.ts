@@ -56,11 +56,11 @@ interface StageRecord {
 
 const RANK_ORDER: Record<StageRank, number> = { S: 4, A: 3, B: 2, C: 1 };
 
-function cloneGrid(grid: number[][]): number[][] {
+export function cloneGrid(grid: number[][]): number[][] {
   return grid.map((row) => [...row]);
 }
 
-function isSolidTile(t: TileType): boolean {
+export function isSolidTile(t: TileType): boolean {
   return (
     t === TileType.GROUND ||
     t === TileType.BRICK ||
@@ -92,7 +92,7 @@ function isSolidTile(t: TileType): boolean {
   );
 }
 
-function isOneWayBridge(t: TileType): boolean {
+export function isOneWayBridge(t: TileType): boolean {
   return t === TileType.BRIDGE || t === TileType.CRUMBLE_BRIDGE;
 }
 

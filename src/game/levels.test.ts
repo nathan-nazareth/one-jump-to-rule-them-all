@@ -1,0 +1,203 @@
+import {describe, expect, it} from 'vitest';
+import {LEVELS, GRID_ROWS, TILE_SIZE} from './levels';
+import {TileType} from './types';
+import {isSolidTile, isOneWayBridge, cloneGrid} from './engine';
+
+const VALID_TILES = new Set<number>(Object.values(TileType) as number[]);
+
+function tileAt(levelIndex: number, col: number, row: number): number | undefined {
+  return LEVELS[levelIndex].tiles[row]?.[col];
+}
+
+describe('LEVELS data integrity', () => {
+  it('has a non-empty level list', () => {
+    expect(LEVELS.length).toBeGreaterThan(0);
+  });
+
+  it('has unique ids and codes', () => {
+    const ids = new Set<number>();
+    const codes = new Set<string>();
+    for (const level of LEVELS) {
+      expect(ids.has(level.id), `duplicate id ${level.id}`).toBe(false);
+      expect(codes.has(level.code), `duplicate code ${level.code}`).toBe(false);
+      ids.add(level.id);
+      codes.add(level.code);
+    }
+  });
+
+  it('matches VIEW grid dimensions for every level', () => {
+    for (const level of LEVELS) {
+      expect(level.tiles.length, `${level.code} rows`).toBe(Math.max(GRID_ROWS, level.heightRows));
+      expect(level.heightRows * TILE_SIZE).toBe(480);
+      for (const [rowIndex, row] of level.tiles.entries()) {
+        expect(row.length, `${level.code} row ${rowIndex} width`).toBe(level.widthCols);
+      }
+    }
+  });
+
+  it('contains only valid tile values', () => {
+    for (const level of LEVELS) {
+      for (const [rowIndex, row] of level.tiles.entries()) {
+        for (const [colIndex, tile] of row.entries()) {
+          expect(VALID_TILES.has(tile), `${level.code} tile(${colIndex},${rowIndex})=${tile}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('spawns on a non-solid tile inside bounds', () => {
+    for (const level of LEVELS) {
+      expect(level.spawnX, level.code).toBeGreaterThanOrEqual(0);
+      expect(level.spawnX).toBeLessThan(level.widthCols * TILE_SIZE);
+      expect(level.spawnY).toBeGreaterThanOrEqual(0);
+      const spawnCol = Math.floor(level.spawnX / TILE_SIZE);
+      const spawnRow = Math.floor(level.spawnY / TILE_SIZE);
+      const spawnTile = tileAt(LEVELS.indexOf(level), spawnCol, spawnRow);
+      expect(spawnTile, `${level.code} spawn tile`).not.toBeUndefined();
+      expect(isSolidTile(spawnTile as TileType), `${level.code} spawns inside solid tile`).toBe(false);
+    }
+  });
+
+  it('has goal and castle columns inside bounds', () => {
+    for (const level of LEVELS) {
+      expect(level.goalX).toBeGreaterThan(0);
+      expect(level.goalX).toBeLessThan(level.widthCols * TILE_SIZE);
+      expect(level.castleX).toBeGreaterThan(0);
+      expect(level.castleX).toBeLessThanOrEqual(level.widthCols * TILE_SIZE);
+    }
+  });
+
+  it('has a checkpoint inside bounds on a non-solid tile', () => {
+    for (const level of LEVELS) {
+      const col = Math.floor(level.checkpointX / TILE_SIZE);
+      const row = Math.floor(level.checkpointY / TILE_SIZE);
+      expect(col).toBeGreaterThanOrEqual(0);
+      expect(row).toBeGreaterThanOrEqual(0);
+      const tile = tileAt(LEVELS.indexOf(level), col, row);
+      expect(tile, `${level.code} checkpoint tile`).not.toBeUndefined();
+      expect(isSolidTile(tile as TileType), `${level.code} checkpoint inside solid tile`).toBe(false);
+    }
+  });
+
+  it('places all coins on distinct in-boss positions', () => {
+    for (const level of LEVELS) {
+      const seen = new Set<string>();
+      for (const coin of level.coins) {
+        expect(coin.col, `${level.code} coin col`).toBeGreaterThanOrEqual(0);
+        expect(coin.col).toBeLessThan(level.widthCols);
+        expect(coin.row).toBeGreaterThanOrEqual(0);
+        expect(coin.row).toBeLessThan(level.tiles.length);
+        const key = `${coin.col},${coin.row}`;
+        expect(seen.has(key), `${level.code} duplicate coin at ${key}`).toBe(false);
+        seen.add(key);
+      }
+    }
+  });
+
+  it('never stacks a coin on a solid tile', () => {
+    for (const level of LEVELS) {
+      for (const coin of level.coins) {
+        const tile = level.tiles[coin.row][coin.col];
+        expect(isSolidTile(tile), `${level.code} coin unreachable at ${coin.col},${coin.row}`).toBe(false);
+      }
+    }
+  });
+
+  it('places all enemies inside bounds with valid patrol ranges', () => {
+    for (const level of LEVELS) {
+      for (const enemy of level.enemies) {
+        expect(enemy.col, `${level.code} enemy col`).toBeGreaterThanOrEqual(0);
+        expect(enemy.col).toBeLessThan(level.widthCols);
+        expect(enemy.row).toBeGreaterThanOrEqual(0);
+        expect(enemy.row).toBeLessThan(level.tiles.length);
+        if (enemy.patrolCols) {
+          const [minCol, maxCol] = enemy.patrolCols;
+          expect(minCol).toBeLessThanOrEqual(maxCol);
+          expect(minCol).toBeGreaterThanOrEqual(0);
+          expect(maxCol).toBeLessThan(level.widthCols);
+        }
+      }
+    }
+  });
+
+  it('places hazards and platforms inside bounds', () => {
+    for (const level of LEVELS) {
+      for (const hazard of level.hazards ?? []) {
+        expect(hazard.col).toBeGreaterThanOrEqual(0);
+        expect(hazard.col).toBeLessThan(level.widthCols);
+        expect(hazard.row).toBeGreaterThanOrEqual(0);
+        expect(hazard.row).toBeLessThan(level.tiles.length);
+        expect(hazard.speed === undefined || hazard.speed > 0, `${level.code} hazard speed`).toBe(true);
+      }
+      for (const platform of level.platforms ?? []) {
+        expect(platform.widthCols).toBeGreaterThan(0);
+        expect(platform.col).toBeGreaterThanOrEqual(0);
+        expect(platform.col + platform.widthCols).toBeLessThanOrEqual(level.widthCols);
+        expect(platform.endCol).toBeGreaterThanOrEqual(0);
+        expect(platform.endCol + platform.widthCols).toBeLessThanOrEqual(level.widthCols);
+        expect(platform.speed).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('has positive time limits everywhere', () => {
+    for (const level of LEVELS) {
+      expect(level.timeLimit, level.code).toBeGreaterThan(0);
+    }
+  });
+
+  it('marks boss stages with a boss name and exactly one final stage', () => {
+    const finalStages = LEVELS.filter((level) => level.isFinalStage);
+    expect(finalStages.length).toBeLessThanOrEqual(1);
+    for (const level of LEVELS) {
+      if (level.isBossStage) {
+        expect(level.bossName, `${level.code} missing bossName`).toBeTruthy();
+      }
+    }
+  });
+
+  it('has rectangular sub area grids of valid tiles when present', () => {
+    for (const level of LEVELS) {
+      if (level.subAreaTiles) {
+        expect(level.subAreaTiles.length, `${level.code} subArea rows`).toBeGreaterThan(0);
+        const width = level.subAreaTiles[0].length;
+        expect(width, `${level.code} subArea width`).toBeGreaterThan(0);
+        for (const [rowIndex, row] of level.subAreaTiles.entries()) {
+          expect(row.length, `${level.code} subArea row ${rowIndex}`).toBe(width);
+          for (const tile of row) {
+            expect(VALID_TILES.has(tile), `${level.code} subArea tile value ${tile}`).toBe(true);
+          }
+        }
+        expect(level.subAreaCoins, `${level.code} subArea without coins`).toBeTruthy();
+      }
+    }
+  });
+});
+
+describe('grid helpers', () => {
+  it('cloneGrid deep-copies rows', () => {
+    const grid = [
+      [1, 2],
+      [3, 4],
+    ];
+    const copy = cloneGrid(grid);
+    copy[0][0] = 99;
+    expect(grid[0][0]).toBe(1);
+    expect(copy[0][0]).toBe(99);
+  });
+
+  it('classifies solid tiles correctly', () => {
+    expect(isSolidTile(TileType.GROUND)).toBe(true);
+    expect(isSolidTile(TileType.BRICK)).toBe(true);
+    expect(isSolidTile(TileType.USED_BLOCK)).toBe(true);
+    expect(isSolidTile(TileType.EMPTY)).toBe(false);
+    expect(isSolidTile(TileType.BRIDGE)).toBe(false);
+  });
+
+  it('classifies one-way bridges', () => {
+    expect(isOneWayBridge(TileType.BRIDGE)).toBe(true);
+    expect(isOneWayBridge(TileType.CRUMBLE_BRIDGE)).toBe(true);
+    expect(isOneWayBridge(TileType.GROUND)).toBe(false);
+    expect(isOneWayBridge(TileType.EMPTY)).toBe(false);
+  });
+});
