@@ -1731,9 +1731,19 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, t: number): vo
     ctx.fillRect(-11, -36, 22, 12);
     ctx.fillStyle = '#facc15';
     ctx.fillRect(3, -30, 4, 3);
-    // Held axe
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(8, -24, 6, 8);
+    // Held battle-axe (wooden haft + curved silver axe head)
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(7, -30, 3, 18);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(9, -31);
+    ctx.lineTo(17, -34);
+    ctx.lineTo(17, -21);
+    ctx.lineTo(9, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(10, -29, 3, 4);
   } else if (e.kind === 'NAZGUL_BAT') {
     const flap = Math.sin(t * 16) * 8;
     ctx.fillStyle = '#09090b';

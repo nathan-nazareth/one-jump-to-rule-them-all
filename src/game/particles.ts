@@ -802,72 +802,121 @@ export function createRockBreakParticles(
     biome === 'MORIA'
       ? ['#64748b', '#475569', '#94a3b8']
       : biome === 'MORDOR'
-        ? ['#44403c', '#292524', '#78350f']
+        ? ['#57534e', '#44403c', '#292524']
         : biome === 'ISENGARD'
-          ? ['#334155', '#475569', '#1e293b']
+          ? ['#3f3f46', '#52525b', '#27272a']
           : biome === 'MIRKWOOD'
             ? ['#57534e', '#44403c', '#78716c']
             : biome === 'LAKETOWN'
               ? ['#92400e', '#78350f', '#b45309']
               : ['#b45309', '#92400e', '#d97706'];
 
-  const out: Particle[] = [];
-
-  // 4 fractured block quarters that break apart and disappear cleanly after 1.0s
-  const offsets = [
-    { dx: -7, dy: -7, vx: -68, vy: -145 },
-    { dx: 7, dy: -7, vx: 68, vy: -145 },
-    { dx: -7, dy: 7, vx: -48, vy: -85 },
-    { dx: 7, dy: 7, vx: 48, vy: -85 },
+  const out: Particle[] = [
+    {
+      x: cx,
+      y: cy,
+      vx: 0,
+      vy: 0,
+      size: 6,
+      endSize: 34,
+      color: palette[2],
+      life: 0.24,
+      maxLife: 0.24,
+      gravity: 0,
+      shape: 'RING',
+      glow: false,
+    },
   ];
 
-  for (let i = 0; i < offsets.length; i++) {
-    const o = offsets[i];
+  // Exploding stone chunks that fly outward, tumble, shrink, and disappear within 1s
+  for (let i = 0; i < 10; i++) {
+    const angle = (Math.PI * 2 * i) / 10 + randRange(-0.22, 0.22);
+    const spd = randRange(115, 250);
+    const life = randRange(0.65, 0.98);
     out.push({
-      x: cx + o.dx,
-      y: cy + o.dy,
-      vx: o.vx + randRange(-16, 16),
-      vy: o.vy + randRange(-18, 18),
-      size: 13,
-      endSize: 9.5,
+      x: cx + randRange(-6, 6),
+      y: cy + randRange(-6, 6),
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd - randRange(75, 145),
+      size: randRange(6, 10.5),
+      endSize: 0.5,
       color: palette[i % palette.length],
-      life: 1.0,
-      maxLife: 1.0,
-      gravity: 340,
-      drag: 1.8,
+      life,
+      maxLife: life,
+      gravity: 700,
+      drag: 1.25,
       shape: 'SQUARE',
       glow: false,
-      holdAlpha: true,
-      rotation: randRange(-0.25, 0.25),
-      spin: (o.vx < 0 ? -1 : 1) * randRange(4.5, 8.5),
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-14, 14),
     });
   }
 
-  // Smaller crumbling stone pebbles / dust that also fade away within 1.0s
-  for (let i = 0; i < 6; i++) {
+  // Smaller crumbling gravel & dust pebbles
+  for (let i = 0; i < 7; i++) {
     const angle = randRange(0, Math.PI * 2);
-    const spd = randRange(45, 115);
-    const life = randRange(0.75, 1.0);
+    const spd = randRange(65, 165);
+    const life = randRange(0.45, 0.85);
     out.push({
       x: cx + randRange(-8, 8),
       y: cy + randRange(-8, 8),
       vx: Math.cos(angle) * spd,
       vy: Math.sin(angle) * spd - 65,
-      size: randRange(4, 6.5),
-      endSize: 1.5,
+      size: randRange(3, 5.5),
+      endSize: 0,
       color: i % 2 === 0 ? pick(palette) : '#d6d3d1',
       life,
       maxLife: life,
-      gravity: 260,
-      drag: 2.2,
+      gravity: 480,
+      drag: 1.8,
       shape: i % 3 === 0 ? 'EMBER' : 'SQUARE',
       glow: false,
-      holdAlpha: true,
       rotation: randRange(0, Math.PI * 2),
-      spin: randRange(-9, 9),
+      spin: randRange(-12, 12),
     });
   }
 
+  return out;
+}
+
+export function createWaterSplashParticles(cx: number, cy: number): Particle[] {
+  const out: Particle[] = [
+    {
+      x: cx,
+      y: cy,
+      vx: 0,
+      vy: 0,
+      size: 6,
+      endSize: 42,
+      color: '#bae6fd',
+      life: 0.36,
+      maxLife: 0.36,
+      gravity: 0,
+      shape: 'RING',
+      glow: false,
+    },
+  ];
+  const waterColors = ['#38bdf8', '#0ea5e9', '#bae6fd', '#e0f2fe', '#ffffff'];
+  for (let i = 0; i < 18; i++) {
+    const angle = -Math.PI * 0.12 - Math.random() * Math.PI * 0.76;
+    const spd = randRange(125, 290);
+    const life = randRange(0.42, 0.78);
+    out.push({
+      x: cx + randRange(-10, 10),
+      y: cy + randRange(-4, 4),
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd - 35,
+      size: randRange(4, 7.5),
+      endSize: 1.5,
+      color: pick(waterColors),
+      life,
+      maxLife: life,
+      gravity: 780,
+      drag: 0.8,
+      shape: i % 2 === 0 ? 'EMBER' : 'SPARK',
+      glow: false,
+    });
+  }
   return out;
 }
 

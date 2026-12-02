@@ -11,6 +11,7 @@ import {
   createFireworkBurst,
   createItemCollectParticles,
   createRockBreakParticles,
+  createWaterSplashParticles,
   DefeatMethod,
 } from './particles';
 import { renderGame } from './renderer';
@@ -1680,6 +1681,7 @@ export class GameEngine {
           });
         }
       }
+      this.performBladeSlashCheck();
     }
 
     // Ground-Slam (Mithril form OR Gimli in any grown form)
@@ -1711,7 +1713,12 @@ export class GameEngine {
       for (let r = rMin; r <= rMax; r++) {
         for (let c = cMin; c <= cMax; c++) {
           if (grid[r]?.[c] === TileType.WEB_SNARE) {
-            if (p.ringTimer > 0 || p.giantTimer > 0 || p.rocketTimer > 0) {
+            if (
+              p.ringTimer > 0 ||
+              p.giantTimer > 0 ||
+              p.rocketTimer > 0 ||
+              p.form === 'BLADE'
+            ) {
               grid[r][c] = TileType.EMPTY;
               this.spawnParticles(c * TILE_SIZE + 16, r * TILE_SIZE + 16, '#c084fc', 6, 95, false);
             } else {
@@ -1911,7 +1918,14 @@ export class GameEngine {
     }
 
     // Static Biome Spike / Thorn Trap collision (forgiving inner spike hitbox)
-    if (!this.inSubArea && !p.dead && p.ringTimer <= 0 && p.giantTimer <= 0 && p.invulnTimer <= 0) {
+    if (
+      !this.inSubArea &&
+      !p.dead &&
+      p.ringTimer <= 0 &&
+      p.giantTimer <= 0 &&
+      p.slashTimer <= 0 &&
+      p.invulnTimer <= 0
+    ) {
       const sCMin = Math.max(0, Math.floor((p.x + 5) / TILE_SIZE));
       const sCMax = Math.min(grid[0].length - 1, Math.floor((p.x + p.width - 5) / TILE_SIZE));
       const sRMin = Math.max(0, Math.floor((p.y + 4) / TILE_SIZE));
@@ -1937,7 +1951,7 @@ export class GameEngine {
       }
     }
 
-    // Check Lava body overlap
+    // Check Water / Lava body overlap
     if (!p.dead) {
       const lCMin = Math.max(0, Math.floor((p.x + 4) / TILE_SIZE));
       const lCMax = Math.min(grid[0].length - 1, Math.floor((p.x + p.width - 4) / TILE_SIZE));
@@ -1947,7 +1961,11 @@ export class GameEngine {
         for (let c = lCMin; c <= lCMax; c++) {
           const lt = grid[r]?.[c] as TileType;
           if (lt === TileType.LAVA_TOP || lt === TileType.LAVA_FILL) {
-            this.destroyPlayerByFire(p.x + p.width / 2, r * TILE_SIZE + 8);
+            if (this.isWaterBiome()) {
+              this.drownPlayerInWater(p.x + p.width / 2, r * TILE_SIZE + 8);
+            } else {
+              this.destroyPlayerByFire(p.x + p.width / 2, r * TILE_SIZE + 8);
+            }
             return;
           }
         }
@@ -1986,10 +2004,17 @@ export class GameEngine {
         const tile = grid[r]?.[rightCol] as TileType;
         if (isSolidTile(tile)) {
           if (
-            (p.rocketTimer > 0 && tile === TileType.BRICK) ||
-            (p.sizeBonus >= 2 && tile === TileType.BRICK && Math.abs(p.vx) > 240) ||
-            (p.giantTimer > 0 && (tile === TileType.BRICK || (tile === TileType.STONE_STEP && r < 12)))
+            this.isBreakableRockTile(rightCol, r, tile) &&
+            (p.rocketTimer > 0 ||
+              p.slashTimer > 0 ||
+              p.giantTimer > 0 ||
+              (p.sizeBonus >= 1 && tile === TileType.BRICK && Math.abs(p.vx) > 220) ||
+              (p.sizeBonus >= 2 && Math.abs(p.vx) > 220))
           ) {
+            this.breakRockTile(rightCol, r);
+            continue;
+          }
+          if (p.slashTimer > 0 && tile === TileType.USED_BLOCK && !this.inSubArea && r >= 2 && r <= 12 && rightCol * TILE_SIZE < this.level.goalX - TILE_SIZE * 3) {
             this.breakRockTile(rightCol, r);
             continue;
           }
@@ -2005,10 +2030,17 @@ export class GameEngine {
         const tile = grid[r]?.[leftCol] as TileType;
         if (isSolidTile(tile)) {
           if (
-            (p.rocketTimer > 0 && tile === TileType.BRICK) ||
-            (p.sizeBonus >= 2 && tile === TileType.BRICK && Math.abs(p.vx) > 240) ||
-            (p.giantTimer > 0 && (tile === TileType.BRICK || (tile === TileType.STONE_STEP && r < 12)))
+            this.isBreakableRockTile(leftCol, r, tile) &&
+            (p.rocketTimer > 0 ||
+              p.slashTimer > 0 ||
+              p.giantTimer > 0 ||
+              (p.sizeBonus >= 1 && tile === TileType.BRICK && Math.abs(p.vx) > 220) ||
+              (p.sizeBonus >= 2 && Math.abs(p.vx) > 220))
           ) {
+            this.breakRockTile(leftCol, r);
+            continue;
+          }
+          if (p.slashTimer > 0 && tile === TileType.USED_BLOCK && !this.inSubArea && r >= 2 && r <= 12 && leftCol * TILE_SIZE < this.level.goalX - TILE_SIZE * 3) {
             this.breakRockTile(leftCol, r);
             continue;
           }
@@ -2063,11 +2095,15 @@ export class GameEngine {
     if (p.vy >= 0) {
       const botRow = Math.floor((p.y + p.height) / TILE_SIZE);
       if (botRow >= 0 && botRow < GRID_ROWS) {
-        // Check Lava first
+        // Check Water / Lava first
         for (let c = leftCol; c <= rightCol; c++) {
           const t = grid[botRow][c] as TileType;
           if (t === TileType.LAVA_TOP || t === TileType.LAVA_FILL) {
-            this.destroyPlayerByFire(p.x + p.width / 2, botRow * TILE_SIZE + 8);
+            if (this.isWaterBiome()) {
+              this.drownPlayerInWater(p.x + p.width / 2, botRow * TILE_SIZE + 8);
+            } else {
+              this.destroyPlayerByFire(p.x + p.width / 2, botRow * TILE_SIZE + 8);
+            }
             return;
           }
         }
@@ -2076,7 +2112,12 @@ export class GameEngine {
           const t = grid[botRow][c] as TileType;
           const tileTop = botRow * TILE_SIZE;
           if (isSolidTile(t) || (isOneWayBridge(t) && prevBottom <= tileTop + 6)) {
-            if (p.slamming || (p.giantTimer > 0 && t === TileType.BRICK && impactVy > 190)) {
+            if (
+              p.slamming ||
+              ((p.giantTimer > 0 || p.sizeBonus >= 2) &&
+                this.isBreakableRockTile(c, botRow, t) &&
+                impactVy > 190)
+            ) {
               if (p.slamming) {
                 this.executeGroundSlamImpact(botRow, leftCol, rightCol);
               } else {
@@ -2163,7 +2204,7 @@ export class GameEngine {
       }
     }
 
-    if (tile === TileType.BRICK) {
+    if (this.isBreakableRockTile(col, row, tile)) {
       if (this.player.form !== 'HALFLING' || this.player.sizeBonus > 0 || this.player.giantTimer > 0) {
         this.breakRockTile(col, row);
       } else {
@@ -2329,21 +2370,47 @@ export class GameEngine {
     const sy = p.y - 2 - Math.max(0, p.bladeLevel - 1) * 4;
     const sh = p.height + 4 + Math.max(0, p.bladeLevel - 1) * 8;
 
-    // Smash adjacent bricks cleanly
+    // Cut through rocks, webs, spikes, and spent blocks cleanly!
     const cMin = Math.max(0, Math.floor(sx / TILE_SIZE));
     const cMax = Math.min(grid[0].length - 1, Math.floor((sx + sw) / TILE_SIZE));
     const rMin = Math.max(0, Math.floor(sy / TILE_SIZE));
     const rMax = Math.min(GRID_ROWS - 1, Math.floor((sy + sh) / TILE_SIZE));
     for (let r = rMin; r <= rMax; r++) {
       for (let c = cMin; c <= cMax; c++) {
-        if (grid[r][c] === TileType.BRICK) {
+        const t = grid[r]?.[c] as TileType;
+        if (
+          this.isBreakableRockTile(c, r, t) ||
+          (t === TileType.USED_BLOCK &&
+            !this.inSubArea &&
+            r >= 2 &&
+            r <= 12 &&
+            c * TILE_SIZE < this.level.goalX - TILE_SIZE * 3)
+        ) {
           this.breakRockTile(c, r);
-        } else if (grid[r][c] === TileType.WEB_SNARE) {
+        } else if (t === TileType.WEB_SNARE) {
           grid[r][c] = TileType.EMPTY;
           this.sound.swordSlash();
           this.addScore(50, c * TILE_SIZE + 16, r * TILE_SIZE + 12, '#e9d5ff', 'CUT!');
           this.spawnParticles(c * TILE_SIZE + 16, r * TILE_SIZE + 16, '#e9d5ff', 7, 120, false);
+        } else if (t === TileType.SPIKE_TRAP) {
+          grid[r][c] = TileType.EMPTY;
+          this.sound.deflect();
+          this.addScore(75, c * TILE_SIZE + 16, r * TILE_SIZE + 12, '#7dd3fc', 'SLICED!');
+          this.spawnParticles(c * TILE_SIZE + 16, r * TILE_SIZE + 20, '#bae6fd', 9, 145, true);
         }
+      }
+    }
+
+    // Cut through Spike Traps & Spinning Saw Blades!
+    for (let hi = this.hazards.length - 1; hi >= 0; hi--) {
+      const h = this.hazards[hi];
+      if (h.kind !== 'TRAP_SPIKE' && h.kind !== 'SAW_BLADE') continue;
+      if (sx < h.x + h.width && sx + sw > h.x && sy < h.y + h.height && sy + sh > h.y) {
+        this.hazards.splice(hi, 1);
+        this.sound.deflect();
+        this.triggerShake(3.6, 0.14);
+        this.addScore(150, h.x + h.width / 2, h.y, '#7dd3fc', 'SLICED!');
+        this.spawnParticles(h.x + h.width / 2, h.y + h.height / 2, '#e2e8f0', 12, 190, true);
       }
     }
 
@@ -2401,9 +2468,10 @@ export class GameEngine {
     this.hitStopTimer = Math.max(this.hitStopTimer, 0.04);
     this.spawnParticles(p.x + p.width / 2, botRow * TILE_SIZE, '#38bdf8', 12, 160, false);
 
-    // Smash bricks directly underneath feet
+    // Smash bricks & rocks directly underneath feet
     for (let c = leftCol; c <= rightCol; c++) {
-      if (grid[botRow]?.[c] === TileType.BRICK) {
+      const bt = grid[botRow]?.[c] as TileType;
+      if (this.isBreakableRockTile(c, botRow, bt)) {
         this.breakRockTile(c, botRow);
       }
     }
@@ -3180,7 +3248,7 @@ export class GameEngine {
           const hCMax = Math.min(grid[0].length - 1, Math.floor((e.x + e.width - 4) / TILE_SIZE));
           const hRMin = Math.max(0, Math.floor((e.y + 4) / TILE_SIZE));
           const hRMax = Math.min(GRID_ROWS - 1, Math.floor((e.y + e.height - 1) / TILE_SIZE));
-          let hitKind: 'SPIKE' | 'FIRE' | null = null;
+          let hitKind: 'SPIKE' | 'FIRE' | 'WATER' | null = null;
           for (let r = hRMin; r <= hRMax && !hitKind; r++) {
             for (let c = hCMin; c <= hCMax; c++) {
               const tile = grid[r]?.[c] as TileType;
@@ -3194,7 +3262,7 @@ export class GameEngine {
                   break;
                 }
               } else if (tile === TileType.LAVA_TOP || tile === TileType.LAVA_FILL) {
-                hitKind = 'FIRE';
+                hitKind = this.isWaterBiome() ? 'WATER' : 'FIRE';
                 break;
               }
             }
@@ -3574,6 +3642,7 @@ export class GameEngine {
             !p.dead &&
             p.ringTimer <= 0 &&
             p.giantTimer <= 0 &&
+            p.slashTimer <= 0 &&
             p.invulnTimer <= 0 &&
             p.x + p.width > h.x + 5 &&
             p.x < h.x + h.width - 5 &&
@@ -3649,7 +3718,13 @@ export class GameEngine {
           h.vx = -Math.abs(h.vx);
         }
 
-        if (!p.dead && p.ringTimer <= 0 && p.giantTimer <= 0 && p.invulnTimer <= 0) {
+        if (
+          !p.dead &&
+          p.ringTimer <= 0 &&
+          p.giantTimer <= 0 &&
+          p.slashTimer <= 0 &&
+          p.invulnTimer <= 0
+        ) {
           if (
             p.x + p.width > h.x + 5 &&
             p.x < h.x + h.width - 5 &&
@@ -3666,11 +3741,19 @@ export class GameEngine {
 
   private applyEnvironmentalHazardToEnemy(
     e: EnemyEntity,
-    hazardType: 'SPIKE' | 'FIRE',
+    hazardType: 'SPIKE' | 'FIRE' | 'WATER',
     hitDir: number
   ): void {
     if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') return;
     if (hazardType === 'FIRE' && e.kind === 'BALROG') return;
+
+    if (hazardType === 'WATER') {
+      e.alive = false;
+      this.defeatedEnemies++;
+      this.pushParticles(createWaterSplashParticles(e.x + e.width / 2, e.y + e.height / 2));
+      this.addScore(100, e.x + e.width / 2, e.y, '#7dd3fc', 'SPLASH!');
+      return;
+    }
 
     if (this.isBossKind(e.kind)) {
       if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
@@ -3808,6 +3891,27 @@ export class GameEngine {
       this.pushParticles(createEnemyDefeatParticles(e, 'CRACK'));
       this.emitHud(true);
     }
+  }
+
+  private isWaterBiome(): boolean {
+    return (
+      this.level.biome === 'SHIRE' ||
+      this.level.biome === 'MIRKWOOD' ||
+      this.level.biome === 'LAKETOWN'
+    );
+  }
+
+  private isBreakableRockTile(col: number, row: number, tile: TileType): boolean {
+    if (tile === TileType.BRICK) return true;
+    if (tile === TileType.STONE_STEP) {
+      return (
+        !this.inSubArea &&
+        row >= 2 &&
+        row <= 12 &&
+        col * TILE_SIZE < this.level.goalX - TILE_SIZE * 3
+      );
+    }
+    return false;
   }
 
   private breakRockTile(col: number, row: number): void {
@@ -3952,6 +4056,32 @@ export class GameEngine {
     this.sound.death();
     this.triggerShake(11.5, 0.38);
     this.damageFlashTimer = 0.3;
+  }
+
+  private drownPlayerInWater(splashX?: number, splashY?: number): void {
+    const p = this.player;
+    if (p.dead) return;
+    this.tookDamageThisStage = true;
+    p.dead = true;
+    p.exploded = false;
+    p.deathTimer = 1.45;
+    p.vx = 0;
+    p.vy = -250;
+    const cx = splashX ?? p.x + p.width / 2;
+    const cy = splashY ?? p.y + p.height;
+    this.sound.stopMusic();
+    this.sound.floodWave();
+    this.sound.death(0.2);
+    this.pushParticles(createWaterSplashParticles(cx, cy));
+    this.floatingTexts.push({
+      x: cx,
+      y: cy - 16,
+      vy: -44,
+      text: 'SPLASH!',
+      color: '#7dd3fc',
+      life: 0.9,
+      maxLife: 0.9,
+    });
   }
 
   private destroyPlayerByFire(blastX?: number, blastY?: number): void {
