@@ -2,6 +2,7 @@ import { SoundEngine } from './audio';
 import { GRID_ROWS, LEVELS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './levels';
 import { loadStageRecords, saveStageRecords, type StageRecord } from './storage';
 import { computeStageRank, mergeStageRecord } from './rank';
+import { formTierFor } from './hud';
 import {
   createAmbientParticle,
   createCoinCollectParticles,
@@ -4111,22 +4112,7 @@ export class GameEngine {
     this.lastHudEmit = now;
     this.lastEmittedBossSignature = bossSignature;
 
-    const formTier =
-      this.player.form === 'ISTARI'
-        ? this.player.istariLevel
-        : this.player.form === 'ROCKET'
-          ? this.player.rocketLevel
-          : this.player.form === 'BLADE'
-            ? this.player.bladeLevel
-            : this.player.form === 'SPRING'
-              ? this.player.maxAirSprings
-              : this.player.form === 'EAGLE'
-                ? this.player.maxEagleFlaps
-                : this.player.form === 'MITHRIL'
-                  ? Math.max(1, this.player.armorHits)
-                  : this.player.form === 'LEMBAS'
-                    ? this.player.sizeBonus + 1
-                    : 1;
+    const formTier = formTierFor(this.player.form, this.player);
 
     this.onHudChange({
       gameState: this.gameState,
