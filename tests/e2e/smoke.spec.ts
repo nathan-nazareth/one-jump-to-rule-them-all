@@ -140,7 +140,7 @@ test('each hero starts a playable game', async ({page}) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
 
-  for (const heroName of ['Legolas', 'Gimli', 'Hobbit']) {
+  for (const heroName of ['Hobbit', 'Samwise', 'Legolas', 'Gimli', 'Aragorn', 'Gandalf']) {
     await page.goto('/');
     await page.getByRole('button', {name: new RegExp(heroName)}).click();
     await page.keyboard.press('Enter');

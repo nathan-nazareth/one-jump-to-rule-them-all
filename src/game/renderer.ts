@@ -1290,14 +1290,17 @@ function drawPlayer(
   const bottom = p.y + p.height;
   const baseH = isBig ? 46 : 28;
   const sizeScale = p.height / baseH;
+  const widthBias = hero === 'GIMLI' ? 1.18 : hero === 'ARAGORN' || hero === 'GANDALF' ? 1.05 : 1;
 
   ctx.translate(cx, bottom);
-  ctx.scale(p.facing * (hero === 'GIMLI' ? 1.12 : 1) * sizeScale, sizeScale);
+  ctx.scale(p.facing * widthBias * sizeScale, sizeScale);
 
   const w = 24;
   const h = p.crouching && isBig ? baseH * 0.72 : baseH;
   const walking = Math.abs(p.vx) > 15 && p.onGround;
-  const stride = walking ? Math.sin(p.animTime * 18) * 4 : 0;
+  const stride = walking ? Math.sin(p.animTime * 18) * 4.5 : !p.onGround ? 3 : 0;
+  const armSwing = p.throwAnimTimer > 0 ? 5 : walking ? Math.cos(p.animTime * 18) * 3 : 0;
+  const ink = 'rgba(15, 23, 42, 0.78)';
 
   // Stacked Lembas / Ent vitality aura
   if (p.sizeBonus >= 2 || p.giantStacks >= 2) {
@@ -1325,7 +1328,7 @@ function drawPlayer(
     ctx.fill();
   }
 
-  // Feet / Elven Spring Boots
+  // Feet / Boots / Bare Hobbit Feet
   if (isSpring) {
     const coilStretch = !p.onGround ? 3 : 0;
     ctx.fillStyle = '#cbd5e1';
@@ -1335,85 +1338,71 @@ function drawPlayer(
     ctx.fillRect(-9 + stride, -9 - coilStretch, 7, 5);
     ctx.fillRect(2 - stride, -9 - coilStretch, 7, 5);
   } else if (isMithril || hero === 'GIMLI') {
-    ctx.fillStyle = hero === 'GIMLI' ? '#44403c' : '#94a3b8';
+    ctx.fillStyle = hero === 'GIMLI' ? '#292524' : '#64748b';
     ctx.fillRect(-9 + stride, -6, 8, 6);
     ctx.fillRect(2 - stride, -6, 8, 6);
+    ctx.fillStyle = hero === 'GIMLI' ? '#d97706' : '#cbd5e1';
+    ctx.fillRect(-3 + stride, -4, 3, 4);
+    ctx.fillRect(7 - stride, -4, 3, 4);
   } else if (hero === 'LEGOLAS') {
-    ctx.fillStyle = '#065f46';
+    ctx.fillStyle = '#064e3b';
     ctx.fillRect(-9 + stride, -6, 7, 6);
-    ctx.fillRect(2 - stride, -6, 7, 6);
-  } else {
-    ctx.fillStyle = '#d6a57c';
-    ctx.fillRect(-9 + stride, -5, 7, 5);
+    ctx.fillRect(2 - stride, -6, 8, 6);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(-9 + stride, -7, 6, 2);
+    ctx.fillRect(2 - stride, -7, 6, 2);
+  } else if (hero === 'ARAGORN') {
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(-9 + stride, -7, 8, 7);
+    ctx.fillRect(2 - stride, -7, 8, 7);
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-9 + stride, -8, 7, 2);
+    ctx.fillRect(2 - stride, -8, 7, 2);
+  } else if (hero === 'GANDALF') {
+    ctx.fillStyle = isWhiteWizard ? '#e2e8f0' : '#334155';
+    ctx.fillRect(-8 + stride, -5, 7, 5);
     ctx.fillRect(2 - stride, -5, 7, 5);
+  } else {
+    // Bare furry Hobbit feet (Frodo & Samwise)
+    ctx.fillStyle = '#e6b893';
+    ctx.fillRect(-9 + stride, -5, 8, 5);
+    ctx.fillRect(2 - stride, -5, 8, 5);
+    ctx.fillStyle = hero === 'SAM' ? '#a16207' : '#5c3317';
+    ctx.fillRect(-8 + stride, -5, 5, 2);
+    ctx.fillRect(3 - stride, -5, 5, 2);
   }
 
-  // Trousers
+  // Trousers / Robe Hem
   ctx.fillStyle =
-    isIstari || isWhiteWizard
-      ? '#e2e8f0'
-      : isMithril
-        ? '#475569'
-        : isEagle
-          ? '#78350f'
-          : hero === 'GIMLI'
-            ? '#451a03'
-            : hero === 'LEGOLAS'
-              ? '#1e293b'
-              : '#78350f';
-  ctx.fillRect(-8, -h * 0.36, 16, h * 0.28);
-
-  // Tunic / Cloak / Mithril Mail / Ent-bark tint
-  ctx.fillStyle = isGiant
-    ? '#4d7c0f'
-    : isWhiteWizard
-      ? '#ffffff'
-      : isIstari
-        ? '#f8fafc'
+    isWhiteWizard
+      ? '#f8fafc'
+      : isIstari && hero !== 'ARAGORN' && hero !== 'LEGOLAS' && hero !== 'GIMLI'
+        ? '#e2e8f0'
         : isMithril
-          ? '#cbd5e1'
-          : isRocket
-            ? '#b91c1c'
-            : isSpring
-              ? '#059669'
-              : isEagle
-                ? '#fef3c7'
-                : isBlade
-                  ? '#1e3a8a'
-                  : hero === 'GIMLI'
-                    ? '#7f1d1d'
-                    : hero === 'LEGOLAS'
-                      ? '#047857'
-                      : isBig
-                        ? '#047857'
-                        : '#15803d';
-  ctx.fillRect(-10, -h * 0.68, 20, h * 0.36);
-
-  // Waistcoat / Sash / Armor Trim
-  ctx.fillStyle = isWhiteWizard
-    ? '#fde047'
-    : isIstari
-      ? '#f59e0b'
-      : isMithril
-        ? '#38bdf8'
-        : isRocket
-          ? '#fbbf24'
-          : isSpring
-            ? '#a7f3d0'
-            : isEagle
-              ? '#d97706'
-              : isBlade
-                ? '#7dd3fc'
+          ? '#475569'
+          : isEagle
+            ? '#78350f'
+            : hero === 'GANDALF'
+              ? '#64748b'
+              : hero === 'ARAGORN'
+                ? '#292524'
                 : hero === 'GIMLI'
-                  ? '#d97706'
+                  ? '#451a03'
                   : hero === 'LEGOLAS'
-                    ? '#fde047'
-                    : isBig
-                      ? '#94a3b8'
-                      : '#b91c1c';
-  ctx.fillRect(-6, -h * 0.64, 12, h * 0.28);
+                    ? '#1e293b'
+                    : hero === 'SAM'
+                      ? '#713f12'
+                      : '#78350f';
+  const legsY = -h * 0.36;
+  const legsH = hero === 'GANDALF' ? h * 0.31 : h * 0.27;
+  ctx.fillRect(-8, legsY, 16, legsH);
+  if (hero !== 'GANDALF') {
+    ctx.fillStyle = ink;
+    ctx.fillRect(-1, legsY + 2, 2, legsH - 2);
+  }
 
-  // Back Gear: Gwaihir Great Wings OR Rocket Pack OR Quiver / Cloak
+  // Back Gear: Gwaihir Great Wings OR Rocket Pack OR Hero-Specific Cloak, Pack, Bow, Axe, Scabbard
+  const cloakWave = walking || !p.onGround ? Math.sin(t * 14) * 3 : 0;
   if (isEagle) {
     const wingSpread = !p.onGround ? Math.sin(t * 22) * 7 - 6 : 2;
     ctx.fillStyle = '#fef3c7';
@@ -1448,70 +1437,268 @@ function drawPlayer(
       ctx.fillRect(-14, -h * 0.79, 4, 3);
     }
   } else {
-    ctx.fillStyle = isIstari
-      ? '#cbd5e1'
+    // Cloak silhouette
+    ctx.fillStyle = isWhiteWizard
+      ? '#e2e8f0'
       : isMithril
         ? '#64748b'
         : isBlade
           ? '#0f172a'
-          : hero === 'GIMLI'
-            ? '#57534e'
-            : hero === 'LEGOLAS'
-              ? '#065f46'
-              : isBig
-                ? '#065f46'
-                : '#166534';
-    const cloakWave = walking || !p.onGround ? Math.sin(t * 14) * 3 : 0;
-    ctx.fillRect(-13 - cloakWave, -h * 0.65, 5, h * 0.42);
+          : isIstari && hero === 'HOBBIT'
+            ? '#15803d'
+            : hero === 'GANDALF'
+              ? '#475569'
+              : hero === 'ARAGORN'
+                ? '#1c1917'
+                : hero === 'GIMLI'
+                  ? '#44403c'
+                  : hero === 'LEGOLAS'
+                    ? '#065f46'
+                    : '#166534';
+    ctx.beginPath();
+    ctx.moveTo(-8, -h * 0.66);
+    ctx.lineTo(-15 - cloakWave, -h * 0.2);
+    ctx.lineTo(-8, -h * 0.24);
+    ctx.closePath();
+    ctx.fill();
+
     if (hero === 'LEGOLAS') {
+      // Mirkwood Quiver & Curved Golden-Wood Longbow
       ctx.fillStyle = '#78350f';
-      ctx.fillRect(-14, -h * 0.76, 5, 13);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(-15, -h * 0.81, 3, 5);
+      ctx.fillRect(-14, -h * 0.75, 5, 13);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-15, -h * 0.8, 2, 5);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(-12, -h * 0.8, 2, 5);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(-6, -h * 0.55, 13, Math.PI * 0.68, Math.PI * 1.32);
+      ctx.stroke();
+    } else if (hero === 'GIMLI') {
+      // Double-headed Dwarven Battleaxe across back
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-14, -h * 0.8);
+      ctx.lineTo(-3, -h * 0.35);
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-18, -h * 0.84, 7, 7);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-15, -h * 0.81, 3, 3);
+    } else if (hero === 'ARAGORN') {
+      // Anduril longsword scabbard across back
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(-14, -h * 0.8, 3, 14);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-15, -h * 0.83, 6, 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-14, -h * 0.86, 3, 3);
+    } else if (hero === 'SAM') {
+      // Traveller's backpack + coiled Elven rope + cast-iron frying pan!
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(-16, -h * 0.66, 7, 14);
+      ctx.fillStyle = '#d6d3d1'; // Coiled rope
+      ctx.fillRect(-16, -h * 0.7, 6, 4);
+      ctx.fillStyle = '#1c1917'; // Cast-iron frying pan
+      ctx.beginPath();
+      ctx.arc(-15, -h * 0.52, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#57534e';
+      ctx.fillRect(-16, -h * 0.58, 2, 5);
     }
+  }
+
+  // Torso / Tunic / Robes
+  ctx.fillStyle = isGiant
+    ? '#4d7c0f'
+    : isWhiteWizard
+      ? '#ffffff'
+      : isMithril
+        ? '#cbd5e1'
+        : isRocket
+          ? '#b91c1c'
+          : isSpring
+            ? '#059669'
+            : isEagle
+              ? '#fef3c7'
+              : isBlade
+                ? '#1e3a8a'
+                : hero === 'GANDALF'
+                  ? '#64748b'
+                  : hero === 'ARAGORN'
+                    ? '#292524'
+                    : hero === 'GIMLI'
+                      ? '#7f1d1d'
+                      : hero === 'LEGOLAS'
+                        ? '#047857'
+                        : hero === 'SAM'
+                          ? '#166534'
+                          : isBig
+                            ? '#047857'
+                            : '#15803d';
+  const torsoTop = -h * 0.68;
+  const torsoH = hero === 'GANDALF' ? h * 0.42 : h * 0.36;
+  ctx.fillRect(-10, torsoTop, 20, torsoH);
+
+  // Subtle dark border on torso for crisp readability
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-10, torsoTop, 20, torsoH);
+
+  // Waistcoat / Sash / Leather Armor / Robe Trim
+  ctx.fillStyle = isWhiteWizard
+    ? '#fde047'
+    : isMithril
+      ? '#38bdf8'
+      : isRocket
+        ? '#fbbf24'
+        : isSpring
+          ? '#a7f3d0'
+          : isEagle
+            ? '#d97706'
+            : isBlade
+              ? '#7dd3fc'
+              : hero === 'GANDALF'
+                ? '#94a3b8'
+                : hero === 'ARAGORN'
+                  ? '#3f6212'
+                  : hero === 'GIMLI'
+                    ? '#d97706'
+                    : hero === 'LEGOLAS'
+                      ? '#fde047'
+                      : hero === 'SAM'
+                        ? '#b45309'
+                        : '#991b1b';
+  ctx.fillRect(-6, -h * 0.64, 12, h * 0.28);
+
+  // Hero-specific chest details: Elven Brooch, Ring Chain, Scale Belt, Ranger Baldric
+  if (hero === 'HOBBIT') {
+    // Crisp white Shire collar + Ring on gold chain + silver Leaf of Lorien brooch
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(-4, torsoTop, 8, 3);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-1, torsoTop + 5, 3, 3); // One Ring glint
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(-7, torsoTop + 2, 3, 3); // Lorien leaf clasp
+  } else if (hero === 'SAM') {
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillRect(-4, torsoTop, 8, 3);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(0, torsoTop + 5, 2, 2);
+    ctx.fillRect(0, torsoTop + 9, 2, 2);
+  } else if (hero === 'LEGOLAS') {
+    // Diagonal quiver strap & silver Leaf brooch
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-8, torsoTop + 1);
+    ctx.lineTo(7, torsoTop + h * 0.28);
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-6, torsoTop + 2, 3, 3);
+  } else if (hero === 'GIMLI') {
+    // Iron pauldrons & Dwarven studded belt
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-11, torsoTop, 5, 6);
+    ctx.fillRect(6, torsoTop, 5, 6);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-10, torsoTop + h * 0.24, 20, 4);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-2, torsoTop + h * 0.24, 4, 4);
+  } else if (hero === 'ARAGORN') {
+    // Ranger diagonal leather baldric & Leaf of Lorien clasp
+    ctx.strokeStyle = '#57534e';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-9, torsoTop + 1);
+    ctx.lineTo(8, torsoTop + h * 0.28);
+    ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(-7, torsoTop + 2, 3, 3);
+  } else if (hero === 'GANDALF') {
+    // Wizard belt sash
+    ctx.fillStyle = isWhiteWizard ? '#fde047' : '#38bdf8';
+    ctx.fillRect(-10, torsoTop + h * 0.2, 20, 3);
   }
 
   // Head
   const headY = -h + 4;
-  ctx.fillStyle = '#f3c69f';
+  const skinColor = hero === 'SAM' ? '#f6cdb0' : hero === 'LEGOLAS' ? '#fce7d6' : '#f3c69f';
+  ctx.fillStyle = skinColor;
   ctx.fillRect(-8, headY, 16, 15);
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-8, headY, 16, 15);
 
+  if (hero === 'SAM') {
+    // Friendly rosy Hobbit cheek
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+    ctx.fillRect(0, headY + 9, 4, 3);
+  }
+
+  // Pointed Elven Ear for Legolas
+  if (hero === 'LEGOLAS') {
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.moveTo(-4, headY + 5);
+    ctx.lineTo(-11, headY + 3);
+    ctx.lineTo(-5, headY + 9);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Facial Hair (Gimli copper-braided beard, Aragorn rugged stubble/beard, Gandalf long silver beard)
   if (hero === 'GIMLI') {
-    ctx.fillStyle = '#b45309';
-    ctx.fillRect(-7, headY + 11, 16, 9);
+    ctx.fillStyle = '#c2410c';
+    ctx.fillRect(-8, headY + 9, 17, 11);
     ctx.fillStyle = '#ea580c';
-    ctx.fillRect(-5, headY + 13, 12, 6);
+    ctx.fillRect(-6, headY + 12, 13, 9);
+    // Twin braids + gold beard clasps
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(-2, headY + 18, 2, 4);
     ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(-2, headY + 17, 4, 3);
+    ctx.fillRect(-5, headY + 18, 3, 2.5);
+    ctx.fillRect(2, headY + 18, 3, 2.5);
+  } else if (hero === 'ARAGORN') {
+    // Rugged Strider beard & mustache
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(-3, headY + 10, 11, 5);
+    ctx.fillRect(2, headY + 9, 6, 2);
+  } else if (hero === 'GANDALF') {
+    // Long flowing silver-white wizard beard & mustache
+    ctx.fillStyle = isWhiteWizard ? '#ffffff' : '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(-7, headY + 9);
+    ctx.lineTo(9, headY + 9);
+    ctx.lineTo(6, headY + 23);
+    ctx.lineTo(-2, headY + 25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(1, headY + 9, 7, 2);
   }
 
   // Headgear / Hero Hair
-  if (isWhiteWizard) {
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(-12, headY - 2, 24, 4);
+  if (isWhiteWizard || hero === 'GANDALF') {
+    const hatColor = isWhiteWizard ? '#f8fafc' : '#475569';
+    const hatTrim = isWhiteWizard ? '#fde047' : '#94a3b8';
+    // Flowing silver/white hair beneath hat
+    ctx.fillStyle = isWhiteWizard ? '#ffffff' : '#cbd5e1';
+    ctx.fillRect(-10, headY + 1, 4, 12);
+    // Iconic wide-brimmed pointed Wizard Hat with crooked tip
+    ctx.fillStyle = hatColor;
+    ctx.fillRect(-13, headY - 2, 26, 4);
     ctx.beginPath();
     ctx.moveTo(-9, headY - 2);
-    ctx.lineTo(-2, headY - 19);
+    ctx.lineTo(-5, headY - 19);
+    ctx.lineTo(0, headY - 16);
     ctx.lineTo(9, headY - 2);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#fde047';
-    ctx.fillRect(-8, headY - 4, 16, 2.5);
-  } else if (isIstari) {
-    ctx.fillStyle = hero === 'LEGOLAS' ? '#e2e8f0' : '#475569';
-    ctx.fillRect(-12, headY - 2, 24, 4);
-    ctx.beginPath();
-    ctx.moveTo(-8, headY - 2);
-    ctx.lineTo(-2, headY - 17);
-    ctx.lineTo(8, headY - 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(-7, headY - 4, 14, 2);
-    if (hero === 'LEGOLAS') {
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(-9, headY + 1, 3, 12);
-    }
+    ctx.fillStyle = hatTrim;
+    ctx.fillRect(-8, headY - 4, 16, 2);
   } else if (isMithril) {
     ctx.fillStyle = '#94a3b8';
     ctx.fillRect(-9, headY - 4, 18, 8);
@@ -1521,13 +1708,12 @@ function drawPlayer(
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(-2, headY - 2, 4, 4);
   } else if (isEagle) {
-    // Gwaihir plumed brow circlet
     ctx.fillStyle = '#d97706';
     ctx.fillRect(-9, headY - 3, 18, 5);
     ctx.fillStyle = '#fef3c7';
     ctx.fillRect(-10, headY - 10, 4, 8);
     ctx.fillRect(2, headY - 7, 5, 4);
-  } else if (isBlade) {
+  } else if (isBlade && hero !== 'ARAGORN') {
     ctx.fillStyle = '#1e3a8a';
     ctx.fillRect(-9, headY - 3, 18, 5);
     ctx.fillStyle = '#7dd3fc';
@@ -1538,39 +1724,91 @@ function drawPlayer(
     ctx.fillStyle = '#fde047';
     ctx.fillRect(-8, headY - 11, 3, 7);
   } else if (isRocket) {
-    ctx.fillStyle = hero === 'LEGOLAS' ? '#fde047' : '#5c3317';
+    ctx.fillStyle = hero === 'LEGOLAS' ? '#fde047' : hero === 'SAM' ? '#a16207' : '#451a03';
     ctx.fillRect(-9, headY - 3, 18, 6);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(-8, headY, 16, 3);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(1, headY - 1, 5, 4);
   } else if (hero === 'LEGOLAS') {
+    // Long flowing golden-blonde Elf hair + silver headband
     ctx.fillStyle = '#fde047';
     ctx.fillRect(-9, headY - 3, 18, 6);
-    ctx.fillRect(-10, headY, 4, 13);
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-11, headY, 5, 16);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-10, headY + 2, 2, 13);
+    ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(-8, headY - 1, 16, 2);
   } else if (hero === 'GIMLI') {
+    // Winged bronze-trimmed Dwarven war-helm with noseguard
     ctx.fillStyle = '#64748b';
-    ctx.fillRect(-9, headY - 4, 18, 7);
+    ctx.fillRect(-9, headY - 5, 18, 8);
     ctx.fillStyle = '#d97706';
-    ctx.fillRect(-9, headY + 1, 18, 2);
+    ctx.fillRect(-9, headY + 1, 18, 2.5);
+    ctx.fillRect(5, headY + 1, 3, 5); // Noseguard
     ctx.fillStyle = '#e2e8f0';
-    ctx.fillRect(-11, headY - 8, 3, 6);
-    ctx.fillRect(8, headY - 8, 3, 6);
+    ctx.fillRect(-11, headY - 9, 3, 7);
+    ctx.fillRect(8, headY - 9, 3, 7);
+  } else if (hero === 'ARAGORN') {
+    // Swept dark Ranger locks + forelock
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 12);
+    ctx.fillRect(4, headY - 1, 4, 3);
+  } else if (hero === 'SAM') {
+    // Wavy sandy-gold Hobbit curls
+    ctx.fillStyle = '#a16207';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 9);
+    ctx.fillStyle = '#ca8a04';
+    ctx.fillRect(-7, headY - 5, 5, 3);
+    ctx.fillRect(0, headY - 5, 6, 3);
   } else {
+    // Frodo tousled curly chestnut Hobbit hair
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 9);
     ctx.fillStyle = '#5c3317';
-    ctx.fillRect(-9, headY - 3, 18, 6);
-    ctx.fillRect(-10, headY, 4, 8);
+    ctx.fillRect(-7, headY - 5, 5, 3);
+    ctx.fillRect(-1, headY - 5, 6, 3);
+    ctx.fillRect(5, headY - 2, 3, 4);
   }
 
-  // Eye
-  ctx.fillStyle = '#1c1917';
-  ctx.fillRect(3, headY + 5, 3, 4);
+  // Expressive Eye (white sclera + hero iris color + brow)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(2, headY + 5, 4, 4);
+  ctx.fillStyle =
+    hero === 'LEGOLAS' || hero === 'HOBBIT'
+      ? '#0284c7'
+      : hero === 'ARAGORN'
+        ? '#334155'
+        : hero === 'GANDALF'
+          ? '#0369a1'
+          : '#1c1917';
+  ctx.fillRect(4, headY + 5, 2, 4);
+  // Eyebrow
+  ctx.fillStyle =
+    hero === 'GANDALF'
+      ? '#f8fafc'
+      : hero === 'GIMLI'
+        ? '#9a3412'
+        : hero === 'LEGOLAS'
+          ? '#ca8a04'
+          : '#292524';
+  ctx.fillRect(1, headY + 3, 6, hero === 'GANDALF' ? 2.5 : 1.5);
 
-  // Arm / Held Weapon or Staff
-  ctx.fillStyle = isWhiteWizard || isIstari ? '#f8fafc' : isMithril ? '#cbd5e1' : '#f3c69f';
-  const armX = p.throwAnimTimer > 0 ? 7 : 3;
+  // Front Arm + Held Weapon / Staff / Bow / Axe / Pan
+  ctx.fillStyle =
+    isWhiteWizard
+      ? '#f8fafc'
+      : isMithril
+        ? '#cbd5e1'
+        : hero === 'GANDALF'
+          ? '#64748b'
+          : hero === 'SAM'
+            ? '#fef3c7'
+            : skinColor;
+  const armX = 2 + armSwing;
   ctx.fillRect(armX, -h * 0.58, 7, 5);
   if (isWhiteWizard) {
     // Tall gleaming Staff of Gandalf the White
@@ -1586,18 +1824,15 @@ function drawPlayer(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(armX + 6, -h - 8, 4, 4);
     ctx.restore();
-  } else if (isIstari) {
-    ctx.fillStyle = hero === 'LEGOLAS' ? '#34d399' : hero === 'GIMLI' ? '#cbd5e1' : '#fbbf24';
-    ctx.fillRect(armX + 5, -h * 0.6, 4, 4);
   } else if (isBlade) {
     // Sting / Anduril sword held forward — glows icy Elven blue near enemies!
-    const swordGlow = nearbyEnemy || p.slashTimer > 0;
+    const swordGlow = nearbyEnemy || p.slashTimer > 0 || hero === 'ARAGORN';
     ctx.save();
     if (swordGlow) {
       ctx.shadowColor = '#38bdf8';
       ctx.shadowBlur = 10;
     }
-    const bladeExtra = Math.max(0, p.bladeLevel - 1) * 7;
+    const bladeExtra = (hero === 'ARAGORN' ? 5 : 0) + Math.max(0, p.bladeLevel - 1) * 7;
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(armX + 5, -h * 0.62, 3, 9); // Crossguard
     ctx.fillStyle = swordGlow ? '#7dd3fc' : '#e2e8f0';
@@ -1607,7 +1842,7 @@ function drawPlayer(
     ctx.restore();
 
     if (p.slashTimer > 0) {
-      const arcR = 28 + Math.max(0, p.bladeLevel - 1) * 10;
+      const arcR = 28 + (hero === 'ARAGORN' ? 8 : 0) + Math.max(0, p.bladeLevel - 1) * 10;
       ctx.save();
       ctx.strokeStyle = '#7dd3fc';
       ctx.lineWidth = 4 + Math.max(0, p.bladeLevel - 1);
@@ -1621,6 +1856,75 @@ function drawPlayer(
       ctx.stroke();
       ctx.restore();
     }
+  } else if (hero === 'GANDALF') {
+    // Gandalf the Grey's knotted oak Wizard Staff with glowing crystal orb
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(armX + 6, -h + 2, 3.5, h - 4);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(armX + 5, -h + 1, 5.5, 4);
+    ctx.fillStyle = isIstari ? '#fde047' : '#bae6fd';
+    ctx.beginPath();
+    ctx.arc(armX + 7.5, -h - 1, 3.5 + Math.sin(t * 7) * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hero === 'ARAGORN' && (isIstari || p.throwAnimTimer > 0)) {
+    // Anduril silver sword strike
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(armX + 5, -h * 0.62, 3, 8);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(armX + 7, -h * 0.6, 17, 3.5);
+  } else if (hero === 'LEGOLAS' && (isIstari || p.throwAnimTimer > 0)) {
+    // Drawn Elven Longbow
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(armX + 4, -h * 0.55, 10, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(armX + 5, -h * 0.55 - 9);
+    ctx.lineTo(armX + 5, -h * 0.55 + 9);
+    ctx.stroke();
+  } else if (hero === 'GIMLI' && (isIstari || p.throwAnimTimer > 0)) {
+    // Swung Dwarven Battleaxe
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(armX + 5, -h * 0.72, 3, 14);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(armX + 7, -h * 0.74, 7, 7);
+  } else if (hero === 'SAM' && (isIstari || p.throwAnimTimer > 0)) {
+    // Swung cast-iron Shire frying pan!
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(armX + 5, -h * 0.59, 6, 3);
+    ctx.beginPath();
+    ctx.arc(armX + 13, -h * 0.58, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hero === 'HOBBIT') {
+    // Frodo always carries Sting! Glows icy Elven blue near enemies or when powered/swinging
+    const stingActive = isIstari || p.throwAnimTimer > 0;
+    const stingGlow = nearbyEnemy || stingActive;
+    ctx.save();
+    if (stingGlow) {
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = stingActive ? 9 : 6;
+    }
+    if (stingActive) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(armX + 5, -h * 0.61, 2.5, 7);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(armX + 7, -h * 0.59, 14, 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(armX + 16, -h * 0.585, 5, 1.8);
+    } else {
+      // Short Sting blade carried at Frodo's side
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(armX + 4, -h * 0.54, 2, 5);
+      ctx.fillStyle = stingGlow ? '#7dd3fc' : '#cbd5e1';
+      ctx.fillRect(armX + 6, -h * 0.52, 9, 2.5);
+    }
+    ctx.restore();
+  } else if (isIstari) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(armX + 5, -h * 0.6, 4, 4);
   }
 
   // Wall-slide brace friction glint
@@ -2975,6 +3279,38 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
       ctx.lineTo(6, 4);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_STING') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      const dir = proj.vx >= 0 ? 1 : -1;
+      ctx.scale(dir, 1);
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(-2, 0, proj.radius + 2, -Math.PI * 0.42, Math.PI * 0.42);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, proj.radius, -Math.PI * 0.36, Math.PI * 0.36);
+      ctx.stroke();
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_PAN') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      ctx.rotate(time * 18 * (proj.vx >= 0 ? 1 : -1));
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(-10, -2, 7, 4);
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(3, 0, proj.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78716c';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       ctx.restore();
     } else if (proj.kind === 'PLAYER_AXE') {
       ctx.save();

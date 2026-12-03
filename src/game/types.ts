@@ -6,7 +6,7 @@ export type GameState =
   | 'GAME_OVER'
   | 'VICTORY';
 
-export type HeroId = 'HOBBIT' | 'LEGOLAS' | 'GIMLI';
+export type HeroId = 'HOBBIT' | 'SAM' | 'LEGOLAS' | 'GIMLI' | 'ARAGORN' | 'GANDALF';
 
 export type PowerUpForm =
   | 'HALFLING'
@@ -124,6 +124,8 @@ export type ProjectileKind =
   | 'PLAYER_ARROW'
   | 'PLAYER_AXE'
   | 'PLAYER_LIGHT'
+  | 'PLAYER_STING'
+  | 'PLAYER_PAN'
   | 'ORC_AXE'
   | 'TROLL_BOULDER'
   | 'SHADOW_BOLT'

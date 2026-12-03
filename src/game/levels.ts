@@ -146,11 +146,6 @@ function buildShireLevel(): LevelDefinition {
   // Exit pipe from secret Hobbit Cellar
   placePipe(g, 136, 11, 12);
 
-  // Shire Bramble Thorns (gentle introductory spikes in open meadow lanes)
-  g[12][35] = TileType.SPIKE_TRAP;
-  g[12][61] = TileType.SPIKE_TRAP;
-  g[12][117] = TileType.SPIKE_TRAP;
-
   // Lobelia Sackville-Baggins Arena at Bag End Courtyard (cols 141..159)
   g[9][143] = TileType.RUNE_LEMBAS;
   fillRect(g, 144, 9, 5, 1, TileType.BRICK);
@@ -187,7 +182,7 @@ function buildShireLevel(): LevelDefinition {
     biome: 'SHIRE',
     widthCols: cols,
     heightRows: GRID_ROWS,
-    timeLimit: 330,
+    timeLimit: 360,
     spawnX: 3 * TILE_SIZE,
     spawnY: 11 * TILE_SIZE,
     checkpointX: 84 * TILE_SIZE,
@@ -234,22 +229,14 @@ function buildShireLevel(): LevelDefinition {
     ],
     enemies: [
       { kind: 'GOBLIN', col: 22, row: 12 },
-      { kind: 'ARCHER', col: 32, row: 12, patrolCols: [30, 34] },
       { kind: 'GOBLIN', col: 41, row: 12 },
-      { kind: 'GOBLIN', col: 51, row: 12 },
-      { kind: 'GOBLIN', col: 53, row: 12 },
-      { kind: 'SPIDER', col: 46, row: 9 },
-      { kind: 'WARG_RIDER', col: 62, row: 12, patrolCols: [59, 66] },
-      { kind: 'ARCHER', col: 78, row: 12, patrolCols: [74, 83] },
+      { kind: 'GOBLIN', col: 52, row: 12 },
       { kind: 'GOBLIN', col: 81, row: 4, patrolCols: [80, 85] },
       { kind: 'URUK', col: 96, row: 12 },
-      { kind: 'BOMBER_ORC', col: 98, row: 12, patrolCols: [91, 102] },
-      { kind: 'GOBLIN', col: 104, row: 12 },
-      { kind: 'GOBLIN', col: 106, row: 12 },
-      { kind: 'ARCHER', col: 112, row: 12, patrolCols: [108, 116] },
+      { kind: 'ARCHER', col: 112, row: 12, patrolCols: [109, 115] },
       { kind: 'SPIDER', col: 120, row: 10 },
-      { kind: 'ARCHER', col: 138, row: 12, patrolCols: [134, 141] },
-      { kind: 'LOBELIA', col: 151, row: 12, patrolCols: [141, 158] },
+      { kind: 'GOBLIN', col: 139, row: 12 },
+      { kind: 'LOBELIA', col: 151, row: 12, patrolCols: [142, 158] },
     ],
   };
 }
@@ -334,9 +321,6 @@ function buildMirkwoodLevel(): LevelDefinition {
   g[12][21] = TileType.WEB_SNARE;
   g[12][22] = TileType.WEB_SNARE;
   g[12][41] = TileType.SPIKE_TRAP;
-  g[12][58] = TileType.WEB_SNARE;
-  g[12][59] = TileType.WEB_SNARE;
-  g[12][82] = TileType.SPIKE_TRAP;
   g[12][110] = TileType.WEB_SNARE;
   g[12][111] = TileType.WEB_SNARE;
   g[12][129] = TileType.SPIKE_TRAP;
@@ -446,21 +430,16 @@ function buildMirkwoodLevel(): LevelDefinition {
     ],
     enemies: [
       { kind: 'GOBLIN', col: 17, row: 12 },
-      { kind: 'GOBLIN', col: 24, row: 12 },
-      { kind: 'SPIDER', col: 33, row: 10 },
-      { kind: 'WARG_RIDER', col: 36, row: 12, patrolCols: [34, 42] },
       { kind: 'ARCHER', col: 30, row: 5, patrolCols: [28, 32] },
+      { kind: 'SPIDER', col: 33, row: 10 },
       { kind: 'GOBLIN', col: 52, row: 12 },
-      { kind: 'BOMBER_ORC', col: 60, row: 12, patrolCols: [53, 61] },
       { kind: 'ARCHER', col: 66, row: 12, patrolCols: [64, 74] },
-      { kind: 'URUK', col: 70, row: 12 },
+      { kind: 'GOBLIN', col: 70, row: 12 },
       { kind: 'SPIDER', col: 76, row: 9 },
-      { kind: 'ARCHER', col: 87, row: 12, patrolCols: [84, 92] },
-      { kind: 'RINGWRAITH', col: 89, row: 7, patrolCols: [82, 93] },
+      { kind: 'URUK', col: 86, row: 12 },
       { kind: 'NAZGUL_BAT', col: 98, row: 6, patrolCols: [93, 103] },
       { kind: 'ARCHER', col: 108, row: 12, patrolCols: [105, 112] },
-      { kind: 'TROLL', col: 121, row: 12, patrolCols: [117, 130] },
-      { kind: 'ARCHER', col: 125, row: 12 },
+      { kind: 'WARG_RIDER', col: 122, row: 12, patrolCols: [117, 128] },
       { kind: 'GIANT_SPIDER', col: 151, row: 12, patrolCols: [141, 159] },
     ],
   };
@@ -631,7 +610,6 @@ function buildLaketownLevel(): LevelDefinition {
       { kind: 'GOBLIN', col: 45, row: 12 },
       { kind: 'BOMBER_ORC', col: 52, row: 12, patrolCols: [45, 62] },
       { kind: 'ALFRID', col: 56, row: 12, patrolCols: [50, 65] },
-      { kind: 'ARCHER', col: 58, row: 8, patrolCols: [55, 60] },
       { kind: 'ARCHER', col: 63, row: 5, patrolCols: [62, 66] },
       { kind: 'NAZGUL_BAT', col: 79, row: 6, patrolCols: [74, 83] },
       { kind: 'ARCHER', col: 94, row: 12, patrolCols: [90, 99] },
@@ -639,9 +617,7 @@ function buildLaketownLevel(): LevelDefinition {
       { kind: 'WARG_RIDER', col: 100, row: 12, patrolCols: [90, 108] },
       { kind: 'URUK', col: 102, row: 12 },
       { kind: 'NAZGUL_BAT', col: 121, row: 5, patrolCols: [116, 127] },
-      { kind: 'RINGWRAITH', col: 137, row: 6, patrolCols: [131, 143] },
-      { kind: 'ALFRID', col: 139, row: 12, patrolCols: [133, 142] },
-      { kind: 'ARCHER', col: 148, row: 7, patrolCols: [145, 153] },
+      { kind: 'TROLL', col: 137, row: 12, patrolCols: [131, 142] },
       { kind: 'MASTER', col: 151, row: 12, patrolCols: [143, 157] },
     ],
   };

@@ -77,7 +77,7 @@ const INITIAL_HUD: HudSnapshot = {
 const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   HALFLING: 'Halfling',
   LEMBAS: 'Elven Cloak',
-  ISTARI: 'Istari Flame',
+  ISTARI: 'Hero Relic',
   SPRING: 'Spring Boots',
   ROCKET: 'Firework Rocket',
   MITHRIL: 'Mithril Mail',
@@ -87,10 +87,108 @@ const FORM_LABEL: Record<HudSnapshot['form'], string> = {
 };
 
 const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
-  { id: 'HOBBIT', name: 'Hobbit', perk: 'Balanced · Fireball' },
-  { id: 'LEGOLAS', name: 'Legolas', perk: 'Agile · Elven Bow' },
-  { id: 'GIMLI', name: 'Gimli', perk: 'Heavy Slam · Throwing Axe' },
+  { id: 'HOBBIT', name: 'Frodo · Hobbit', perk: 'Ring-Bearer · Sting' },
+  { id: 'SAM', name: 'Samwise', perk: '+1 Life · Pan & Phial' },
+  { id: 'LEGOLAS', name: 'Legolas', perk: 'Swift Elf · Elven Bow' },
+  { id: 'GIMLI', name: 'Gimli', perk: 'Heavy Slam · Battleaxe' },
+  { id: 'ARAGORN', name: 'Aragorn', perk: 'Healer Ward · Andúril' },
+  { id: 'GANDALF', name: 'Gandalf', perk: 'Hover Glide · Wizard Staff' },
 ];
+
+function HeroPortrait({ hero }: { hero: HeroId }) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      className="w-7 h-7 shrink-0 rounded-md bg-stone-950/60 border border-stone-700/70"
+      aria-hidden="true"
+    >
+      {hero === 'GANDALF' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#64748b" />
+          <polygon points="4,10 24,10 13,1" fill="#475569" />
+          <rect x="2" y="9" width="24" height="2.5" rx="1" fill="#64748b" />
+          <rect x="8" y="11" width="12" height="8" fill="#f3c69f" />
+          <rect x="10" y="13" width="3" height="1.5" fill="#f8fafc" />
+          <rect x="15" y="13" width="3" height="1.5" fill="#f8fafc" />
+          <polygon points="8,17 20,17 17,27 11,27" fill="#f1f5f9" />
+          <rect x="23" y="7" width="2" height="19" fill="#78350f" />
+          <circle cx="24" cy="6" r="2.2" fill="#fde047" />
+        </>
+      )}
+      {hero === 'LEGOLAS' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#047857" />
+          <rect x="6" y="7" width="16" height="14" fill="#fde047" />
+          <polygon points="8,12 4,10 8,15" fill="#fce7d6" />
+          <rect x="9" y="9" width="11" height="10" fill="#fce7d6" />
+          <rect x="8" y="6" width="13" height="3.5" fill="#fde047" />
+          <rect x="8" y="9" width="13" height="1.5" fill="#e2e8f0" />
+          <rect x="12" y="12" width="2.2" height="2.2" fill="#0284c7" />
+          <rect x="16" y="12" width="2.2" height="2.2" fill="#0284c7" />
+          <rect x="21" y="5" width="3" height="9" fill="#78350f" />
+          <rect x="22" y="3" width="2" height="3" fill="#34d399" />
+        </>
+      )}
+      {hero === 'GIMLI' && (
+        <>
+          <rect x="5" y="19" width="18" height="8" fill="#7f1d1d" />
+          <rect x="8" y="9" width="12" height="10" fill="#f3c69f" />
+          <rect x="7" y="4" width="14" height="6" fill="#64748b" />
+          <rect x="7" y="8" width="14" height="2" fill="#d97706" />
+          <rect x="13" y="8" width="2" height="5" fill="#d97706" />
+          <rect x="5" y="2" width="2.5" height="6" fill="#e2e8f0" />
+          <rect x="20.5" y="2" width="2.5" height="6" fill="#e2e8f0" />
+          <rect x="7" y="15" width="14" height="10" fill="#c2410c" />
+          <rect x="9" y="17" width="10" height="7" fill="#ea580c" />
+          <rect x="9" y="23" width="3" height="2" fill="#fbbf24" />
+          <rect x="16" y="23" width="3" height="2" fill="#fbbf24" />
+          <rect x="10" y="11" width="2" height="2" fill="#1c1917" />
+          <rect x="16" y="11" width="2" height="2" fill="#1c1917" />
+        </>
+      )}
+      {hero === 'ARAGORN' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#292524" />
+          <rect x="7" y="6" width="14" height="13" fill="#292524" />
+          <rect x="9" y="9" width="10" height="10" fill="#f3c69f" />
+          <rect x="9" y="15" width="10" height="5" fill="#44403c" />
+          <rect x="11" y="11" width="2" height="2" fill="#334155" />
+          <rect x="15" y="11" width="2" height="2" fill="#334155" />
+          <rect x="10" y="21" width="2.5" height="2.5" fill="#34d399" />
+          <rect x="22" y="5" width="2" height="12" fill="#cbd5e1" />
+          <rect x="20.5" y="8" width="5" height="1.5" fill="#fbbf24" />
+        </>
+      )}
+      {hero === 'SAM' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#166534" />
+          <rect x="9" y="20" width="10" height="7" fill="#b45309" />
+          <rect x="8" y="6" width="12" height="6" rx="2" fill="#a16207" />
+          <rect x="8" y="9" width="12" height="10" fill="#f6cdb0" />
+          <rect x="10" y="12" width="2" height="2" fill="#1c1917" />
+          <rect x="16" y="12" width="2" height="2" fill="#1c1917" />
+          <circle cx="10" cy="15.5" r="1.4" fill="#fb7185" opacity="0.55" />
+          <circle cx="18" cy="15.5" r="1.4" fill="#fb7185" opacity="0.55" />
+          <circle cx="22.5" cy="19" r="3" fill="#1c1917" />
+        </>
+      )}
+      {hero === 'HOBBIT' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#15803d" />
+          <rect x="9" y="20" width="10" height="7" fill="#991b1b" />
+          <rect x="8" y="6" width="12" height="6" rx="2" fill="#451a03" />
+          <rect x="8" y="9" width="12" height="10" fill="#f3c69f" />
+          <rect x="10" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="16" y="12" width="2" height="2" fill="#0284c7" />
+          <circle cx="14" cy="22" r="1.8" fill="#fbbf24" />
+          <rect x="9" y="20" width="2.5" height="2.5" fill="#34d399" />
+          <rect x="22" y="7" width="2" height="10" fill="#7dd3fc" />
+          <rect x="20.5" y="15" width="5" height="1.5" fill="#fbbf24" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const REALM_CLEAR_META: Record<number, { banner: string; deed: string }> = {
   0: { banner: 'Brandywine Crossed', deed: 'Departed the Shire aboard the Bucklebury Ferry.' },
@@ -359,7 +457,15 @@ export default function App() {
             <div className="hidden md:flex items-center gap-3 text-xs font-medium text-stone-300">
               <div className="flex items-center gap-1.5">
                 {hud.form === 'ISTARI' ? (
-                  <Flame className="w-4 h-4 text-orange-400" />
+                  hud.hero === 'HOBBIT' || hud.hero === 'ARAGORN' || hud.hero === 'GIMLI' ? (
+                    <Sword className="w-4 h-4 text-sky-300" />
+                  ) : hud.hero === 'GANDALF' ? (
+                    <Wand2 className="w-4 h-4 text-amber-200" />
+                  ) : hud.hero === 'LEGOLAS' ? (
+                    <Feather className="w-4 h-4 text-emerald-300" />
+                  ) : (
+                    <Flame className="w-4 h-4 text-amber-300" />
+                  )
                 ) : hud.form === 'WIZARD_WHITE' ? (
                   <Wand2 className="w-4 h-4 text-amber-100" />
                 ) : hud.form === 'ROCKET' ? (
@@ -376,11 +482,19 @@ export default function App() {
                   <Shield className="w-4 h-4 text-emerald-400" />
                 )}
                 <span className="whitespace-nowrap">
-                  {hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
-                    ? 'Elven Bow'
-                    : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
-                      ? 'Dwarven Axe'
-                      : FORM_LABEL[hud.form]}
+                  {hud.form === 'ISTARI' && hud.hero === 'HOBBIT'
+                    ? 'Sting Wave'
+                    : hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
+                      ? 'Elven Bow'
+                      : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
+                        ? 'Dwarven Axe'
+                        : hud.form === 'ISTARI' && hud.hero === 'ARAGORN'
+                          ? 'Andúril Wave'
+                          : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
+                            ? 'Wizard Bolt'
+                            : hud.form === 'ISTARI' && hud.hero === 'SAM'
+                              ? 'Shire Pan'
+                              : FORM_LABEL[hud.form]}
                   {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
                     ? hud.formTier > 1
                       ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
@@ -522,11 +636,19 @@ export default function App() {
         {hud.gameState === 'PLAYING' && (
           <div className="flex md:hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-stone-900/90 border border-stone-800 rounded-lg text-xs text-stone-200">
             <span className="font-medium">
-              {hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
-                ? 'Elven Bow'
-                : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
-                  ? 'Dwarven Axe'
-                  : FORM_LABEL[hud.form]}
+              {hud.form === 'ISTARI' && hud.hero === 'HOBBIT'
+                ? 'Sting Wave'
+                : hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
+                  ? 'Elven Bow'
+                  : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
+                    ? 'Dwarven Axe'
+                    : hud.form === 'ISTARI' && hud.hero === 'ARAGORN'
+                      ? 'Andúril Wave'
+                      : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
+                        ? 'Wizard Bolt'
+                        : hud.form === 'ISTARI' && hud.hero === 'SAM'
+                          ? 'Shire Pan'
+                          : FORM_LABEL[hud.form]}
               {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
                 ? hud.formTier > 1
                   ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
@@ -613,7 +735,7 @@ export default function App() {
 
           {/* TITLE MENU OVERLAY */}
           {hud.gameState === 'TITLE_MENU' && (
-            <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-8">
+            <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
               {!titleImgError ? (
                 <img
                   src="/src/assets/images/title_shire_quest_1796018713911.jpg"
@@ -628,23 +750,23 @@ export default function App() {
               <div className="absolute inset-0 bg-gradient-to-t from-stone-950/95 via-stone-950/65 to-stone-950/45" />
 
               <div className="relative z-10 flex items-center justify-between text-xs font-medium text-stone-300">
-                <span>Six Realms · Classic Platformer</span>
+                <span>Six Realms · Six Heroes · Classic Platformer</span>
                 <span className="font-mono-tabular">
                   High Score: {String(hud.highScore).padStart(6, '0')}
                 </span>
               </div>
 
-              <div className="relative z-10 max-w-2xl my-auto">
-                <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
+              <div className="relative z-10 max-w-3xl my-auto py-2">
+                <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
                   One Jump to Rule Them All
                 </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-stone-200 leading-relaxed max-w-xl">
+                <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
                   Battle across six realms from Bag End to Sammath Naur. Confront Lobelia, the Giant
                   Spider, the Master of Lake-town, the Balrog, Saruman, and Sauron himself.
                 </p>
 
                 {/* Hero Selector */}
-                <div className="mt-3 flex flex-wrap gap-2">
+                <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
                   {HERO_OPTIONS.map((heroOpt) => {
                     const active = selectedHero === heroOpt.id;
                     return (
@@ -652,19 +774,24 @@ export default function App() {
                         key={heroOpt.id}
                         type="button"
                         onClick={() => setSelectedHero(heroOpt.id)}
-                        className={`px-3 py-1.5 rounded-lg text-left transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
+                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
                           active
                             ? 'bg-emerald-500 text-stone-950 font-semibold shadow-sm'
                             : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
                         }`}
                       >
-                        <div className="text-xs font-bold leading-tight">{heroOpt.name}</div>
-                        <div
-                          className={`text-[10px] leading-tight ${
-                            active ? 'text-stone-900' : 'text-stone-400'
-                          }`}
-                        >
-                          {heroOpt.perk}
+                        <HeroPortrait hero={heroOpt.id} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold leading-tight truncate">
+                            {heroOpt.name}
+                          </div>
+                          <div
+                            className={`text-[10px] leading-tight truncate ${
+                              active ? 'text-stone-900' : 'text-stone-400'
+                            }`}
+                          >
+                            {heroOpt.perk}
+                          </div>
                         </div>
                       </button>
                     );
@@ -710,18 +837,18 @@ export default function App() {
                   })}
                 </div>
 
-                <div className="mt-3.5 flex flex-wrap items-center gap-3">
+                <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => handleStart(selectedStage, selectedHero)}
-                    className="px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
+                    className="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
                   >
                     Start Quest
                   </button>
                   <button
                     type="button"
                     onClick={handleToggleGuide}
-                    className="px-4 py-2.5 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
                   >
                     Field Guide
                   </button>
@@ -729,7 +856,7 @@ export default function App() {
                     type="button"
                     onClick={handleToggleMute}
                     aria-pressed={!hud.muted}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
                   >
                     {hud.muted ? (
                       <VolumeX className="w-4 h-4 text-stone-400" />
@@ -744,12 +871,12 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-3">
+              <div className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-2">
                 <span>Move: A / D or Arrows</span>
                 <span aria-hidden="true">·</span>
                 <span>Jump / Glide / Flap: Space / W / Z</span>
                 <span aria-hidden="true">·</span>
-                <span>Slash / Rocket / Flame: Shift / X / J</span>
+                <span>Slash / Shoot / Rocket: Shift / X / J</span>
                 <span aria-hidden="true">·</span>
                 <span>Slam / Secret Pipe: Down / S</span>
               </div>
@@ -1024,7 +1151,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-stone-300">
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-stone-300">
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
                       Relics &amp; Power-Ups
@@ -1041,16 +1168,14 @@ export default function App() {
 
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Foes, Pipes &amp; 6 Realms
+                      Fellowship Heroes &amp; 6 Realms
                     </div>
+                    <p><strong className="text-stone-100">Frodo · Samwise:</strong> Frodo wields Sting &amp; extends One Ring stealth (+2.5s); Sam starts with 4 lives, Shire Pan &amp; 40% longer buffs.</p>
+                    <p><strong className="text-stone-100">Legolas · Gimli:</strong> Legolas leaps highest with Elven bows; Gimli hits hardest with throwing axes &amp; wide clears.</p>
+                    <p><strong className="text-stone-100">Aragorn · Gandalf:</strong> Aragorn begins every realm with a Kingsfoil Ward &amp; long sword reach; Gandalf hovers gently in mid-air.</p>
                     <p><strong className="text-emerald-300">Rock Smash &amp; Pipes (▼):</strong> Jump beneath bricks or stone steps in any form to shatter them; press Down / S on ▼ pipes to enter vaults.</p>
-                    <p><strong className="text-amber-200">New Foes:</strong> Warg Riders pounce fast; Bomber Orcs detonate on defeat (shattering bricks &amp; foes); Cave Trolls take 3 hits and hurl boulders; Ringwraiths fire Morgul bolts.</p>
-                    <p><strong className="text-stone-100">1-1 The Shire:</strong> Bramble thorns · Lobelia · Goal: Bucklebury Ferry</p>
-                    <p><strong className="text-stone-100">1-2 Mirkwood:</strong> Web snares · Giant Spider · Goal: Wine Barrel</p>
-                    <p><strong className="text-stone-100">1-3 Lake-town:</strong> Black-ice planks · Master · Goal: Wind-Lance</p>
-                    <p><strong className="text-stone-100">1-4 Moria:</strong> Blade traps · Balrog · Goal: East-gate Horn</p>
-                    <p><strong className="text-stone-100">1-5 Isengard:</strong> Foundry saws · Saruman · Goal: Palantír</p>
-                    <p><strong className="text-stone-100">1-6 Mount Doom:</strong> Magma geysers · Sauron · Goal: Cast the Ring</p>
+                    <p><strong className="text-amber-200">New Foes:</strong> Warg Riders pounce fast; Bomber Orcs detonate on defeat (shattering bricks &amp; foes); Cave Trolls take 3 hits and hurl boulders.</p>
+                    <p><strong className="text-stone-100">Realms 1-1 to 1-6:</strong> Shire (Lobelia) → Mirkwood (Giant Spider) → Lake-town (Master) → Moria (Balrog) → Isengard (Saruman) → Mount Doom (Sauron).</p>
                   </div>
                 </div>
               </div>
@@ -1131,7 +1256,13 @@ export default function App() {
                           ? 'Bow'
                           : hud.hero === 'GIMLI'
                             ? 'Axe'
-                            : 'Flame'
+                            : hud.hero === 'ARAGORN'
+                              ? 'Blade'
+                              : hud.hero === 'GANDALF'
+                                ? 'Staff'
+                                : hud.hero === 'SAM'
+                                  ? 'Pan'
+                                  : 'Sting'
                         : 'Action'}
               </button>
               <button

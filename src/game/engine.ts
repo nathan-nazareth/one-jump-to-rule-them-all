@@ -266,7 +266,7 @@ export class GameEngine {
     }
     this.score = 0;
     this.coinsCount = 0;
-    this.lives = 3;
+    this.lives = this.selectedHero === 'SAM' ? 4 : 3;
     this.defeatedEnemies = 0;
     this.stageBonus = 0;
     this.loadStage(startStageIndex, 'HALFLING', true);
@@ -417,7 +417,7 @@ export class GameEngine {
     const maxEagleFlaps = carryStacks?.maxEagleFlaps ?? 3;
     const bladeLevel = carryStacks?.bladeLevel ?? 1;
     const wizardLevel = carryStacks?.wizardLevel ?? 1;
-    const athelasWard = carryStacks?.athelasWard ?? 0;
+    const athelasWard = carryStacks?.athelasWard ?? (this.selectedHero === 'ARAGORN' ? 1 : 0);
     const initDims = this.getNormalDimensions(form, sizeBonus);
     this.player = {
       x: spawnX,
@@ -584,13 +584,13 @@ export class GameEngine {
       } else if (spec.kind === 'LOBELIA') {
         width = 30;
         height = 38;
-        vx = -68;
-        hp = 4;
+        vx = -64;
+        hp = 3;
       } else if (spec.kind === 'GIANT_SPIDER') {
         width = 52;
         height = 40;
-        vx = -78;
-        hp = 5;
+        vx = -74;
+        hp = 4;
       } else if (spec.kind === 'MASTER') {
         width = 46;
         height = 58;
@@ -1628,10 +1628,60 @@ export class GameEngine {
       }
     }
 
-    // Istari Hero Ranged Attack (Flame of Anor / Elven Bow / Dwarven Axe — scales with istariLevel!)
+    // Hero Weapon Attack in Powered (ISTARI) Form — scales with istariLevel!
     if (runJustPressed && p.form === 'ISTARI' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.istariLevel);
-      if (this.selectedHero === 'LEGOLAS') {
+      if (this.selectedHero === 'HOBBIT') {
+        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_STING').length < 3 * lvl) {
+          p.fireCooldown = Math.max(0.16, 0.24 - (lvl - 1) * 0.04);
+          p.throwAnimTimer = 0.2;
+          p.slashTimer = 0.16;
+          this.sound.swordSlash();
+          this.spawnParticles(
+            p.x + p.width / 2 + p.facing * 16,
+            p.y + p.height * 0.45,
+            '#7dd3fc',
+            6 + lvl * 2,
+            130,
+            false
+          );
+          const stingVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-54, 0, 54];
+          for (const vy of stingVys) {
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'PLAYER_STING',
+              x: p.x + p.width / 2 + p.facing * 16,
+              y: p.y + p.height * 0.44,
+              vx: p.facing * 525,
+              vy,
+              radius: 9,
+              life: 1.25,
+              bounces: 0,
+            });
+          }
+          this.performBladeSlashCheck();
+        }
+      } else if (this.selectedHero === 'SAM') {
+        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_PAN').length < 2 * lvl) {
+          p.fireCooldown = Math.max(0.22, 0.32 - (lvl - 1) * 0.04);
+          p.throwAnimTimer = 0.2;
+          this.sound.axeThrow();
+          const panVys = lvl === 1 ? [-240] : lvl === 2 ? [-205, -305] : [-180, -255, -335];
+          panVys.forEach((vy, idx) => {
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'PLAYER_PAN',
+              x: p.x + p.width / 2 + p.facing * 12,
+              y: p.y + p.height * 0.4,
+              vx: p.facing * (330 + idx * 24) + p.vx * 0.25,
+              vy,
+              radius: 8,
+              life: 2.0,
+              bounces: 0,
+            });
+          });
+        }
+      } else if (this.selectedHero === 'LEGOLAS') {
         if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_ARROW').length < 4 * lvl) {
           p.fireCooldown = Math.max(0.13, 0.2 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.14;
@@ -1670,6 +1720,46 @@ export class GameEngine {
               bounces: 0,
             });
           });
+        }
+      } else if (this.selectedHero === 'ARAGORN') {
+        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_STING').length < 3 * lvl) {
+          p.fireCooldown = Math.max(0.16, 0.24 - (lvl - 1) * 0.03);
+          p.throwAnimTimer = 0.18;
+          this.sound.swordSlash();
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-52, 0, 52];
+          for (const vy of spreadVy) {
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'PLAYER_STING',
+              x: p.x + p.width / 2 + p.facing * 16,
+              y: p.y + p.height * 0.42,
+              vx: p.facing * 535,
+              vy,
+              radius: 10,
+              life: 1.2,
+              bounces: 0,
+            });
+          }
+        }
+      } else if (this.selectedHero === 'GANDALF') {
+        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_LIGHT').length < 3 * lvl) {
+          p.fireCooldown = Math.max(0.18, 0.27 - (lvl - 1) * 0.04);
+          p.throwAnimTimer = 0.18;
+          this.sound.lightningCast();
+          const boltVys = lvl === 1 ? [0] : lvl === 2 ? [-38, 38] : [-68, 0, 68];
+          for (const vy of boltVys) {
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'PLAYER_LIGHT',
+              x: p.x + p.width / 2 + p.facing * 16,
+              y: p.y + p.height * 0.4,
+              vx: p.facing * 545,
+              vy,
+              radius: 8,
+              life: 1.5,
+              bounces: 0,
+            });
+          }
         }
       } else if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_FIRE').length < 3 * lvl) {
         p.fireCooldown = Math.max(0.16, 0.25 - (lvl - 1) * 0.04);
@@ -1758,13 +1848,13 @@ export class GameEngine {
         for (const vy of waveOffsets) {
           this.projectiles.push({
             id: this.nextEntityId++,
-            kind: 'PLAYER_ARROW',
+            kind: 'PLAYER_STING',
             x: p.x + p.width / 2 + p.facing * 18,
             y: p.y + p.height * 0.45,
-            vx: p.facing * 480,
+            vx: p.facing * 485,
             vy,
-            radius: 8,
-            life: 0.75,
+            radius: 9,
+            life: 0.78,
             bounces: 0,
           });
         }
@@ -1784,17 +1874,53 @@ export class GameEngine {
     const hornSpeedMult = p.hornTimer > 0 ? 1.18 : 1;
     const hornJumpBoost = p.hornTimer > 0 ? -32 : 0;
     const walkSpeed =
-      (this.selectedHero === 'LEGOLAS' ? 250 : this.selectedHero === 'GIMLI' ? 212 : MAX_WALK_SPEED) *
-      hornSpeedMult;
+      (this.selectedHero === 'LEGOLAS'
+        ? 250
+        : this.selectedHero === 'ARAGORN'
+          ? 238
+          : this.selectedHero === 'GANDALF'
+            ? 220
+            : this.selectedHero === 'SAM'
+              ? 218
+              : this.selectedHero === 'GIMLI'
+                ? 212
+                : MAX_WALK_SPEED) * hornSpeedMult;
     const runSpeed =
-      (this.selectedHero === 'LEGOLAS' ? 365 : this.selectedHero === 'GIMLI' ? 308 : MAX_RUN_SPEED) *
-      hornSpeedMult;
+      (this.selectedHero === 'LEGOLAS'
+        ? 365
+        : this.selectedHero === 'ARAGORN'
+          ? 342
+          : this.selectedHero === 'GANDALF'
+            ? 318
+            : this.selectedHero === 'SAM'
+              ? 315
+              : this.selectedHero === 'GIMLI'
+                ? 308
+                : MAX_RUN_SPEED) * hornSpeedMult;
     const jumpVel =
-      (this.selectedHero === 'LEGOLAS' ? -555 : this.selectedHero === 'GIMLI' ? -530 : JUMP_VELOCITY) +
-      hornJumpBoost;
+      (this.selectedHero === 'LEGOLAS'
+        ? -555
+        : this.selectedHero === 'ARAGORN'
+          ? -535
+          : this.selectedHero === 'GIMLI'
+            ? -530
+            : this.selectedHero === 'GANDALF'
+              ? -525
+              : this.selectedHero === 'SAM'
+                ? -520
+                : JUMP_VELOCITY) + hornJumpBoost;
     const runJumpVel =
-      (this.selectedHero === 'LEGOLAS' ? -590 : this.selectedHero === 'GIMLI' ? -560 : RUN_JUMP_VELOCITY) +
-      hornJumpBoost;
+      (this.selectedHero === 'LEGOLAS'
+        ? -590
+        : this.selectedHero === 'ARAGORN'
+          ? -570
+          : this.selectedHero === 'GIMLI'
+            ? -560
+            : this.selectedHero === 'GANDALF'
+              ? -558
+              : this.selectedHero === 'SAM'
+                ? -555
+                : RUN_JUMP_VELOCITY) + hornJumpBoost;
 
     const grid = this.activeGrid();
     let inWebSnare = false;
@@ -2174,6 +2300,9 @@ export class GameEngine {
     } else if (p.form === 'WIZARD_WHITE' && this.input.jump && p.vy > 180 && !p.slamming) {
       // Istari light slow-fall hover
       p.vy = 180;
+    } else if (this.selectedHero === 'GANDALF' && this.input.jump && p.vy > 195 && !p.slamming) {
+      // Gandalf's natural wizard cloak slow-fall hover
+      p.vy = 195;
     }
     const impactVy = p.vy;
     p.y += p.vy * dt;
@@ -2480,7 +2609,8 @@ export class GameEngine {
   private performBladeSlashCheck(): void {
     const p = this.player;
     const grid = this.activeGrid();
-    const sw = 46 + Math.max(0, p.bladeLevel - 1) * 18;
+    const aragornReach = this.selectedHero === 'ARAGORN' ? 14 : 0;
+    const sw = 46 + aragornReach + Math.max(0, p.bladeLevel - 1) * 18;
     const sx = p.facing > 0 ? p.x + p.width - 4 : p.x - (sw - 4);
     const sy = p.y - 2 - Math.max(0, p.bladeLevel - 1) * 4;
     const sh = p.height + 4 + Math.max(0, p.bladeLevel - 1) * 8;
@@ -2536,7 +2666,9 @@ export class GameEngine {
         pr.kind === 'PLAYER_FIRE' ||
         pr.kind === 'PLAYER_ARROW' ||
         pr.kind === 'PLAYER_AXE' ||
-        pr.kind === 'PLAYER_LIGHT'
+        pr.kind === 'PLAYER_LIGHT' ||
+        pr.kind === 'PLAYER_STING' ||
+        pr.kind === 'PLAYER_PAN'
       ) {
         continue;
       }
@@ -2551,11 +2683,11 @@ export class GameEngine {
         this.hitStopTimer = Math.max(this.hitStopTimer, 0.04);
         this.addScore(100, pr.x, pr.y, '#7dd3fc', 'PARRY!');
         this.spawnParticles(pr.x, pr.y, '#7dd3fc', 9, 150, false);
-        pr.kind = 'PLAYER_FIRE';
-        pr.vx = p.facing * 450;
-        pr.vy = -55;
-        pr.radius = 7;
-        pr.life = 2.0;
+        pr.kind = 'PLAYER_STING';
+        pr.vx = p.facing * 470;
+        pr.vy = -20;
+        pr.radius = 9;
+        pr.life = 1.6;
         pr.bounces = 0;
       }
     }
@@ -2814,14 +2946,32 @@ export class GameEngine {
         p.armorHits = 0;
         growForForm('ISTARI');
       }
+      const heroPowerTitle =
+        this.selectedHero === 'HOBBIT'
+          ? 'STING'
+          : this.selectedHero === 'SAM'
+            ? 'SHIRE PAN'
+            : this.selectedHero === 'LEGOLAS'
+              ? 'ELVEN BOW'
+              : this.selectedHero === 'GIMLI'
+                ? 'AXE FURY'
+                : this.selectedHero === 'ARAGORN'
+                  ? 'ANDÚRIL'
+                  : 'ISTARI';
       const label =
         p.istariLevel === 1
-          ? 'ISTARI!'
+          ? `${heroPowerTitle}!`
           : p.istariLevel === 2
-            ? 'ISTARI II! TWIN SHOT!'
-            : 'ISTARI III! TRI-VOLLEY!';
-      this.addScore(1000, item.x + 14, item.y, '#fb923c', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#fb923c');
+            ? `${heroPowerTitle} II! TWIN WAVE!`
+            : `${heroPowerTitle} III! TRI-VOLLEY!`;
+      const popColor =
+        this.selectedHero === 'HOBBIT' || this.selectedHero === 'ARAGORN'
+          ? '#7dd3fc'
+          : this.selectedHero === 'LEGOLAS'
+            ? '#6ee7b7'
+            : '#fbbf24';
+      this.addScore(1000, item.x + 14, item.y, popColor, '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, popColor);
     } else if (item.kind === 'SPRING_BOOTS') {
       this.sound.powerupCollect();
       if (p.form === 'SPRING') {
@@ -2930,7 +3080,11 @@ export class GameEngine {
     } else if (item.kind === 'PHIAL_GALADRIEL') {
       this.sound.phialSpark();
       p.phialLevel = p.phialTimer > 0 ? Math.min(3, p.phialLevel + 1) : 1;
-      p.phialTimer = Math.min(30, (p.phialTimer > 0 ? p.phialTimer : 0) + (p.phialTimer > 0 ? 10 : 12));
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.phialTimer = Math.min(
+        34,
+        (p.phialTimer > 0 ? p.phialTimer : 0) + Math.round((p.phialTimer > 0 ? 10 : 12) * samMult)
+      );
       p.phialWispCooldown = 0;
       const label = p.phialLevel === 1 ? 'PHIAL OF LIGHT!' : `PHIAL x${p.phialLevel}! RADIANCE!`;
       this.addScore(1000, item.x + 14, item.y, '#e0f2fe', '1000');
@@ -2946,7 +3100,8 @@ export class GameEngine {
       this.sound.powerupCollect();
       this.sound.startMusic('RING');
       const wasActive = p.ringTimer > 0;
-      p.ringTimer = Math.min(26, (wasActive ? p.ringTimer : 0) + (wasActive ? 8 : 11));
+      const hobbitBonus = this.selectedHero === 'HOBBIT' ? 2.5 : 0;
+      p.ringTimer = Math.min(28, (wasActive ? p.ringTimer : 0) + (wasActive ? 8 : 11) + hobbitBonus);
       if (!wasActive) p.starCombo = 0;
       this.addScore(1000, item.x + 14, item.y, '#fbbf24', '1000');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, wasActive ? 'RING EXTENDED!' : 'ONE RING!', '#fbbf24');
@@ -2993,7 +3148,11 @@ export class GameEngine {
       this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#fef08a');
     } else if (item.kind === 'HORN_GONDOR') {
       this.sound.hornBlast();
-      p.hornTimer = Math.min(28, (p.hornTimer > 0 ? p.hornTimer : 0) + (p.hornTimer > 0 ? 10 : 12));
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.hornTimer = Math.min(
+        32,
+        (p.hornTimer > 0 ? p.hornTimer : 0) + Math.round((p.hornTimer > 0 ? 10 : 12) * samMult)
+      );
       this.triggerShake(9.5, 0.34);
       const px = p.x + p.width / 2;
       const py = p.y + p.height / 2;
@@ -3004,7 +3163,9 @@ export class GameEngine {
           pr.kind === 'PLAYER_FIRE' ||
           pr.kind === 'PLAYER_ARROW' ||
           pr.kind === 'PLAYER_AXE' ||
-          pr.kind === 'PLAYER_LIGHT'
+          pr.kind === 'PLAYER_LIGHT' ||
+          pr.kind === 'PLAYER_STING' ||
+          pr.kind === 'PLAYER_PAN'
         ) {
           continue;
         }
@@ -3139,11 +3300,13 @@ export class GameEngine {
         pr.kind === 'PLAYER_FIRE' ||
         pr.kind === 'PLAYER_ARROW' ||
         pr.kind === 'PLAYER_AXE' ||
-        pr.kind === 'PLAYER_LIGHT'
+        pr.kind === 'PLAYER_LIGHT' ||
+        pr.kind === 'PLAYER_STING' ||
+        pr.kind === 'PLAYER_PAN'
       ) {
         if (pr.kind === 'PLAYER_FIRE') {
           pr.vy = Math.min(MAX_FALL_SPEED, pr.vy + GRAVITY * 0.75 * dt);
-        } else if (pr.kind === 'PLAYER_AXE') {
+        } else if (pr.kind === 'PLAYER_AXE' || pr.kind === 'PLAYER_PAN') {
           pr.vy = Math.min(MAX_FALL_SPEED, pr.vy + GRAVITY * 0.58 * dt);
         }
         pr.x += pr.vx * dt;
@@ -3154,22 +3317,30 @@ export class GameEngine {
         const hitCol = Math.floor((pr.x + Math.sign(pr.vx) * pr.radius) / TILE_SIZE);
         const midRow = Math.floor(pr.y / TILE_SIZE);
 
-        // Wall impact (Fire & Arrow break on solid walls; heavy Dwarven Axe & White Staff Lightning shatter bricks cleanly!)
+        // Sting & Anduril blade waves slice right through cobwebs!
+        if (pr.kind === 'PLAYER_STING' && grid[midRow]?.[hitCol] === TileType.WEB_SNARE) {
+          grid[midRow][hitCol] = TileType.EMPTY;
+          this.spawnParticles(hitCol * TILE_SIZE + 16, midRow * TILE_SIZE + 16, '#7dd3fc', 6, 95, false);
+        }
+
+        // Wall impact (Heavy Dwarven Axe, Cast-iron Pan & White Staff Lightning shatter bricks cleanly!)
         if (isSolidTile(grid[midRow]?.[hitCol])) {
           if (
-            (pr.kind === 'PLAYER_AXE' || pr.kind === 'PLAYER_LIGHT') &&
+            (pr.kind === 'PLAYER_AXE' || pr.kind === 'PLAYER_PAN' || pr.kind === 'PLAYER_LIGHT') &&
             grid[midRow]?.[hitCol] === TileType.BRICK
           ) {
             this.breakRockTile(hitCol, midRow);
-          } else if (pr.kind !== 'PLAYER_AXE') {
+          } else if (pr.kind !== 'PLAYER_AXE' && pr.kind !== 'PLAYER_PAN') {
             this.spawnParticles(
               pr.x,
               pr.y,
               pr.kind === 'PLAYER_LIGHT'
                 ? '#fef08a'
-                : pr.kind === 'PLAYER_ARROW'
-                  ? '#6ee7b7'
-                  : '#f97316',
+                : pr.kind === 'PLAYER_STING'
+                  ? '#7dd3fc'
+                  : pr.kind === 'PLAYER_ARROW'
+                    ? '#6ee7b7'
+                    : '#f97316',
               6,
               100,
               false
@@ -3178,11 +3349,21 @@ export class GameEngine {
             continue;
           }
         }
-        // Floor bounce for Fireball only
+        // Floor bounce for Fireball (and single clang bounce for Shire Pan)
         if (pr.kind === 'PLAYER_FIRE' && pr.vy > 0 && isSolidTile(grid[row]?.[col])) {
           pr.y = row * TILE_SIZE - pr.radius;
           pr.vy = -290;
           pr.bounces++;
+        } else if (pr.kind === 'PLAYER_PAN' && pr.vy > 0 && isSolidTile(grid[row]?.[col])) {
+          if (pr.bounces < 1) {
+            pr.y = row * TILE_SIZE - pr.radius;
+            pr.vy = -230;
+            pr.bounces++;
+          } else {
+            this.spawnParticles(pr.x, pr.y, '#94a3b8', 5, 90, false);
+            this.projectiles.splice(i, 1);
+            continue;
+          }
         }
 
         // Enemy hit (PLAYER_LIGHT pierces normal enemies cleanly!)
@@ -3207,16 +3388,18 @@ export class GameEngine {
               pr.y,
               isLight
                 ? '#fef08a'
-                : pr.kind === 'PLAYER_ARROW'
-                  ? '#6ee7b7'
-                  : pr.kind === 'PLAYER_AXE'
-                    ? '#e2e8f0'
-                    : '#fb923c',
+                : pr.kind === 'PLAYER_STING'
+                  ? '#7dd3fc'
+                  : pr.kind === 'PLAYER_ARROW'
+                    ? '#6ee7b7'
+                    : pr.kind === 'PLAYER_AXE' || pr.kind === 'PLAYER_PAN'
+                      ? '#e2e8f0'
+                      : '#fb923c',
               7,
               110,
               false
             );
-            const bossDmg = pr.kind === 'PLAYER_AXE' || isLight ? 2 : 1;
+            const bossDmg = pr.kind === 'PLAYER_AXE' || pr.kind === 'PLAYER_PAN' || isLight ? 2 : 1;
             const hitMethod: DefeatMethod =
               pr.kind === 'PLAYER_FIRE' || isLight ? 'FIRE' : 'SLASH';
             if (this.isBossKind(e.kind)) {
@@ -3225,7 +3408,15 @@ export class GameEngine {
                   e,
                   bossDmg,
                   Math.sign(pr.vx) || 1,
-                  isLight ? 'SMITE!' : pr.kind === 'PLAYER_AXE' ? 'CLEAVE!' : 'HIT!',
+                  isLight
+                    ? 'SMITE!'
+                    : pr.kind === 'PLAYER_AXE'
+                      ? 'CLEAVE!'
+                      : pr.kind === 'PLAYER_PAN'
+                        ? 'CLANG!'
+                        : pr.kind === 'PLAYER_STING'
+                          ? 'STING!'
+                          : 'HIT!',
                   hitMethod
                 );
               }
@@ -3610,7 +3801,7 @@ export class GameEngine {
           e.facing = p.x < e.x ? -1 : 1;
           e.actionTimer -= eDt;
           if (e.actionTimer <= 0) {
-            e.actionTimer = e.phaseTwo ? 1.05 + Math.random() * 0.5 : 1.65 + Math.random() * 0.7;
+            e.actionTimer = e.phaseTwo ? 1.3 + Math.random() * 0.5 : 1.95 + Math.random() * 0.7;
             if (e.onGround && Math.random() < (e.phaseTwo ? 0.5 : 0.35)) {
               e.vy = e.phaseTwo ? -375 : -305;
               e.onGround = false;

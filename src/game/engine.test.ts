@@ -658,5 +658,89 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     expect(eng.player.y + eng.player.height).toBeLessThanOrEqual(9 * TILE_SIZE);
     engine.destroy();
   });
+
+  it('supports all six Fellowship heroes with distinct perks and clean rendering', () => {
+    const heroes = ['HOBBIT', 'SAM', 'LEGOLAS', 'GIMLI', 'ARAGORN', 'GANDALF'] as const;
+
+    for (const hero of heroes) {
+      const canvas = makeCanvasStub();
+      const capture = makeHudCapture();
+      const engine = new GameEngine(canvas, capture.onHudChange);
+      engine.startNewGame(0, hero);
+      engine.startLoop();
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      stepper.run(10);
+      eng.render();
+
+      const hud = capture.get();
+      expect(hud?.hero).toBe(hero);
+      expect(hud?.score).not.toBeNaN();
+
+      if (hero === 'HOBBIT') {
+        eng.collectItem({
+          id: 9701,
+          kind: 'FLAME_OF_ANOR',
+          x: eng.player.x,
+          y: eng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: eng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        engine.setInputKey('run', true);
+        stepper.run(2);
+        engine.setInputKey('run', false);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_STING')).toBe(true);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_FIRE')).toBe(false);
+      }
+
+      if (hero === 'SAM') {
+        expect(hud?.lives).toBe(4);
+        eng.collectItem({
+          id: 9702,
+          kind: 'FLAME_OF_ANOR',
+          x: eng.player.x,
+          y: eng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: eng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        engine.setInputKey('run', true);
+        stepper.run(2);
+        engine.setInputKey('run', false);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_PAN')).toBe(true);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_FIRE')).toBe(false);
+      } else {
+        expect(hud?.lives).toBe(3);
+      }
+
+      if (hero === 'ARAGORN') {
+        expect(hud?.athelasWard).toBe(1);
+      }
+
+      if (hero === 'GANDALF') {
+        eng.player.y = 120;
+        eng.player.vy = 480;
+        eng.player.onGround = false;
+        engine.setInputKey('jump', true);
+        stepper.run(5);
+        expect(eng.player.vy).toBeLessThanOrEqual(200);
+        engine.setInputKey('jump', false);
+      }
+
+      engine.destroy();
+    }
+  });
 });
 

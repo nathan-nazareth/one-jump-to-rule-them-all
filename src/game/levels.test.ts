@@ -243,6 +243,42 @@ describe('LEVELS data integrity', () => {
       }
     }
   });
+
+  it('scales difficulty progressively from The Shire (easy) up to Mount Doom (peak)', () => {
+    const countTiles = (grid: number[][], tileType: TileType) =>
+      grid.reduce((sum, row) => sum + row.filter((t) => t === tileType).length, 0);
+
+    const shire = LEVELS[0];
+    const mirkwood = LEVELS[1];
+    const laketown = LEVELS[2];
+    const moria = LEVELS[3];
+    const isengard = LEVELS[4];
+    const mordor = LEVELS[5];
+
+    // Shire starts easy: no static spike traps, no dynamic hazards, no fast chargers/bombers/trolls/ringwraiths
+    expect(countTiles(shire.tiles, TileType.SPIKE_TRAP)).toBe(0);
+    expect(shire.hazards?.length ?? 0).toBe(0);
+    expect(
+      shire.enemies.some((e) =>
+        ['WARG_RIDER', 'BOMBER_ORC', 'TROLL', 'RINGWRAITH', 'LAVA_SPARK'].includes(e.kind)
+      )
+    ).toBe(false);
+
+    // Progressive enemy count ramp from Shire -> Isengard/Mordor
+    expect(shire.enemies.length).toBeLessThan(mirkwood.enemies.length);
+    expect(mirkwood.enemies.length).toBeLessThan(laketown.enemies.length);
+    expect(laketown.enemies.length).toBeLessThan(moria.enemies.length);
+    expect(moria.enemies.length).toBeLessThanOrEqual(isengard.enemies.length);
+    expect(mordor.enemies.length).toBeGreaterThanOrEqual(20);
+
+    // Progressive hazard ramp peaking at Mount Doom
+    const hazardTotal = (lvl: typeof shire) =>
+      countTiles(lvl.tiles, TileType.SPIKE_TRAP) + (lvl.hazards?.length ?? 0);
+    expect(hazardTotal(shire)).toBe(0);
+    expect(hazardTotal(mirkwood)).toBeGreaterThan(hazardTotal(shire));
+    expect(hazardTotal(moria)).toBeGreaterThan(hazardTotal(laketown));
+    expect(hazardTotal(mordor)).toBeGreaterThanOrEqual(hazardTotal(isengard));
+  });
 });
 
 describe('grid helpers', () => {
