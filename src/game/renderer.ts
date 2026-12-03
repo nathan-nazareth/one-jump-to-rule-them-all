@@ -3223,16 +3223,21 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
   }
 
   // Floating Score / 1-UP Popups
-  ctx.font = 'bold 13px "JetBrains Mono", monospace';
+  ctx.save();
+  ctx.font = 'bold 14px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = '#09090b';
   for (const ft of state.floatingTexts) {
-    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-    ctx.fillStyle = '#09090b';
-    ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+    const progress = ft.maxLife > 0 ? ft.life / ft.maxLife : 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, progress * 2.2));
+    ctx.strokeText(ft.text, ft.x, ft.y);
     ctx.fillStyle = ft.color;
     ctx.fillText(ft.text, ft.x, ft.y);
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
   ctx.restore(); // End camera translate
   ctx.restore(); // End shake translate

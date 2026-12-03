@@ -382,4 +382,281 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     expect(troll.hp).toBe(0);
     expect(troll.alive).toBe(false);
   });
+
+  it('uses Super Mario Bros. point values and spawns visible numeric popups', () => {
+    const {engine, capture} = boot(0);
+    stepper.run(20);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+
+    // 1. Breaking a brick awards 50 and spawns visible "50" popup
+    const brickCol = 20;
+    const brickRow = 9;
+    eng.tiles[brickRow][brickCol] = TileType.BRICK;
+    eng.breakRockTile(brickCol, brickRow);
+    expect(capture.get()?.score).toBe(50);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '50')).toBe(true);
+
+    // 2. Collecting a coin awards 200 and spawns visible "200" popup
+    eng.addCoin(200, 300);
+    expect(capture.get()?.score).toBe(250);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '200')).toBe(true);
+
+    // 3. Collecting a power-up awards 1000 and spawns visible "1000" popup
+    eng.collectItem({
+      id: 9501,
+      kind: 'LEMBAS',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(capture.get()?.score).toBe(1250);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '1000')).toBe(true);
+
+    // 4. MIRUVOR_1UP awards 0 points and visible "1-UP" popup
+    const livesBefore = capture.get()?.lives ?? 3;
+    eng.collectItem({
+      id: 9502,
+      kind: 'MIRUVOR_1UP',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(capture.get()?.score).toBe(1250);
+    expect(capture.get()?.lives).toBe(livesBefore + 1);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '1-UP')).toBe(true);
+
+    // 5. Defeating a GOBLIN by impact awards 100 ("100"), URUK awards 200 ("200"), TROLL awards 1000 ("1000")
+    eng.floatingTexts = [];
+    const baseEnemy = {
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 28,
+      facing: -1 as const,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: 300,
+      homeY: 300,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.defeatEnemyByImpact({...baseEnemy, id: 9510, kind: 'GOBLIN', x: 300, y: 300}, 1, 'FIRE');
+    expect(capture.get()?.score).toBe(1350);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '100')).toBe(true);
+
+    eng.defeatEnemyByImpact({...baseEnemy, id: 9511, kind: 'URUK', x: 320, y: 300}, 1, 'FIRE');
+    expect(capture.get()?.score).toBe(1550);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '200')).toBe(true);
+
+    eng.defeatEnemyByImpact({...baseEnemy, id: 9512, kind: 'TROLL', x: 340, y: 300}, 1, 'FIRE');
+    expect(capture.get()?.score).toBe(2550);
+    expect(eng.floatingTexts.some((ft: {text: string}) => ft.text === '1000')).toBe(true);
+  });
+
+  it('allows forgiving enemy stomps on slight top/apex overlap and on SPIDER enemies', () => {
+    const {engine} = boot(0);
+    stepper.run(10);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    eng.enemies = [];
+
+    // 1. Slight upper/left-edge overlap near jump apex (vy = -40) still stomps GOBLIN
+    const goblin = {
+      id: 9601,
+      kind: 'GOBLIN',
+      x: 240,
+      y: 388,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 28,
+      facing: -1 as const,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: 240,
+      homeY: 388,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.enemies.push(goblin);
+    // Player overlaps only ~4px horizontally and lands near e.y + e.height * 0.58 while still slightly rising
+    eng.player.x = goblin.x - eng.player.width + 4;
+    eng.player.y = goblin.y + Math.round(goblin.height * 0.58) - eng.player.height;
+    eng.player.vx = 0;
+    eng.player.vy = -40;
+    eng.player.onGround = false;
+    eng.player.dead = false;
+    eng.player.invulnTimer = 0;
+
+    eng.updateEnemies(1 / 60);
+    expect(goblin.squished).toBe(true);
+    expect(eng.player.dead).toBe(false);
+    expect(eng.player.vy).toBeLessThan(-200);
+
+    // 2. Stomping a SPIDER defeats it cleanly when emerged from pipe
+    const spider = {
+      id: 9602,
+      kind: 'SPIDER',
+      x: 320,
+      y: 336,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 28,
+      facing: -1 as const,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: false,
+      animTime: 1.5,
+      homeX: 320,
+      homeY: 360,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.enemies.push(spider);
+    eng.player.x = spider.x + 2;
+    eng.player.y = spider.homeY - 24 + 10 - eng.player.height;
+    eng.player.vy = 80;
+    eng.player.dead = false;
+    eng.player.invulnTimer = 0;
+
+    eng.updateEnemies(1 / 60);
+    expect(spider.alive).toBe(false);
+    expect(eng.player.dead).toBe(false);
+  });
+
+  it('requires full immersion in water or lava before killing the player', () => {
+    // Water biome (Shire, stage 0)
+    {
+      const {engine} = boot(0);
+      stepper.run(5);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      const grid: number[][] = eng.tiles;
+
+      // Ground at col 14, Water (LAVA_TOP) at col 15..18, row 13
+      grid[13][14] = TileType.GROUND;
+      for (let c = 15; c <= 18; c++) {
+        grid[13][c] = TileType.LAVA_TOP;
+        grid[14][c] = TileType.LAVA_FILL;
+      }
+
+      // 1. Overlapping edge between GROUND (col 14) and LAVA_TOP (col 15) stays alive
+      eng.player.x = 15 * TILE_SIZE - 6; // 6px still over solid col 14
+      eng.player.y = 13 * TILE_SIZE + 18 - eng.player.height;
+      eng.player.onGround = false;
+      eng.player.dead = false;
+      expect(eng.getImmersedLiquidRow()).toBeNull();
+
+      // 2. Centered horizontally over LAVA_TOP, but only skimming top 10px (not submerged past surface)
+      eng.player.x = 16 * TILE_SIZE + 2;
+      eng.player.y = 13 * TILE_SIZE + 10 - eng.player.height;
+      expect(eng.getImmersedLiquidRow()).toBeNull();
+
+      // 3. Fully inside LAVA_TOP horizontally AND submerged >= 16px triggers drowning in water biome
+      eng.player.x = 16 * TILE_SIZE + 2;
+      eng.player.y = 13 * TILE_SIZE + 18 - eng.player.height;
+      eng.player.vy = 120;
+      stepper.run(1);
+      expect(eng.player.dead).toBe(true);
+      expect(eng.player.exploded).toBe(false);
+    }
+
+    // Lava biome (Moria, stage 3)
+    {
+      const {engine} = boot(3);
+      stepper.run(5);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      const grid: number[][] = eng.tiles;
+
+      grid[13][14] = TileType.GROUND;
+      for (let c = 15; c <= 18; c++) {
+        grid[13][c] = TileType.LAVA_TOP;
+        grid[14][c] = TileType.LAVA_FILL;
+      }
+
+      // Edge overlap stays alive
+      eng.player.x = 15 * TILE_SIZE - 5;
+      eng.player.y = 13 * TILE_SIZE + 18 - eng.player.height;
+      eng.player.onGround = false;
+      eng.player.dead = false;
+      expect(eng.getImmersedLiquidRow()).toBeNull();
+
+      // Fully inside lava triggers KABOOM explosion
+      eng.player.x = 16 * TILE_SIZE + 2;
+      eng.player.y = 13 * TILE_SIZE + 18 - eng.player.height;
+      eng.player.vy = 120;
+      stepper.run(1);
+      expect(eng.player.dead).toBe(true);
+      expect(eng.player.exploded).toBe(true);
+    }
+  });
+
+  it('allows Gimli to jump over 4-tile pillars from a standstill', () => {
+    const canvas = makeCanvasStub();
+    const capture = makeHudCapture();
+    const engine = new GameEngine(canvas, capture.onHudChange);
+    engine.startNewGame(0, 'GIMLI');
+    engine.startLoop();
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const grid: number[][] = eng.tiles;
+
+    // Build a 2-tile wide, 4-tile tall pillar (rows 9..12, cols 10..11) on flat ground (row 13)
+    for (let r = 9; r <= 12; r++) {
+      grid[r][10] = TileType.STONE_STEP;
+      grid[r][11] = TileType.STONE_STEP;
+    }
+
+    stepper.run(10);
+    // Position Gimli on ground just left of the 4-tile pillar
+    eng.player.x = 9 * TILE_SIZE - 4;
+    eng.player.y = 13 * TILE_SIZE - eng.player.height;
+    eng.player.vx = 0;
+    eng.player.vy = 0;
+    eng.player.onGround = true;
+
+    engine.setInputKey('jump', true);
+    engine.setInputKey('right', true);
+    stepper.run(38);
+    engine.setInputKey('right', false);
+    stepper.run(22);
+    engine.setInputKey('jump', false);
+
+    // Gimli should land right on top of the 4-tile pillar (row 9 top = 288px)
+    expect(eng.player.x + eng.player.width).toBeGreaterThan(10 * TILE_SIZE + 4);
+    expect(eng.player.y + eng.player.height).toBeLessThanOrEqual(9 * TILE_SIZE);
+    engine.destroy();
+  });
 });
+

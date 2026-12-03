@@ -220,6 +220,7 @@ export interface EnemyEntity {
   patrolMax?: number;
   pipePauseTimer?: number;
   hitFlashTimer?: number;
+  shellCombo?: number;
 }
 
 export interface ItemEntity {
