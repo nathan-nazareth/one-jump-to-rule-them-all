@@ -28,6 +28,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BossHealthBar } from './components/BossHealthBar';
+import { PowerUpCodex } from './components/PowerUpCodex';
 import { GameEngine } from './game/engine';
 import { LEVELS, VIEW_HEIGHT, VIEW_WIDTH } from './game/levels';
 import { loadStageRanks } from './game/storage';
@@ -871,7 +872,9 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-2">
+              <PowerUpCodex />
+
+              <div className="relative z-10 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-2">
                 <span>Move: A / D or Arrows</span>
                 <span aria-hidden="true">·</span>
                 <span>Jump / Glide / Flap: Space / W / Z</span>
