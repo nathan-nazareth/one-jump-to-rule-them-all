@@ -155,24 +155,70 @@ describe('GameEngine simulation (canvas stubbed)', () => {
   });
 
   it('breaks a BRICK tile into EMPTY immediately when hit from below by jumping', () => {
-    const {engine, capture} = boot(0);
+    const fillRectCalls: Array<[number, number, number, number]> = [];
+    const baseCanvas = makeCanvasStub();
+    const baseCtx = baseCanvas.getContext('2d')!;
+    const spyCtx = new Proxy(baseCtx, {
+      get(target, prop) {
+        if (prop === 'fillRect') {
+          return (x: number, y: number, w: number, h: number) => {
+            fillRectCalls.push([x, y, w, h]);
+          };
+        }
+        return Reflect.get(target, prop);
+      },
+    });
+    const spyCanvas = new Proxy(baseCanvas, {
+      get(target, prop) {
+        if (prop === 'getContext') return () => spyCtx;
+        return Reflect.get(target, prop);
+      },
+    }) as unknown as HTMLCanvasElement;
+
+    const capture = makeHudCapture();
+    const engine = new GameEngine(spyCanvas, capture.onHudChange);
+    engine.startNewGame(0);
+    engine.startLoop();
+
     // Let player settle firmly onto the starting ground
     stepper.run(20);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const eng = engine as any;
     const grid: number[][] = eng.tiles;
-    const targetCol = Math.floor((eng.player.x + eng.player.width / 2) / TILE_SIZE);
-    const targetRow = Math.floor(eng.player.y / TILE_SIZE) - 2;
-    grid[targetRow][targetCol] = TileType.BRICK;
+    // Stage 1-1 has a real BRICK at row 9, col 20 in LEVELS[0].tiles
+    const targetCol = 20;
+    const targetRow = 9;
+    expect(LEVELS[0].tiles[targetRow][targetCol]).toBe(TileType.BRICK);
+    expect(grid[targetRow][targetCol]).toBe(TileType.BRICK);
+
+    // Position player directly beneath (col 20, row 9)
+    eng.player.x = targetCol * TILE_SIZE + 2;
+    eng.player.y = 13 * TILE_SIZE - eng.player.height;
+    eng.player.onGround = true;
+    eng.updateCamera();
+
+    const captureDraws = () => {
+      fillRectCalls.length = 0;
+      eng.render();
+      const brickWorldX = targetCol * TILE_SIZE;
+      const brickWorldY = targetRow * TILE_SIZE;
+      return fillRectCalls.some(
+        ([x, y, w, h]) =>
+          x === brickWorldX && y === brickWorldY && w === TILE_SIZE && h === TILE_SIZE
+      );
+    };
+
+    expect(captureDraws()).toBe(true);
 
     expect(eng.player.form).toBe('HALFLING');
-    expect(eng.player.onGround).toBe(true);
     engine.setInputKey('jump', true);
     stepper.run(30);
     engine.setInputKey('jump', false);
 
     expect(grid[targetRow][targetCol]).toBe(TileType.EMPTY);
     expect(capture.get()?.score).toBeGreaterThanOrEqual(50);
+    expect(captureDraws()).toBe(false);
+    engine.destroy();
   });
 
   it('applies STAFF_WHITE, HORN_GONDOR, and ATHELAS_HERB powerups and updates HUD', () => {

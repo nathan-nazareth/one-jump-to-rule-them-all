@@ -4555,6 +4555,7 @@ export class GameEngine {
 
     renderGame(this.ctx, {
       level: this.level,
+      tiles: this.activeGrid(),
       inSubArea: this.inSubArea,
       hero: this.selectedHero,
       cameraX: this.cameraX,

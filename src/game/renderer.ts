@@ -19,6 +19,7 @@ import {
 
 export interface RenderContextState {
   level: LevelDefinition;
+  tiles?: number[][];
   inSubArea: boolean;
   hero: HeroId;
   cameraX: number;
@@ -2503,7 +2504,7 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ItemEntity, t: number): v
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextState): void {
   const { level, inSubArea, cameraX, time } = state;
-  const activeGrid = inSubArea && level.subAreaTiles ? level.subAreaTiles : level.tiles;
+  const activeGrid = state.tiles ?? (inSubArea && level.subAreaTiles ? level.subAreaTiles : level.tiles);
 
   ctx.save();
   ctx.translate(state.shakeX, state.shakeY);
