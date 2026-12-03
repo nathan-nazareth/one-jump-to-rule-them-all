@@ -2242,7 +2242,7 @@ export class GameEngine {
         );
         for (const c of colsToCheck) {
           const t = grid[topRow][c] as TileType;
-          if (isSolidTile(t) || t === TileType.INVISIBLE_1UP) {
+          if (isSolidTile(t)) {
             p.y = (topRow + 1) * TILE_SIZE + 0.01;
             p.vy = 60;
             this.handleBlockHitFromBelow(c, topRow, t);
@@ -2347,7 +2347,7 @@ export class GameEngine {
       return;
     }
 
-    if (tile === TileType.RUNE_1UP || tile === TileType.INVISIBLE_1UP) {
+    if (tile === TileType.RUNE_1UP) {
       grid[row][col] = TileType.USED_BLOCK;
       this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
       this.spawnItemFromBlock(bx + 2, by, 'MIRUVOR_1UP');

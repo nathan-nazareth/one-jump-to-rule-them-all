@@ -52,7 +52,6 @@ export enum TileType {
   BRIDGE = 13,
   LAVA_TOP = 14,
   LAVA_FILL = 15,
-  INVISIBLE_1UP = 16,
   MULTI_COIN_BRICK = 17,
   BOSS_BRIDGE = 18,
   AXE_LEVER = 19,

@@ -2556,7 +2556,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
   for (let r = 0; r < GRID_ROWS; r++) {
     for (let c = startCol; c <= endCol; c++) {
       const tile = activeGrid[r][c] as TileType;
-      if (tile === TileType.EMPTY || tile === TileType.INVISIBLE_1UP) continue;
+      if (tile === TileType.EMPTY) continue;
       const bump = state.bumpingTiles.find((b) => b.col === c && b.row === r);
       const offsetY = bump ? bump.offsetY : 0;
       const jitterX = state.crumbleShakeTiles.has(`${c},${r}`) ? Math.sin(time * 75) * 2.5 : 0;

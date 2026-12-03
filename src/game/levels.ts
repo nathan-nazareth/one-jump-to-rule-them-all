@@ -107,9 +107,6 @@ function buildShireLevel(): LevelDefinition {
   placePipe(g, 46, 9, 12);  // 4 tall
   placePipe(g, 57, 9, 12);  // 4 tall - SECRET PIPE DOWN TO HOBBIT CELLAR
 
-  // Classic hidden 1-Up before first chasm
-  g[8][64] = TileType.INVISIBLE_1UP;
-
   // Mid-section after chasm 1
   g[9][74] = TileType.RUNE_LEMBAS;
   g[9][76] = TileType.BRICK;
