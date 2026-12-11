@@ -6,7 +6,23 @@ export type GameState =
   | 'GAME_OVER'
   | 'VICTORY';
 
-export type HeroId = 'HOBBIT' | 'SAM' | 'LEGOLAS' | 'GIMLI' | 'ARAGORN' | 'GANDALF';
+export type HeroId =
+  | 'HOBBIT'
+  | 'SAM'
+  | 'LEGOLAS'
+  | 'GIMLI'
+  | 'ARAGORN'
+  | 'GANDALF'
+  | 'BOROMIR'
+  | 'EOWYN'
+  | 'MERRY'
+  | 'PIPPIN'
+  | 'GALADRIEL'
+  | 'FEANOR'
+  | 'FINGOLFIN'
+  | 'LUTHIEN'
+  | 'TURIN'
+  | 'EARENDIL';
 
 export type PowerUpForm =
   | 'HALFLING'
@@ -17,7 +33,13 @@ export type PowerUpForm =
   | 'MITHRIL'
   | 'EAGLE'
   | 'BLADE'
-  | 'WIZARD_WHITE';
+  | 'WIZARD_WHITE'
+  | 'BOW'
+  | 'HAMMER'
+  | 'SPEAR'
+  | 'NARSIL'
+  | 'SILMARIL'
+  | 'RINGIL';
 
 export type BiomeType =
   | 'SHIRE'
@@ -25,7 +47,19 @@ export type BiomeType =
   | 'LAKETOWN'
   | 'MORIA'
   | 'ISENGARD'
-  | 'MORDOR';
+  | 'RIVENDELL'
+  | 'FANGORN'
+  | 'ROHAN'
+  | 'HELMS_DEEP'
+  | 'MINAS_TIRITH'
+  | 'CIRITH_UNGOL'
+  | 'MORDOR'
+  | 'DORIATH'
+  | 'GONDOLIN'
+  | 'BRAGOLLACH'
+  | 'THANGORODRIM';
+
+export type WeatherType = 'CLEAR' | 'RAIN' | 'SNOW' | 'ASH_STORM' | 'MIST';
 
 export type GoalKind =
   | 'SHIRE_FERRY'
@@ -33,7 +67,17 @@ export type GoalKind =
   | 'LAKETOWN_LANCE'
   | 'MORIA_GATE'
   | 'ISENGARD_PALANTIR'
-  | 'MORDOR_RING';
+  | 'RIVENDELL_SHARDS'
+  | 'FANGORN_AWAKEN'
+  | 'ROHAN_BEACON'
+  | 'HELMS_HORN'
+  | 'WHITE_TREE'
+  | 'SHELOB_LAIR'
+  | 'MORDOR_RING'
+  | 'MELIAN_GIRDLE'
+  | 'GONDOLIN_FOUNTAIN'
+  | 'FINGOLFIN_DUEL'
+  | 'SILMARIL_CROWN';
 
 export enum TileType {
   EMPTY = 0,
@@ -52,6 +96,7 @@ export enum TileType {
   BRIDGE = 13,
   LAVA_TOP = 14,
   LAVA_FILL = 15,
+  BOUNCE_PAD = 16, // Elven Spring-Pad / Siege Trampoline tile
   MULTI_COIN_BRICK = 17,
   BOSS_BRIDGE = 18,
   AXE_LEVER = 19,
@@ -77,6 +122,20 @@ export enum TileType {
   RUNE_STAFF = 39, // Spawns Gandalf the White's Staff (piercing lightning beams)
   RUNE_HORN = 40, // Spawns Horn of Gondor (sonic blast + rally speed)
   RUNE_ATHELAS = 41, // Spawns Kingsfoil / Athelas Herb (ward shield + vitality)
+  RUNE_BOW = 42, // Spawns Bow of Galadhrim (rapid multi-arrow Elven archery)
+  RUNE_DURIN = 43, // Spawns Durin's Storm Hammer (brick-smashing warhammers & heavy slam)
+  RUNE_SHADOWFAX = 44, // Spawns Grace of Shadowfax (gale sprint speed + auto-trample)
+  RUNE_MALLORN = 45, // Spawns Golden Mallorn Bough (transmute nearby foes into gold coins)
+  RUNE_CLOAK = 46, // Spawns Elven Cloak (stealth dash + spike/snare ward + high leap)
+  RUNE_AEGLOS = 47, // Spawns Aeglos Frost-Spear (piercing silver ice-spears)
+  RUNE_NARSIL = 48, // Spawns Shards of Narsil (golden shockwave arcs that shatter bricks)
+  RUNE_PALANTIR = 49, // Spawns Palantir Orb (auto-zaps nearby foes & slows threats)
+  RUNE_ROHAN = 50, // Spawns Standard of Rohan (cavalry speed surge + hoofbeat blast + ward)
+  RUNE_SILMARIL = 51, // Spawns Silmaril Jewel (piercing hallowed twin-rays + projectile purge)
+  RUNE_RINGIL = 52, // Spawns Ringil Frost-Blade (ice cleave + frost-waves, 2x heavy/boss damage)
+  RUNE_VINGILOT = 53, // Spawns Wings of Vingilot (skyward wing-flaps + star-sparks below)
+  RUNE_NAUGLAMIR = 54, // Spawns Nauglamir Necklace (full-screen coin pull + Mithril hit + 2x gold burst)
+  RUNE_LUTHIEN = 55, // Spawns Cloak of Luthien (star-song aura dazes/slows nearby foes + safe contact)
 }
 
 export type HazardKind = 'TRAP_SPIKE' | 'FIRE_JET' | 'SAW_BLADE';
@@ -94,12 +153,25 @@ export type EnemyKind =
   | 'BOMBER_ORC'
   | 'TROLL'
   | 'RINGWRAITH'
+  | 'CORSAIR'
+  | 'EASTERLING'
+  | 'URUK_BERSERKER'
+  | 'FELL_BEAST'
+  | 'CAVE_DRAKE'
   | 'LOBELIA'
   | 'GIANT_SPIDER'
   | 'MASTER'
   | 'SARUMAN'
   | 'BALROG'
-  | 'SAURON';
+  | 'WITCH_KING'
+  | 'SAURON'
+  | 'WEREWOLF'
+  | 'VAMPIRE_BAT'
+  | 'UNGOLIANT_SPAWN'
+  | 'COLD_DRAKE'
+  | 'GOTHMOG'
+  | 'GLAURUNG'
+  | 'MORGOTH';
 
 export type ItemKind =
   | 'LEMBAS'
@@ -117,7 +189,21 @@ export type ItemKind =
   | 'PHIAL_GALADRIEL'
   | 'STAFF_WHITE'
   | 'HORN_GONDOR'
-  | 'ATHELAS_HERB';
+  | 'ATHELAS_HERB'
+  | 'BOW_GALADHRIM'
+  | 'HAMMER_DURIN'
+  | 'SHADOWFAX_GRACE'
+  | 'GOLD_MALLORN'
+  | 'ELVEN_CLOAK'
+  | 'AEGLOS_SPEAR'
+  | 'NARSIL_SHARD'
+  | 'PALANTIR_ORB'
+  | 'ROHAN_STANDARD'
+  | 'SILMARIL_JEWEL'
+  | 'RINGIL_BLADE'
+  | 'VINGILOT_WINGS'
+  | 'NAUGLAMIR_NECKLACE'
+  | 'LUTHIEN_CLOAK';
 
 export type ProjectileKind =
   | 'PLAYER_FIRE'
@@ -126,6 +212,11 @@ export type ProjectileKind =
   | 'PLAYER_LIGHT'
   | 'PLAYER_STING'
   | 'PLAYER_PAN'
+  | 'PLAYER_HAMMER'
+  | 'PLAYER_SPEAR'
+  | 'PLAYER_NARSIL'
+  | 'PLAYER_SILMARIL'
+  | 'PLAYER_RINGIL'
   | 'ORC_AXE'
   | 'TROLL_BOULDER'
   | 'SHADOW_BOLT'
@@ -134,7 +225,8 @@ export type ProjectileKind =
   | 'SARUMAN_ORB'
   | 'SILVER_SPOON'
   | 'SPIDER_WEB'
-  | 'SAURON_BOLT';
+  | 'SAURON_BOLT'
+  | 'FROST_BOLT';
 
 export interface PlayerState {
   x: number;
@@ -172,9 +264,28 @@ export interface PlayerState {
   phialLevel: number;
   phialWispCooldown: number;
   wizardLevel: number;
+  bowLevel: number;
+  hammerLevel: number;
+  spearLevel: number;
+  narsilLevel: number;
   hornTimer: number;
+  shadowfaxTimer: number;
   athelasWard: number;
+  shieldCharges: number;
+  maxShieldCharges: number;
+  meleeGuard: number;
+  cloakTimer: number;
+  cloakDashReady: boolean;
+  palantirTimer: number;
+  palantirZapCooldown: number;
+  rohanTimer: number;
+  silmarilLevel: number;
+  ringilLevel: number;
+  vingilotTimer: number;
+  nauglamirTimer: number;
+  luthienTimer: number;
   slamming: boolean;
+  wasOnGround?: boolean;
   invulnTimer: number;
   coyoteTimer: number;
   jumpBufferTimer: number;
@@ -223,6 +334,11 @@ export interface EnemyEntity {
   pipePauseTimer?: number;
   hitFlashTimer?: number;
   shellCombo?: number;
+  asleep?: boolean;
+  fleeing?: boolean;
+  cornered?: boolean;
+  stunTimer?: number;
+  baseVx?: number;
 }
 
 export interface ItemEntity {
@@ -440,7 +556,16 @@ export interface HudSnapshot {
   giantStacks: number;
   phialSeconds: number;
   hornSeconds: number;
+  shadowfaxSeconds: number;
   athelasWard: number;
+  shieldCharges: number;
+  meleeGuard: number;
+  cloakSeconds: number;
+  palantirSeconds: number;
+  rohanSeconds: number;
+  vingilotSeconds: number;
+  nauglamirSeconds: number;
+  luthienSeconds: number;
   muted: boolean;
   inSubArea: boolean;
   defeatedEnemies: number;
@@ -453,6 +578,8 @@ export interface HudSnapshot {
   stageRank: StageRank;
   isNewStageRecord: boolean;
   activeBoss: ActiveBossHud | null;
+  weather: WeatherType;
+  weatherSeconds: number;
 }
 
 export interface InputState {

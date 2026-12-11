@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
   createAmbientParticle,
+  createBouncePadParticles,
   createCoinCollectParticles,
   createEnemyDefeatParticles,
   createFireExplosionParticles,
@@ -11,7 +12,24 @@ import {
 } from './particles';
 import type {BiomeType, EnemyEntity, ItemEntity, Particle} from './types';
 
-const BIOMES: BiomeType[] = ['SHIRE', 'MIRKWOOD', 'LAKETOWN', 'MORIA', 'ISENGARD', 'MORDOR'];
+const BIOMES: BiomeType[] = [
+  'SHIRE',
+  'MIRKWOOD',
+  'LAKETOWN',
+  'MORIA',
+  'ISENGARD',
+  'RIVENDELL',
+  'FANGORN',
+  'ROHAN',
+  'HELMS_DEEP',
+  'MINAS_TIRITH',
+  'CIRITH_UNGOL',
+  'MORDOR',
+  'DORIATH',
+  'GONDOLIN',
+  'BRAGOLLACH',
+  'THANGORODRIM',
+];
 
 function makeEnemy(): EnemyEntity {
   return {
@@ -72,9 +90,41 @@ const ITEM_KINDS = [
   'STAFF_WHITE',
   'HORN_GONDOR',
   'ATHELAS_HERB',
+  'BOW_GALADHRIM',
+  'HAMMER_DURIN',
+  'SHADOWFAX_GRACE',
+  'GOLD_MALLORN',
+  'ELVEN_CLOAK',
+  'AEGLOS_SPEAR',
+  'NARSIL_SHARD',
+  'PALANTIR_ORB',
+  'ROHAN_STANDARD',
+  'SILMARIL_JEWEL',
+  'RINGIL_BLADE',
+  'VINGILOT_WINGS',
+  'NAUGLAMIR_NECKLACE',
+  'LUTHIEN_CLOAK',
 ] as const;
 
-const NEW_ENEMY_KINDS = ['WARG_RIDER', 'BOMBER_ORC', 'TROLL', 'RINGWRAITH'] as const;
+const NEW_ENEMY_KINDS = [
+  'WARG_RIDER',
+  'BOMBER_ORC',
+  'TROLL',
+  'RINGWRAITH',
+  'CORSAIR',
+  'EASTERLING',
+  'URUK_BERSERKER',
+  'FELL_BEAST',
+  'CAVE_DRAKE',
+  'WITCH_KING',
+  'WEREWOLF',
+  'VAMPIRE_BAT',
+  'UNGOLIANT_SPAWN',
+  'COLD_DRAKE',
+  'GOTHMOG',
+  'GLAURUNG',
+  'MORGOTH',
+] as const;
 
 function expectFiniteParticles(particles: readonly Particle[], label: string) {
   expect(particles.length, `${label} count`).toBeGreaterThan(0);
@@ -132,8 +182,9 @@ describe('particle factories', () => {
     }
   });
 
-  it('creates valid fire explosions at multiple scales', () => {
+  it('creates valid fire explosions and bounce pad bursts', () => {
     expectFiniteParticles(createFireExplosionParticles(50, 50), 'fire x1');
     expectFiniteParticles(createFireExplosionParticles(50, 50, 2.5), 'fire x2.5');
+    expectFiniteParticles(createBouncePadParticles(120, 300), 'bounce pad');
   });
 });

@@ -15,6 +15,7 @@ import {
   PlayerState,
   ProjectileEntity,
   TileType,
+  WeatherType,
 } from './types';
 
 export interface RenderContextState {
@@ -51,6 +52,7 @@ export interface RenderContextState {
   shakeX: number;
   shakeY: number;
   damageFlash: number;
+  weather: WeatherType;
 }
 
 function drawParallaxBackground(
@@ -413,7 +415,126 @@ function drawParallaxBackground(
       ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#94a3b8';
       ctx.fillRect(sx, sy, 2, 3);
     }
-  } else {
+  } else if (biome === 'HELMS_DEEP') {
+    const lightning = Math.sin(t * 2.15) > 0.945 || Math.sin(t * 4.7) > 0.975;
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, lightning ? '#1e293b' : '#060913');
+    sky.addColorStop(0.55, lightning ? '#334155' : '#0f172a');
+    sky.addColorStop(1, '#1e293b');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Towering Hornburg Citadel & Deep Cliffs
+    const hornX = 540 - camX * 0.08;
+    ctx.fillStyle = '#090d16';
+    ctx.beginPath();
+    ctx.moveTo(hornX - 240, 440);
+    ctx.lineTo(hornX - 110, 145);
+    ctx.lineTo(hornX + 120, 130);
+    ctx.lineTo(hornX + 260, 440);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(hornX - 44, 92, 88, 348);
+    ctx.fillRect(hornX - 18, 48, 36, 48);
+    // Battlements
+    for (let k = -44; k < 44; k += 16) {
+      ctx.fillRect(hornX + k, 82, 10, 12);
+    }
+    // Glowing golden Hornburg slit windows
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.72)';
+    ctx.fillRect(hornX - 24, 125, 8, 16);
+    ctx.fillRect(hornX + 16, 125, 8, 16);
+    ctx.fillRect(hornX - 4, 66, 8, 18);
+
+    // Distant Deeping Wall & torchlight parapets
+    for (let i = -1; i < 6; i++) {
+      const wx = i * 200 - ((camX * 0.24) % 200);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(wx, 285, 202, 160);
+      ctx.fillStyle = '#1e293b';
+      for (let b = 0; b < 200; b += 25) {
+        ctx.fillRect(wx + b, 272, 14, 14);
+      }
+      ctx.fillStyle = Math.floor(t * 9 + i) % 2 === 0 ? '#f97316' : '#fde047';
+      ctx.fillRect(wx + 92, 268, 6, 8);
+    }
+
+    // Slanted storm rain streaks
+    ctx.strokeStyle = lightning ? 'rgba(186, 230, 253, 0.42)' : 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 28; i++) {
+      const rx = ((i * 53 - t * 90 - camX * 0.4) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const ry = ((i * 39 + t * 420) % VIEW_HEIGHT + VIEW_HEIGHT) % VIEW_HEIGHT;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 7, ry + 14);
+      ctx.stroke();
+    }
+  } else if (biome === 'MINAS_TIRITH') {
+    // Dramatic Dawn / Golden Twilight over the Seven Tiers of the White City
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#0f172a');
+    sky.addColorStop(0.45, '#312e81');
+    sky.addColorStop(0.78, '#b45309');
+    sky.addColorStop(1, '#fbbf24');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Towering Mount Mindolluin peak behind the citadel
+    const peakX = 480 - camX * 0.06;
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.moveTo(peakX - 260, 440);
+    ctx.lineTo(peakX - 20, 74);
+    ctx.lineTo(peakX + 240, 440);
+    ctx.closePath();
+    ctx.fill();
+
+    // Seven-tiered gleaming White City Citadel silhouette
+    const cityX = 480 - camX * 0.1;
+    for (let tier = 0; tier < 5; tier++) {
+      const tw = 210 - tier * 34;
+      const th = 36;
+      const ty = 340 - tier * 36;
+      ctx.fillStyle = tier % 2 === 0 ? '#e2e8f0' : '#cbd5e1';
+      ctx.fillRect(cityX - tw / 2, ty, tw, th + 20);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(cityX - tw / 2, ty, tw, 4);
+    }
+    // High Spire of Ecthelion
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(cityX - 12, 82, 24, 92);
+    ctx.beginPath();
+    ctx.moveTo(cityX - 14, 82);
+    ctx.lineTo(cityX, 46);
+    ctx.lineTo(cityX + 14, 82);
+    ctx.closePath();
+    ctx.fill();
+
+    // Distant Pelennor Signal Beacon Tower on Mindolluin ridge
+    const beaconX = 185 - camX * 0.09;
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(beaconX - 14, 240, 28, 190);
+    const flameR = 12 + Math.sin(t * 9) * 3;
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.55)';
+    ctx.beginPath();
+    ctx.arc(beaconX, 232, flameR + 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(beaconX, 232, flameR * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Golden twilight sun motes
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.52)';
+    for (let i = 0; i < 16; i++) {
+      const mx = ((i * 71 + t * 14 - camX * 0.3) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const my = (i * 49 + Math.sin(t * 1.5 + i) * 16) % 360;
+      ctx.fillRect(mx, my, 2.5, 2.5);
+    }
+  } else if (biome === 'MORDOR') {
     // MORDOR
     const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
     sky.addColorStop(0, '#180909');
@@ -485,6 +606,346 @@ function drawParallaxBackground(
       ctx.fillStyle = i % 2 === 0 ? '#fb923c' : '#fde047';
       ctx.fillRect(ex, ey, 3, 3);
     }
+  } else if (biome === 'RIVENDELL') {
+    // Sunlit-twilight valley of Imladris with waterfalls & Elven arches
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#1e1b4b');
+    sky.addColorStop(0.45, '#4338ca');
+    sky.addColorStop(0.8, '#f59e0b');
+    sky.addColorStop(1, '#fde68a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Towering valley cliffs & cascading waterfalls
+    for (let i = -1; i < 5; i++) {
+      const cx = i * 260 - ((camX * 0.16) % 260);
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(cx + 15, 110, 120, 330);
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(cx + 35, 95, 70, 345);
+      // Silvery waterfall ribbon down cliff face
+      const shimmer = 0.55 + 0.25 * Math.sin(t * 7 + i);
+      ctx.fillStyle = `rgba(186, 230, 253, ${shimmer})`;
+      ctx.fillRect(cx + 58, 120, 16, 320);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillRect(cx + 62, 120 + ((t * 90) % 26), 6, 18);
+    }
+    // Delicate Elven golden arches
+    for (let i = -1; i < 6; i++) {
+      const ax = i * 200 - ((camX * 0.34) % 200);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(ax + 40, 210, 12, 210);
+      ctx.fillRect(ax + 130, 210, 12, 210);
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(ax + 91, 225, 45, Math.PI, 0);
+      ctx.stroke();
+    }
+    // Autumnal golden Imladris leaves
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.7)';
+    for (let i = 0; i < 16; i++) {
+      const lx = ((i * 79 + t * 22 - camX * 0.4) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const ly = ((i * 43 + t * 26) % 380 + 380) % 380;
+      ctx.fillRect(lx, ly, 4, 3);
+    }
+  } else if (biome === 'FANGORN') {
+    // Deep ancient misty forest of the Ents
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#052e16');
+    sky.addColorStop(0.55, '#14532d');
+    sky.addColorStop(1, '#365314');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Sunbeams piercing ancient forest canopy
+    ctx.fillStyle = 'rgba(190, 242, 100, 0.08)';
+    for (let i = 0; i < 4; i++) {
+      const sx = ((i * 250 - camX * 0.14) % (VIEW_WIDTH + 250)) - 60;
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx + 65, 0);
+      ctx.lineTo(sx + 150, VIEW_HEIGHT);
+      ctx.lineTo(sx + 40, VIEW_HEIGHT);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Colossal Ent-tall ancient tree trunks
+    for (let i = -1; i < 5; i++) {
+      const tx = i * 220 - ((camX * 0.28) % 220);
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(tx + 40, 0, 44, VIEW_HEIGHT);
+      ctx.fillStyle = '#3f6212';
+      ctx.fillRect(tx + 44, 0, 10, VIEW_HEIGHT);
+      ctx.fillStyle = '#166534';
+      ctx.beginPath();
+      ctx.arc(tx + 62, 55, 68, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Floating forest spores
+    ctx.fillStyle = 'rgba(190, 242, 100, 0.65)';
+    for (let i = 0; i < 18; i++) {
+      const mx = ((i * 67 + Math.sin(t + i) * 16 - camX * 0.35) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const my = (i * 51 + Math.cos(t * 1.4 + i) * 15) % 390;
+      ctx.fillRect(mx, my, 3, 3);
+    }
+  } else if (biome === 'ROHAN') {
+    // Sweeping sunlit skies & golden Riddermark plains
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#0284c7');
+    sky.addColorStop(0.55, '#7dd3fc');
+    sky.addColorStop(1, '#fef08a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Golden Hall of Meduseld on distant hill
+    const hallX = 560 - camX * 0.08;
+    ctx.fillStyle = '#ca8a04';
+    ctx.beginPath();
+    ctx.arc(hallX, 420, 175, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(hallX - 58, 210, 116, 48);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.moveTo(hallX - 68, 210);
+    ctx.lineTo(hallX, 165);
+    ctx.lineTo(hallX + 68, 210);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rolling golden-green Riddermark steppes & fluttering horse standards
+    for (let i = -1; i < 6; i++) {
+      const hx = i * 210 - ((camX * 0.32) % 210);
+      ctx.fillStyle = '#65a30d';
+      ctx.beginPath();
+      ctx.arc(hx + 105, 445, 130, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(hx + 88, 290, 4, 40);
+      ctx.fillRect(hx + 92, 292, 18, 10);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(hx + 96, 294, 8, 5);
+    }
+  } else if (biome === 'CIRITH_UNGOL') {
+    // Haunted obsidian cliffs & Minas Morgul spectral green beam
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#090514');
+    sky.addColorStop(0.55, '#1e1b4b');
+    sky.addColorStop(1, '#312e81');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Distant Minas Morgul emerald sky-beam
+    const beamX = 240 - camX * 0.06;
+    const beamPulse = 0.22 + 0.1 * Math.sin(t * 3.5);
+    ctx.fillStyle = `rgba(52, 211, 153, ${beamPulse})`;
+    ctx.fillRect(beamX - 18, 0, 36, VIEW_HEIGHT);
+    ctx.fillStyle = '#064e3b';
+    ctx.fillRect(beamX - 24, 210, 48, 230);
+
+    // Jagged obsidian spider-crags
+    ctx.fillStyle = '#0f172a';
+    for (let i = -1; i < 6; i++) {
+      const cx = i * 200 - ((camX * 0.28) % 200);
+      ctx.beginPath();
+      ctx.moveTo(cx, 440);
+      ctx.lineTo(cx + 85, 165);
+      ctx.lineTo(cx + 150, 260);
+      ctx.lineTo(cx + 210, 440);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Eerie green Morgul motes
+    ctx.fillStyle = 'rgba(110, 231, 183, 0.52)';
+    for (let i = 0; i < 16; i++) {
+      const mx = ((i * 71 + Math.sin(t * 1.5 + i) * 14 - camX * 0.35) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const my = (i * 47 + t * 18) % 390;
+      ctx.fillRect(mx, my, 2.5, 2.5);
+    }
+  } else if (biome === 'DORIATH') {
+    // Enchanted Starlit Forest of Doriath & Girdle of Melian
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#090d24');
+    sky.addColorStop(0.55, '#132a3e');
+    sky.addColorStop(1, '#114242');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Silver Starlight Veil of Melian
+    for (let s = 0; s < 22; s++) {
+      const sx = ((s * 61 - camX * 0.08) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const sy = 24 + ((s * 37) % 150);
+      const tw = 0.45 + 0.5 * Math.sin(t * 3 + s);
+      ctx.fillStyle = `rgba(224, 242, 254, ${tw})`;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+
+    // Ancient silver-barked Beech Pillars of Menegroth
+    for (let i = -1; i < 5; i++) {
+      const tx = i * 240 - ((camX * 0.22) % 240);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(tx + 36, 10, 34, VIEW_HEIGHT - 10);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(tx + 40, 10, 8, VIEW_HEIGHT - 10);
+      // Glowing Menegroth cavern lanterns
+      ctx.fillStyle = 'rgba(94, 234, 212, 0.25)';
+      ctx.beginPath();
+      ctx.arc(tx + 53, 180 + (i % 2) * 40, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#99f6e4';
+      ctx.fillRect(tx + 50, 176 + (i % 2) * 40, 6, 8);
+    }
+
+    // Floating Silver-Teal Motes
+    ctx.fillStyle = 'rgba(167, 243, 208, 0.6)';
+    for (let i = 0; i < 16; i++) {
+      const mx = ((i * 77 + Math.sin(t * 1.3 + i) * 18 - camX * 0.34) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const my = (i * 49 + Math.cos(t * 1.6 + i) * 14) % 380;
+      ctx.fillRect(mx, my, 2.5, 2.5);
+    }
+  } else if (biome === 'GONDOLIN') {
+    // Siege of the Hidden White City · Gondolin in Starlight & Dragon-fire
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#0f0a24');
+    sky.addColorStop(0.45, '#3b175c');
+    sky.addColorStop(0.78, '#9a3412');
+    sky.addColorStop(1, '#ea580c');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Encircling Mountains (Crissaegrim)
+    ctx.fillStyle = '#1e1b4b';
+    for (let i = -1; i < 5; i++) {
+      const mx = i * 260 - ((camX * 0.12) % 260);
+      ctx.beginPath();
+      ctx.moveTo(mx, 440);
+      ctx.lineTo(mx + 130, 120);
+      ctx.lineTo(mx + 270, 440);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Gleaming White Towers of Gondolin & King's Spire
+    for (let i = -1; i < 5; i++) {
+      const cx = i * 240 - ((camX * 0.24) % 240);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(cx + 80, 160, 26, 260);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(cx + 76, 160);
+      ctx.lineTo(cx + 93, 122);
+      ctx.lineTo(cx + 110, 160);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(cx + 88, 210, 10, 16);
+    }
+
+    // Rising siege embers
+    for (let i = 0; i < 20; i++) {
+      const ex = ((i * 59 + Math.sin(t * 2.2 + i) * 16 - camX * 0.36) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const ey = ((VIEW_HEIGHT - ((t * 48 + i * 31) % VIEW_HEIGHT)) + VIEW_HEIGHT) % VIEW_HEIGHT;
+      ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#fb923c';
+      ctx.fillRect(ex, ey, 2.5, 2.5);
+    }
+  } else if (biome === 'BRAGOLLACH') {
+    // Dagor Bragollach · Plain of Ard-galen Aflame
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, '#140505');
+    sky.addColorStop(0.45, '#450a0a');
+    sky.addColorStop(0.8, '#9a3412');
+    sky.addColorStop(1, '#f97316');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Distant three smoking peaks of Thangorodrim on the northern horizon
+    const thX = 480 - camX * 0.06;
+    ctx.fillStyle = '#1c1917';
+    for (const [ox, peakY] of [
+      [-120, 130],
+      [0, 88],
+      [125, 136],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(thX + ox - 110, 440);
+      ctx.lineTo(thX + ox, peakY);
+      ctx.lineTo(thX + ox + 110, 440);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Blazing firestorm ridges
+    ctx.fillStyle = '#29100e';
+    for (let i = -1; i < 6; i++) {
+      const hx = i * 210 - ((camX * 0.28) % 210);
+      ctx.beginPath();
+      ctx.moveTo(hx, 440);
+      ctx.lineTo(hx + 70, 260);
+      ctx.lineTo(hx + 150, 290);
+      ctx.lineTo(hx + 220, 440);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Drifting golden battle-embers
+    for (let i = 0; i < 24; i++) {
+      const ex = ((i * 53 + Math.sin(t * 2.5 + i) * 20 - camX * 0.42) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const ey = ((VIEW_HEIGHT - ((t * 54 + i * 33) % VIEW_HEIGHT)) + VIEW_HEIGHT) % VIEW_HEIGHT;
+      ctx.fillStyle = i % 3 === 0 ? '#fef08a' : '#f97316';
+      ctx.fillRect(ex, ey, 3, 2);
+    }
+  } else if (biome === 'THANGORODRIM') {
+    // Thangorodrim · Iron Citadels of Angband
+    const flash = Math.sin(t * 3.1) > 0.96;
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, flash ? '#3b0764' : '#050208');
+    sky.addColorStop(0.5, '#1e081c');
+    sky.addColorStop(0.82, '#450a0a');
+    sky.addColorStop(1, '#7f1d1d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(-24, -24, VIEW_WIDTH + 48, VIEW_HEIGHT + 48);
+
+    // Towering Iron Bastions & 3 Volcanic Cones of Thangorodrim
+    const citX = 500 - camX * 0.08;
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.moveTo(citX - 240, 440);
+    ctx.lineTo(citX - 110, 96);
+    ctx.lineTo(citX - 20, 190);
+    ctx.lineTo(citX + 10, 62);
+    ctx.lineTo(citX + 70, 178);
+    ctx.lineTo(citX + 140, 108);
+    ctx.lineTo(citX + 250, 440);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing red Angband gates & vents
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(citX - 116, 98, 12, 8);
+    ctx.fillRect(citX + 4, 64, 14, 10);
+    ctx.fillRect(citX + 134, 110, 12, 8);
+
+    // Jagged obsidian iron wall battlements
+    ctx.fillStyle = '#18181b';
+    for (let i = -1; i < 6; i++) {
+      const wx = i * 200 - ((camX * 0.26) % 200);
+      ctx.fillRect(wx, 290, 204, 150);
+      for (let b = 0; b < 200; b += 26) {
+        ctx.fillRect(wx + b, 272, 12, 18);
+      }
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(wx + 94, 310, 8, 18);
+      ctx.fillStyle = '#18181b';
+    }
+
+    // Volcanic Silmaril-violet & crimson embers
+    for (let i = 0; i < 24; i++) {
+      const ex = ((i * 63 + Math.sin(t * 2 + i) * 16 - camX * 0.4) % VIEW_WIDTH + VIEW_WIDTH) % VIEW_WIDTH;
+      const ey = ((VIEW_HEIGHT - ((t * 46 + i * 35) % VIEW_HEIGHT)) + VIEW_HEIGHT) % VIEW_HEIGHT;
+      ctx.fillStyle = i % 3 === 0 ? '#c084fc' : i % 2 === 0 ? '#ef4444' : '#fde047';
+      ctx.fillRect(ex, ey, 3, 3);
+    }
   }
 }
 
@@ -546,6 +1007,119 @@ function drawTile(
       ctx.fillStyle = '#71717a';
       ctx.fillRect(x + 4, y + 4, 3, 3);
       ctx.fillRect(x + 24, y + 4, 3, 3);
+    } else if (biome === 'HELMS_DEEP') {
+      // Rain-slicked dark fortress Hornburg slate stone
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x, y, S, 4);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x, y + 15, S, 2);
+      ctx.fillRect(x + 15, y, 2, 16);
+      ctx.fillRect(x + 6, y + 16, 2, 16);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillRect(x + 4, y + 1, 8, 2);
+    } else if (biome === 'MINAS_TIRITH') {
+      // Glistening Ivory Marble & Gold Trim of Gondor
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x, y, S, 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x, y + 15, S, 2);
+      ctx.fillRect(x + 15, y, 2, 16);
+      ctx.fillRect(x + 6, y + 16, 2, 16);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x + 2, y + 6, S - 4, 2);
+    } else if (biome === 'RIVENDELL') {
+      // Sunlit moss & carved white-gold Imladris stonework
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + 3, y + 12, 10, 6);
+      ctx.fillRect(x + 17, y + 20, 10, 6);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(x, y, S, 7);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(x, y + 7, S, 2);
+    } else if (biome === 'FANGORN') {
+      // Deep emerald forest humus & living root bark
+      ctx.fillStyle = '#3f2e21';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(x, y, S, 8);
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(x, y, S, 3);
+      ctx.fillStyle = '#5c4033';
+      ctx.fillRect(x + 6, y + 14, 7, 7);
+      ctx.fillRect(x + 19, y + 19, 8, 7);
+    } else if (biome === 'ROHAN') {
+      // Sunlit amber-green Riddermark steppe turf
+      ctx.fillStyle = '#713f12';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#854d0e';
+      ctx.fillRect(x + 4, y + 13, 8, 6);
+      ctx.fillRect(x + 18, y + 20, 8, 6);
+      ctx.fillStyle = '#65a30d';
+      ctx.fillRect(x, y, S, 7);
+      ctx.fillStyle = '#eab308';
+      ctx.fillRect(x, y, S, 2.5);
+    } else if (biome === 'CIRITH_UNGOL') {
+      // Web-draped obsidian & green-veined Shelob chasm stone
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(x, y, S, 5);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x + 5, y + 10, 10, 8);
+      ctx.fillRect(x + 18, y + 19, 9, 8);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(x + 14, y + 15, 3, 2);
+    } else if (biome === 'DORIATH') {
+      // Mossy silver-veined Menegroth marble & teal moss
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(x + 4, y + 12, 9, 7);
+      ctx.fillRect(x + 18, y + 20, 9, 6);
+      ctx.fillStyle = '#0f766e';
+      ctx.fillRect(x, y, S, 7);
+      ctx.fillStyle = '#5eead4';
+      ctx.fillRect(x, y, S, 2.5);
+    } else if (biome === 'GONDOLIN') {
+      // Gleaming Hidden-City white marble & gold inlay
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(x, y, S, 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(x, y + 15, S, 2);
+      ctx.fillRect(x + 15, y, 2, 16);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(x + 4, y + 6, S - 8, 2);
+    } else if (biome === 'BRAGOLLACH') {
+      // Scorched Ard-galen ash turf & glowing crack
+      ctx.fillStyle = '#291513';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#57534e';
+      ctx.fillRect(x, y, S, 5);
+      ctx.fillStyle = '#44403c';
+      ctx.fillRect(x + 5, y + 11, 10, 8);
+      ctx.fillRect(x + 18, y + 19, 9, 8);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(x + 13, y + 14, 5, 2.5);
+    } else if (biome === 'THANGORODRIM') {
+      // Angband dark iron-basalt plate with crimson rivet glow
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(x, y, S, 5);
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(x + 4, y + 9, 10, 10);
+      ctx.fillRect(x + 18, y + 18, 10, 10);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(x + 5, y + 5, 3, 2);
+      ctx.fillRect(x + 24, y + 5, 3, 2);
     } else if (biome === 'MORDOR') {
       ctx.fillStyle = '#1c1917';
       ctx.fillRect(x, y, S, S);
@@ -574,37 +1148,63 @@ function drawTile(
 
   if (tile === TileType.BRICK || tile === TileType.MULTI_COIN_BRICK) {
     const base =
-      biome === 'MORDOR'
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
         ? '#44403c'
-        : biome === 'MORIA'
+        : biome === 'MORIA' || biome === 'DORIATH'
           ? '#475569'
-          : biome === 'ISENGARD'
-            ? '#27272a'
-            : biome === 'LAKETOWN'
-              ? '#7c4a2d'
-              : biome === 'MIRKWOOD'
-                ? '#365314'
-                : '#b45309';
+          : biome === 'HELMS_DEEP'
+            ? '#334155'
+            : biome === 'MINAS_TIRITH' || biome === 'GONDOLIN'
+              ? '#e2e8f0'
+              : biome === 'RIVENDELL'
+                ? '#64748b'
+                : biome === 'FANGORN'
+                  ? '#4d7c0f'
+                  : biome === 'ROHAN'
+                    ? '#a16207'
+                    : biome === 'CIRITH_UNGOL'
+                      ? '#312e81'
+                      : biome === 'ISENGARD' || biome === 'THANGORODRIM'
+                        ? '#27272a'
+                        : biome === 'LAKETOWN'
+                          ? '#7c4a2d'
+                          : biome === 'MIRKWOOD'
+                            ? '#365314'
+                            : '#b45309';
     const mortar =
-      biome === 'MORDOR'
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
         ? '#1c1917'
-        : biome === 'MORIA'
-          ? '#1e293b'
-          : biome === 'ISENGARD'
-            ? '#09090b'
-            : '#451a03';
+        : biome === 'MORIA' || biome === 'HELMS_DEEP' || biome === 'CIRITH_UNGOL' || biome === 'DORIATH'
+          ? '#0f172a'
+          : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+            ? '#94a3b8'
+            : biome === 'ISENGARD' || biome === 'THANGORODRIM'
+              ? '#09090b'
+              : '#451a03';
     const hi =
-      biome === 'MORDOR'
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
         ? '#78716c'
-        : biome === 'MORIA'
+        : biome === 'MORIA' || biome === 'HELMS_DEEP'
           ? '#64748b'
-          : biome === 'ISENGARD'
-            ? '#52525b'
-            : biome === 'LAKETOWN'
-              ? '#b45309'
-              : biome === 'MIRKWOOD'
-                ? '#4d7c0f'
-                : '#d97706';
+          : biome === 'DORIATH'
+            ? '#5eead4'
+            : biome === 'MINAS_TIRITH' || biome === 'GONDOLIN'
+              ? '#ffffff'
+              : biome === 'RIVENDELL'
+                ? '#fde68a'
+                : biome === 'FANGORN'
+                  ? '#84cc16'
+                  : biome === 'ROHAN'
+                    ? '#fbbf24'
+                    : biome === 'CIRITH_UNGOL' || biome === 'THANGORODRIM'
+                      ? '#a855f7'
+                      : biome === 'ISENGARD'
+                        ? '#52525b'
+                        : biome === 'LAKETOWN'
+                          ? '#b45309'
+                          : biome === 'MIRKWOOD'
+                            ? '#4d7c0f'
+                            : '#d97706';
 
     ctx.fillStyle = base;
     ctx.fillRect(x, y, S, S);
@@ -643,7 +1243,21 @@ function drawTile(
     tile === TileType.RUNE_PHIAL ||
     tile === TileType.RUNE_STAFF ||
     tile === TileType.RUNE_HORN ||
-    tile === TileType.RUNE_ATHELAS
+    tile === TileType.RUNE_ATHELAS ||
+    tile === TileType.RUNE_BOW ||
+    tile === TileType.RUNE_DURIN ||
+    tile === TileType.RUNE_SHADOWFAX ||
+    tile === TileType.RUNE_MALLORN ||
+    tile === TileType.RUNE_CLOAK ||
+    tile === TileType.RUNE_AEGLOS ||
+    tile === TileType.RUNE_NARSIL ||
+    tile === TileType.RUNE_PALANTIR ||
+    tile === TileType.RUNE_ROHAN ||
+    tile === TileType.RUNE_SILMARIL ||
+    tile === TileType.RUNE_RINGIL ||
+    tile === TileType.RUNE_VINGILOT ||
+    tile === TileType.RUNE_NAUGLAMIR ||
+    tile === TileType.RUNE_LUTHIEN
   ) {
     const shimmer = Math.floor((t * 4) % 3);
     let border = '#92400e';
@@ -688,6 +1302,48 @@ function drawTile(
     } else if (tile === TileType.RUNE_ATHELAS) {
       border = '#064e3b';
       face = shimmer === 0 ? '#059669' : shimmer === 1 ? '#34d399' : '#a7f3d0';
+    } else if (tile === TileType.RUNE_BOW) {
+      border = '#065f46';
+      face = shimmer === 0 ? '#84cc16' : shimmer === 1 ? '#fde047' : '#fef08a';
+    } else if (tile === TileType.RUNE_DURIN) {
+      border = '#7c2d12';
+      face = shimmer === 0 ? '#ea580c' : shimmer === 1 ? '#fb923c' : '#fed7aa';
+    } else if (tile === TileType.RUNE_SHADOWFAX) {
+      border = '#1e293b';
+      face = shimmer === 0 ? '#cbd5e1' : shimmer === 1 ? '#f8fafc' : '#e0f2fe';
+    } else if (tile === TileType.RUNE_MALLORN) {
+      border = '#92400e';
+      face = shimmer === 0 ? '#f59e0b' : shimmer === 1 ? '#fde047' : '#fef9c3';
+    } else if (tile === TileType.RUNE_CLOAK) {
+      border = '#065f46';
+      face = shimmer === 0 ? '#34d399' : shimmer === 1 ? '#6ee7b7' : '#d1fae5';
+    } else if (tile === TileType.RUNE_AEGLOS) {
+      border = '#0284c7';
+      face = shimmer === 0 ? '#7dd3fc' : shimmer === 1 ? '#bae6fd' : '#f0f9ff';
+    } else if (tile === TileType.RUNE_NARSIL) {
+      border = '#92400e';
+      face = shimmer === 0 ? '#fde047' : shimmer === 1 ? '#fef08a' : '#ffffff';
+    } else if (tile === TileType.RUNE_PALANTIR) {
+      border = '#312e81';
+      face = shimmer === 0 ? '#6366f1' : shimmer === 1 ? '#818cf8' : '#c7d2fe';
+    } else if (tile === TileType.RUNE_ROHAN) {
+      border = '#3f6212';
+      face = shimmer === 0 ? '#fbbf24' : shimmer === 1 ? '#a3e635' : '#fef08a';
+    } else if (tile === TileType.RUNE_SILMARIL) {
+      border = '#0369a1';
+      face = shimmer === 0 ? '#7dd3fc' : shimmer === 1 ? '#e0f2fe' : '#ffffff';
+    } else if (tile === TileType.RUNE_RINGIL) {
+      border = '#1e40af';
+      face = shimmer === 0 ? '#60a5fa' : shimmer === 1 ? '#93c5fd' : '#e0f2fe';
+    } else if (tile === TileType.RUNE_VINGILOT) {
+      border = '#4338ca';
+      face = shimmer === 0 ? '#f8fafc' : shimmer === 1 ? '#fef08a' : '#bae6fd';
+    } else if (tile === TileType.RUNE_NAUGLAMIR) {
+      border = '#92400e';
+      face = shimmer === 0 ? '#fbbf24' : shimmer === 1 ? '#fde047' : '#7dd3fc';
+    } else if (tile === TileType.RUNE_LUTHIEN) {
+      border = '#581c87';
+      face = shimmer === 0 ? '#a855f7' : shimmer === 1 ? '#d8b4fe' : '#e0e7ff';
     }
 
     ctx.fillStyle = border;
@@ -709,6 +1365,20 @@ function drawTile(
     return;
   }
 
+  if (tile === TileType.BOUNCE_PAD) {
+    const pulse = Math.sin(t * 7) * 1.5;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + 2, y + S - 9, S - 4, 9);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x + 8, y + S - 15 + pulse * 0.4, 5, 7);
+    ctx.fillRect(x + S - 13, y + S - 15 + pulse * 0.4, 5, 7);
+    ctx.fillStyle = '#059669';
+    ctx.fillRect(x + 1, y + S - 21 + pulse, S - 2, 7);
+    ctx.fillStyle = '#6ee7b7';
+    ctx.fillRect(x + 3, y + S - 20 + pulse, S - 6, 3);
+    return;
+  }
+
   if (tile === TileType.USED_BLOCK) {
     ctx.fillStyle = '#57534e';
     ctx.fillRect(x, y, S, S);
@@ -725,29 +1395,39 @@ function drawTile(
 
   if (tile === TileType.STONE_STEP) {
     const base =
-      biome === 'MORDOR'
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
         ? '#292524'
-        : biome === 'ISENGARD'
+        : biome === 'ISENGARD' || biome === 'THANGORODRIM'
           ? '#18181b'
-          : biome === 'MORIA'
+          : biome === 'MORIA' || biome === 'HELMS_DEEP' || biome === 'CIRITH_UNGOL' || biome === 'DORIATH'
             ? '#334155'
-            : biome === 'LAKETOWN'
-              ? '#5c4033'
-              : biome === 'MIRKWOOD'
-                ? '#1e3a2f'
-                : '#78716c';
+            : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+              ? '#e2e8f0'
+              : biome === 'LAKETOWN' || biome === 'ROHAN'
+                ? '#5c4033'
+                : biome === 'MIRKWOOD' || biome === 'FANGORN'
+                  ? '#1e3a2f'
+                  : '#78716c';
     const hi =
-      biome === 'MORDOR'
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
         ? '#57534e'
         : biome === 'ISENGARD'
           ? '#52525b'
-          : biome === 'MORIA'
-            ? '#64748b'
-            : biome === 'LAKETOWN'
-              ? '#926c54'
-              : biome === 'MIRKWOOD'
-                ? '#346751'
-                : '#a8a29e';
+          : biome === 'THANGORODRIM'
+            ? '#a855f7'
+            : biome === 'MORIA' || biome === 'HELMS_DEEP'
+              ? '#64748b'
+              : biome === 'DORIATH'
+                ? '#5eead4'
+                : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+                  ? '#ffffff'
+                  : biome === 'CIRITH_UNGOL'
+                    ? '#6366f1'
+                    : biome === 'LAKETOWN' || biome === 'ROHAN'
+                      ? '#a16207'
+                      : biome === 'MIRKWOOD' || biome === 'FANGORN'
+                        ? '#346751'
+                        : '#a8a29e';
     ctx.fillStyle = base;
     ctx.fillRect(x, y, S, S);
     ctx.fillStyle = hi;
@@ -766,30 +1446,38 @@ function drawTile(
     tile === TileType.PIPE_BODY_R
   ) {
     const main =
-      biome === 'SHIRE'
+      biome === 'SHIRE' || biome === 'ROHAN'
         ? '#15803d'
-        : biome === 'MIRKWOOD'
+        : biome === 'MIRKWOOD' || biome === 'FANGORN' || biome === 'DORIATH'
           ? '#065f46'
           : biome === 'LAKETOWN'
             ? '#6b4423'
-            : biome === 'MORIA'
+            : biome === 'MORIA' || biome === 'HELMS_DEEP'
               ? '#475569'
-              : biome === 'ISENGARD'
-                ? '#27272a'
-                : '#44403c';
+              : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+                ? '#cbd5e1'
+                : biome === 'CIRITH_UNGOL'
+                  ? '#312e81'
+                  : biome === 'ISENGARD' || biome === 'THANGORODRIM'
+                    ? '#27272a'
+                    : '#44403c';
     const light =
-      biome === 'SHIRE'
+      biome === 'SHIRE' || biome === 'ROHAN'
         ? '#4ade80'
-        : biome === 'MIRKWOOD'
+        : biome === 'MIRKWOOD' || biome === 'FANGORN' || biome === 'DORIATH'
           ? '#34d399'
           : biome === 'LAKETOWN'
             ? '#a16207'
-            : biome === 'MORIA'
+            : biome === 'MORIA' || biome === 'HELMS_DEEP'
               ? '#94a3b8'
-              : biome === 'ISENGARD'
-                ? '#71717a'
-                : '#78716c';
-    const dark = biome === 'SHIRE' || biome === 'MIRKWOOD' ? '#052e16' : '#0f172a';
+              : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+                ? '#ffffff'
+                : biome === 'CIRITH_UNGOL' || biome === 'THANGORODRIM'
+                  ? '#818cf8'
+                  : biome === 'ISENGARD'
+                    ? '#71717a'
+                    : '#78716c';
+    const dark = biome === 'SHIRE' || biome === 'MIRKWOOD' || biome === 'FANGORN' ? '#052e16' : '#0f172a';
     const isTop = tile === TileType.PIPE_TOP_L || tile === TileType.PIPE_TOP_R;
     const isLeft = tile === TileType.PIPE_TOP_L || tile === TileType.PIPE_BODY_L;
 
@@ -847,9 +1535,9 @@ function drawTile(
 
   if (tile === TileType.CRUMBLE_BRIDGE) {
     // Fractured unstable plank or stone slab
-    ctx.fillStyle = biome === 'MORIA' ? '#475569' : '#713f12';
+    ctx.fillStyle = biome === 'MORIA' || biome === 'CIRITH_UNGOL' ? '#475569' : '#713f12';
     ctx.fillRect(x + 1, y, S - 2, 14);
-    ctx.fillStyle = biome === 'MORIA' ? '#94a3b8' : '#ca8a04';
+    ctx.fillStyle = biome === 'MORIA' || biome === 'CIRITH_UNGOL' ? '#94a3b8' : '#ca8a04';
     ctx.fillRect(x + 2, y + 2, S - 4, 4);
     // Deep warning cracks
     ctx.fillStyle = '#09090b';
@@ -878,11 +1566,11 @@ function drawTile(
 
   if (tile === TileType.LAVA_TOP) {
     const wave = Math.sin(t * 6 + x * 0.08) * 3;
-    if (biome === 'SHIRE') {
-      // Sparkling Brandywine River water
-      ctx.fillStyle = '#0369a1';
+    if (biome === 'SHIRE' || biome === 'RIVENDELL' || biome === 'ROHAN' || biome === 'DORIATH') {
+      // Sparkling River water
+      ctx.fillStyle = biome === 'DORIATH' ? '#0f766e' : '#0369a1';
       ctx.fillRect(x, y + 6, S, S - 6);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = biome === 'DORIATH' ? '#2dd4bf' : '#38bdf8';
       ctx.fillRect(x, y + 4 + wave, S, 7);
       ctx.fillStyle = '#e0f2fe';
       ctx.fillRect(x + 4, y + 4 + wave, 14, 3);
@@ -893,13 +1581,21 @@ function drawTile(
       ctx.fillRect(x, y + 4 + wave, S, 8);
       ctx.fillStyle = '#bae6fd';
       ctx.fillRect(x + 4, y + 4 + wave, 12, 3);
-    } else if (biome === 'MIRKWOOD') {
+    } else if (biome === 'MIRKWOOD' || biome === 'FANGORN') {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(x, y + 6, S, S - 6);
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = '#14532d';
       ctx.fillRect(x, y + 4 + wave, S, 8);
       ctx.fillStyle = '#5eead4';
       ctx.fillRect(x + 5, y + 4 + wave, 10, 2);
+    } else if (biome === 'CIRITH_UNGOL') {
+      // Glowing emerald Morgul Mire
+      ctx.fillStyle = '#064e3b';
+      ctx.fillRect(x, y + 6, S, S - 6);
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(x, y + 4 + wave, S, 8);
+      ctx.fillStyle = '#a7f3d0';
+      ctx.fillRect(x + 4, y + 4 + wave, 12, 3);
     } else {
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(x, y + 6, S, S - 6);
@@ -912,21 +1608,26 @@ function drawTile(
   }
 
   if (tile === TileType.LAVA_FILL) {
-    if (biome === 'SHIRE') {
-      ctx.fillStyle = '#075985';
+    if (biome === 'SHIRE' || biome === 'RIVENDELL' || biome === 'ROHAN' || biome === 'DORIATH') {
+      ctx.fillStyle = biome === 'DORIATH' ? '#115e59' : '#075985';
       ctx.fillRect(x, y, S, S);
-      ctx.fillStyle = '#0ea5e9';
+      ctx.fillStyle = biome === 'DORIATH' ? '#2dd4bf' : '#0ea5e9';
       ctx.fillRect(x + 6, y + 12, 12, 3);
     } else if (biome === 'LAKETOWN') {
       ctx.fillStyle = '#082f49';
       ctx.fillRect(x, y, S, S);
       ctx.fillStyle = '#0369a1';
       ctx.fillRect(x + 6, y + 12, 10, 3);
-    } else if (biome === 'MIRKWOOD') {
+    } else if (biome === 'MIRKWOOD' || biome === 'FANGORN') {
       ctx.fillStyle = '#020617';
       ctx.fillRect(x, y, S, S);
       ctx.fillStyle = '#134e4a';
       ctx.fillRect(x + 8, y + 12, 8, 3);
+    } else if (biome === 'CIRITH_UNGOL') {
+      ctx.fillStyle = '#022c22';
+      ctx.fillRect(x, y, S, S);
+      ctx.fillStyle = '#059669';
+      ctx.fillRect(x + 8, y + 10, 8, 4);
     } else {
       ctx.fillStyle = '#b91c1c';
       ctx.fillRect(x, y, S, S);
@@ -976,9 +1677,27 @@ function drawTile(
   }
 
   if (tile === TileType.CASTLE_STONE) {
-    ctx.fillStyle = biome === 'MORDOR' ? '#292524' : '#475569';
+    ctx.fillStyle =
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
+        ? '#292524'
+        : biome === 'CIRITH_UNGOL' || biome === 'THANGORODRIM'
+          ? '#1e1b4b'
+          : biome === 'GONDOLIN'
+            ? '#cbd5e1'
+            : biome === 'DORIATH'
+              ? '#334155'
+              : '#475569';
     ctx.fillRect(x, y, S, S);
-    ctx.fillStyle = biome === 'MORDOR' ? '#44403c' : '#64748b';
+    ctx.fillStyle =
+      biome === 'MORDOR' || biome === 'BRAGOLLACH'
+        ? '#44403c'
+        : biome === 'CIRITH_UNGOL' || biome === 'THANGORODRIM'
+          ? '#6b21a8'
+          : biome === 'GONDOLIN'
+            ? '#f8fafc'
+            : biome === 'DORIATH'
+              ? '#5eead4'
+              : '#64748b';
     ctx.fillRect(x + 2, y + 2, 12, 12);
     ctx.fillRect(x + 18, y + 16, 12, 12);
     return;
@@ -1052,30 +1771,34 @@ function drawTile(
   if (tile === TileType.SPIKE_TRAP) {
     // Biome-unique static spikes/thorns/caltrops
     const primary =
-      biome === 'SHIRE'
+      biome === 'SHIRE' || biome === 'FANGORN' || biome === 'DORIATH'
         ? '#15803d'
-        : biome === 'MIRKWOOD'
+        : biome === 'MIRKWOOD' || biome === 'CIRITH_UNGOL' || biome === 'THANGORODRIM'
           ? '#4c1d95'
-          : biome === 'LAKETOWN'
+          : biome === 'LAKETOWN' || biome === 'ROHAN'
             ? '#78350f'
-            : biome === 'MORIA'
+            : biome === 'MORIA' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
               ? '#475569'
               : biome === 'ISENGARD'
                 ? '#3f3f46'
                 : '#292524';
     const tip =
-      biome === 'SHIRE'
+      biome === 'SHIRE' || biome === 'FANGORN'
         ? '#86efac'
-        : biome === 'MIRKWOOD'
-          ? '#a3e635'
-          : biome === 'LAKETOWN'
-            ? '#cbd5e1'
-            : biome === 'MORIA'
-              ? '#38bdf8'
-              : biome === 'ISENGARD'
-                ? '#e2e8f0'
-                : '#f97316';
-    const base = biome === 'SHIRE' ? '#14532d' : '#09090b';
+        : biome === 'DORIATH'
+          ? '#5eead4'
+          : biome === 'MIRKWOOD' || biome === 'CIRITH_UNGOL'
+            ? '#a3e635'
+            : biome === 'THANGORODRIM'
+              ? '#c084fc'
+              : biome === 'LAKETOWN' || biome === 'ROHAN'
+                ? '#cbd5e1'
+                : biome === 'MORIA' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+                  ? '#38bdf8'
+                  : biome === 'ISENGARD'
+                    ? '#e2e8f0'
+                    : '#f97316';
+    const base = biome === 'SHIRE' || biome === 'FANGORN' ? '#14532d' : '#09090b';
 
     // Base strip
     ctx.fillStyle = base;
@@ -1242,7 +1965,8 @@ function drawPlayer(
   p: PlayerState,
   t: number,
   hero: HeroId,
-  nearbyEnemy: boolean
+  nearbyEnemy: boolean,
+  closestEnemyDist = 999
 ): void {
   if (p.exploded) {
     return;
@@ -1259,11 +1983,24 @@ function drawPlayer(
   const isMithril = p.form === 'MITHRIL';
   const isEagle = p.form === 'EAGLE';
   const isBlade = p.form === 'BLADE';
+  const isBow = p.form === 'BOW';
+  const isHammer = p.form === 'HAMMER';
+  const isSpear = p.form === 'SPEAR';
+  const isNarsil = p.form === 'NARSIL';
+  const isSilmaril = p.form === 'SILMARIL';
+  const isRingil = p.form === 'RINGIL';
   const hasRing = p.ringTimer > 0;
   const hasMagnet = p.magnetTimer > 0;
   const isGiant = p.giantTimer > 0;
   const hasPhial = p.phialTimer > 0;
   const hasHorn = p.hornTimer > 0;
+  const hasShadowfax = p.shadowfaxTimer > 0;
+  const hasCloak = p.cloakTimer > 0;
+  const hasPalantir = p.palantirTimer > 0;
+  const hasRohan = p.rohanTimer > 0;
+  const hasVingilot = p.vingilotTimer > 0;
+  const hasNauglamir = p.nauglamirTimer > 0;
+  const hasLuthien = p.luthienTimer > 0;
 
   ctx.save();
 
@@ -1281,16 +2018,48 @@ function drawPlayer(
     ctx.globalAlpha = Math.floor(t * 24) % 2 === 0 ? 0.95 : 0.72;
     ctx.shadowColor = glowColor;
     ctx.shadowBlur = 14;
-  } else if (hasPhial) {
-    ctx.shadowColor = '#bae6fd';
+  } else if (hero === 'LUTHIEN') {
+    const attacking = p.slashTimer > 0 || p.throwAnimTimer > 0;
+    const revealFactor = attacking
+      ? 1
+      : closestEnemyDist <= 85
+        ? 1
+        : closestEnemyDist >= 135
+          ? 0
+          : (135 - closestEnemyDist) / 50;
+    ctx.globalAlpha = 0.24 + revealFactor * 0.7;
+    ctx.shadowColor = '#c084fc';
+    ctx.shadowBlur = hasLuthien ? 12 : 6;
+  } else if (hasLuthien) {
+    ctx.globalAlpha = 0.84;
+    ctx.shadowColor = '#c084fc';
     ctx.shadowBlur = 12;
+  } else if (hasCloak) {
+    ctx.globalAlpha = 0.76;
+    ctx.shadowColor = '#6ee7b7';
+    ctx.shadowBlur = 10;
+  } else if (hasPhial || isSilmaril) {
+    ctx.shadowColor = isSilmaril ? '#e0f2fe' : '#bae6fd';
+    ctx.shadowBlur = isSilmaril ? 15 : 12;
   }
 
   const cx = p.x + p.width / 2;
   const bottom = p.y + p.height;
   const baseH = isBig ? 46 : 28;
   const sizeScale = p.height / baseH;
-  const widthBias = hero === 'GIMLI' ? 1.18 : hero === 'ARAGORN' || hero === 'GANDALF' ? 1.05 : 1;
+  const widthBias =
+    hero === 'GIMLI'
+      ? 1.18
+      : hero === 'ARAGORN' ||
+          hero === 'GANDALF' ||
+          hero === 'BOROMIR' ||
+          hero === 'FEANOR' ||
+          hero === 'FINGOLFIN' ||
+          hero === 'TURIN'
+        ? 1.07
+        : hero === 'GALADRIEL' || hero === 'EOWYN' || hero === 'LUTHIEN'
+          ? 0.99
+          : 1;
 
   ctx.translate(cx, bottom);
   ctx.scale(p.facing * widthBias * sizeScale, sizeScale);
@@ -1328,7 +2097,7 @@ function drawPlayer(
     ctx.fill();
   }
 
-  // Feet / Boots / Bare Hobbit Feet
+  // Boots / Footwear
   if (isSpring) {
     const coilStretch = !p.onGround ? 3 : 0;
     ctx.fillStyle = '#cbd5e1';
@@ -1337,83 +2106,105 @@ function drawPlayer(
     ctx.fillStyle = '#10b981';
     ctx.fillRect(-9 + stride, -9 - coilStretch, 7, 5);
     ctx.fillRect(2 - stride, -9 - coilStretch, 7, 5);
-  } else if (isMithril || hero === 'GIMLI') {
-    ctx.fillStyle = hero === 'GIMLI' ? '#292524' : '#64748b';
+  } else if (isMithril || hero === 'GIMLI' || hero === 'FINGOLFIN') {
+    ctx.fillStyle = hero === 'GIMLI' ? '#292524' : hero === 'FINGOLFIN' ? '#1e3a8a' : '#64748b';
     ctx.fillRect(-9 + stride, -6, 8, 6);
     ctx.fillRect(2 - stride, -6, 8, 6);
-    ctx.fillStyle = hero === 'GIMLI' ? '#d97706' : '#cbd5e1';
+    ctx.fillStyle = hero === 'GIMLI' ? '#d97706' : '#e2e8f0';
     ctx.fillRect(-3 + stride, -4, 3, 4);
     ctx.fillRect(7 - stride, -4, 3, 4);
-  } else if (hero === 'LEGOLAS') {
-    ctx.fillStyle = '#064e3b';
+  } else if (hero === 'LEGOLAS' || hero === 'LUTHIEN' || hero === 'EARENDIL') {
+    ctx.fillStyle = hero === 'LUTHIEN' ? '#3b0764' : hero === 'EARENDIL' ? '#e2e8f0' : '#064e3b';
     ctx.fillRect(-9 + stride, -6, 7, 6);
     ctx.fillRect(2 - stride, -6, 8, 6);
-    ctx.fillStyle = '#10b981';
+    ctx.fillStyle = hero === 'EARENDIL' ? '#7dd3fc' : hero === 'LUTHIEN' ? '#c084fc' : '#10b981';
     ctx.fillRect(-9 + stride, -7, 6, 2);
     ctx.fillRect(2 - stride, -7, 6, 2);
-  } else if (hero === 'ARAGORN') {
+  } else if (hero === 'ARAGORN' || hero === 'BOROMIR' || hero === 'FEANOR' || hero === 'TURIN') {
     ctx.fillStyle = '#1c1917';
     ctx.fillRect(-9 + stride, -7, 8, 7);
     ctx.fillRect(2 - stride, -7, 8, 7);
-    ctx.fillStyle = '#57534e';
+    ctx.fillStyle = hero === 'FEANOR' ? '#fbbf24' : hero === 'BOROMIR' ? '#94a3b8' : '#57534e';
     ctx.fillRect(-9 + stride, -8, 7, 2);
     ctx.fillRect(2 - stride, -8, 7, 2);
-  } else if (hero === 'GANDALF') {
-    ctx.fillStyle = isWhiteWizard ? '#e2e8f0' : '#334155';
+  } else if (hero === 'EOWYN') {
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-9 + stride, -7, 7, 7);
+    ctx.fillRect(2 - stride, -7, 7, 7);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-9 + stride, -8, 7, 2);
+    ctx.fillRect(2 - stride, -8, 7, 2);
+  } else if (hero === 'GANDALF' || hero === 'GALADRIEL') {
+    ctx.fillStyle = isWhiteWizard || hero === 'GALADRIEL' ? '#e2e8f0' : '#334155';
     ctx.fillRect(-8 + stride, -5, 7, 5);
     ctx.fillRect(2 - stride, -5, 7, 5);
   } else {
-    // Bare furry Hobbit feet (Frodo & Samwise)
+    // Bare furry Hobbit feet (Frodo, Samwise, Merry, Pippin)
     ctx.fillStyle = '#e6b893';
     ctx.fillRect(-9 + stride, -5, 8, 5);
     ctx.fillRect(2 - stride, -5, 8, 5);
-    ctx.fillStyle = hero === 'SAM' ? '#a16207' : '#5c3317';
+    ctx.fillStyle = hero === 'SAM' || hero === 'MERRY' ? '#a16207' : '#5c3317';
     ctx.fillRect(-8 + stride, -5, 5, 2);
     ctx.fillRect(3 - stride, -5, 5, 2);
   }
 
   // Trousers / Robe Hem
   ctx.fillStyle =
-    isWhiteWizard
+    isWhiteWizard || hero === 'GALADRIEL' || hero === 'EARENDIL'
       ? '#f8fafc'
-      : isIstari && hero !== 'ARAGORN' && hero !== 'LEGOLAS' && hero !== 'GIMLI'
-        ? '#e2e8f0'
-        : isMithril
-          ? '#475569'
-          : isEagle
-            ? '#78350f'
-            : hero === 'GANDALF'
-              ? '#64748b'
-              : hero === 'ARAGORN'
-                ? '#292524'
-                : hero === 'GIMLI'
-                  ? '#451a03'
-                  : hero === 'LEGOLAS'
-                    ? '#1e293b'
-                    : hero === 'SAM'
-                      ? '#713f12'
-                      : '#78350f';
+      : isSilmaril
+        ? '#bae6fd'
+        : isRingil
+          ? '#1e3a8a'
+          : isMithril
+            ? '#475569'
+            : isEagle
+              ? '#78350f'
+              : hero === 'GANDALF'
+                ? '#64748b'
+                : hero === 'FEANOR'
+                  ? '#7f1d1d'
+                  : hero === 'FINGOLFIN'
+                    ? '#1e40af'
+                    : hero === 'LUTHIEN'
+                      ? '#312e81'
+                      : hero === 'TURIN' || hero === 'ARAGORN'
+                        ? '#292524'
+                        : hero === 'BOROMIR' || hero === 'LEGOLAS'
+                          ? '#1e293b'
+                          : hero === 'EOWYN'
+                            ? '#14532d'
+                            : hero === 'PIPPIN'
+                              ? '#0f172a'
+                              : hero === 'MERRY'
+                                ? '#365314'
+                                : hero === 'GIMLI'
+                                  ? '#451a03'
+                                  : hero === 'SAM'
+                                    ? '#713f12'
+                                    : '#78350f';
   const legsY = -h * 0.36;
-  const legsH = hero === 'GANDALF' ? h * 0.31 : h * 0.27;
+  const legsH =
+    hero === 'GANDALF' || hero === 'GALADRIEL' || hero === 'LUTHIEN' ? h * 0.31 : h * 0.27;
   ctx.fillRect(-8, legsY, 16, legsH);
-  if (hero !== 'GANDALF') {
+  if (hero !== 'GANDALF' && hero !== 'GALADRIEL' && hero !== 'LUTHIEN') {
     ctx.fillStyle = ink;
     ctx.fillRect(-1, legsY + 2, 2, legsH - 2);
   }
 
-  // Back Gear: Gwaihir Great Wings OR Rocket Pack OR Hero-Specific Cloak, Pack, Bow, Axe, Scabbard
+  // Back Gear: Vingilot Wings OR Gwaihir Great Wings OR Rocket Pack OR Hero Cloak/Gear
   const cloakWave = walking || !p.onGround ? Math.sin(t * 14) * 3 : 0;
-  if (isEagle) {
+  if (isEagle || hasVingilot) {
     const wingSpread = !p.onGround ? Math.sin(t * 22) * 7 - 6 : 2;
-    ctx.fillStyle = '#fef3c7';
+    ctx.fillStyle = hasVingilot ? '#e0f2fe' : '#fef3c7';
     ctx.beginPath();
     ctx.moveTo(-6, -h * 0.62);
-    ctx.lineTo(-24, -h * 0.85 + wingSpread);
-    ctx.lineTo(-20, -h * 0.42 + wingSpread * 0.5);
+    ctx.lineTo(-26, -h * 0.88 + wingSpread);
+    ctx.lineTo(-21, -h * 0.4 + wingSpread * 0.5);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(-20, -h * 0.72 + wingSpread * 0.5, 9, 3);
+    ctx.fillStyle = hasVingilot ? '#fde047' : '#d97706';
+    ctx.fillRect(-21, -h * 0.72 + wingSpread * 0.5, 9, 3);
   } else if (isRocket) {
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(-16, -h * 0.72, 8, 22);
@@ -1438,23 +2229,43 @@ function drawPlayer(
     }
   } else {
     // Cloak silhouette
-    ctx.fillStyle = isWhiteWizard
-      ? '#e2e8f0'
-      : isMithril
-        ? '#64748b'
-        : isBlade
-          ? '#0f172a'
-          : isIstari && hero === 'HOBBIT'
-            ? '#15803d'
-            : hero === 'GANDALF'
-              ? '#475569'
-              : hero === 'ARAGORN'
-                ? '#1c1917'
-                : hero === 'GIMLI'
-                  ? '#44403c'
-                  : hero === 'LEGOLAS'
-                    ? '#065f46'
-                    : '#166534';
+    ctx.fillStyle = hasLuthien
+      ? '#4c1d95'
+      : hasCloak
+        ? '#10b981'
+        : isWhiteWizard || hero === 'GALADRIEL' || hero === 'EARENDIL'
+          ? '#e2e8f0'
+          : isSilmaril
+            ? '#7dd3fc'
+            : isRingil || hero === 'FINGOLFIN'
+              ? '#1d4ed8'
+              : isMithril
+                ? '#64748b'
+                : isBlade || isNarsil
+                  ? '#0f172a'
+                  : isSpear
+                    ? '#0369a1'
+                    : hero === 'FEANOR'
+                      ? '#991b1b'
+                      : hero === 'LUTHIEN'
+                        ? '#1e1b4b'
+                        : hero === 'TURIN'
+                          ? '#09090b'
+                          : isIstari && hero === 'HOBBIT'
+                            ? '#15803d'
+                            : hero === 'GANDALF'
+                              ? '#475569'
+                              : hero === 'ARAGORN' || hero === 'PIPPIN'
+                                ? '#1c1917'
+                                : hero === 'BOROMIR'
+                                  ? '#7f1d1d'
+                                  : hero === 'EOWYN' || hero === 'MERRY'
+                                    ? '#15803d'
+                                    : hero === 'GIMLI'
+                                      ? '#44403c'
+                                      : hero === 'LEGOLAS'
+                                        ? '#065f46'
+                                        : '#166534';
     ctx.beginPath();
     ctx.moveTo(-8, -h * 0.66);
     ctx.lineTo(-15 - cloakWave, -h * 0.2);
@@ -1495,6 +2306,25 @@ function drawPlayer(
       ctx.fillRect(-15, -h * 0.83, 6, 2);
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(-14, -h * 0.86, 3, 3);
+    } else if (hero === 'BOROMIR') {
+      // Round Gondorian steel shield & Horn of Gondor on back
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(-13, -h * 0.5, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-15, -h * 0.52, 4, 4);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-15, -h * 0.7, 5, 6);
+    } else if (hero === 'EOWYN') {
+      // Green & Gold Rider shield on back
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(-13, -h * 0.5, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     } else if (hero === 'SAM') {
       // Traveller's backpack + coiled Elven rope + cast-iron frying pan!
       ctx.fillStyle = '#92400e';
@@ -1513,33 +2343,56 @@ function drawPlayer(
   // Torso / Tunic / Robes
   ctx.fillStyle = isGiant
     ? '#4d7c0f'
-    : isWhiteWizard
+    : isWhiteWizard || hero === 'GALADRIEL' || hero === 'EARENDIL'
       ? '#ffffff'
-      : isMithril
-        ? '#cbd5e1'
-        : isRocket
-          ? '#b91c1c'
-          : isSpring
-            ? '#059669'
-            : isEagle
-              ? '#fef3c7'
-              : isBlade
-                ? '#1e3a8a'
-                : hero === 'GANDALF'
-                  ? '#64748b'
-                  : hero === 'ARAGORN'
-                    ? '#292524'
-                    : hero === 'GIMLI'
-                      ? '#7f1d1d'
-                      : hero === 'LEGOLAS'
-                        ? '#047857'
-                        : hero === 'SAM'
-                          ? '#166534'
-                          : isBig
-                            ? '#047857'
-                            : '#15803d';
+      : isSilmaril
+        ? '#bae6fd'
+        : isRingil
+          ? '#1e40af'
+          : isMithril
+            ? '#cbd5e1'
+            : isRocket
+              ? '#b91c1c'
+              : isSpring
+                ? '#059669'
+                : isEagle
+                  ? '#fef3c7'
+                  : isBlade || isNarsil
+                    ? '#1e3a8a'
+                    : isSpear
+                      ? '#0284c7'
+                      : hero === 'FEANOR'
+                        ? '#991b1b'
+                        : hero === 'FINGOLFIN'
+                          ? '#1d4ed8'
+                          : hero === 'LUTHIEN'
+                            ? '#4338ca'
+                            : hero === 'TURIN'
+                              ? '#18181b'
+                              : hero === 'GANDALF'
+                                ? '#64748b'
+                                : hero === 'ARAGORN'
+                                  ? '#292524'
+                                  : hero === 'BOROMIR'
+                                    ? '#1e293b'
+                                    : hero === 'EOWYN'
+                                      ? '#166534'
+                                      : hero === 'PIPPIN'
+                                        ? '#0f172a'
+                                        : hero === 'MERRY'
+                                          ? '#15803d'
+                                          : hero === 'GIMLI'
+                                            ? '#7f1d1d'
+                                            : hero === 'LEGOLAS'
+                                              ? '#047857'
+                                              : hero === 'SAM'
+                                                ? '#166534'
+                                                : isBig
+                                                  ? '#047857'
+                                                  : '#15803d';
   const torsoTop = -h * 0.68;
-  const torsoH = hero === 'GANDALF' ? h * 0.42 : h * 0.36;
+  const torsoH =
+    hero === 'GANDALF' || hero === 'GALADRIEL' || hero === 'LUTHIEN' ? h * 0.42 : h * 0.36;
   ctx.fillRect(-10, torsoTop, 20, torsoH);
 
   // Subtle dark border on torso for crisp readability
@@ -1548,48 +2401,123 @@ function drawPlayer(
   ctx.strokeRect(-10, torsoTop, 20, torsoH);
 
   // Waistcoat / Sash / Leather Armor / Robe Trim
-  ctx.fillStyle = isWhiteWizard
-    ? '#fde047'
-    : isMithril
-      ? '#38bdf8'
-      : isRocket
-        ? '#fbbf24'
-        : isSpring
-          ? '#a7f3d0'
-          : isEagle
-            ? '#d97706'
-            : isBlade
-              ? '#7dd3fc'
-              : hero === 'GANDALF'
-                ? '#94a3b8'
-                : hero === 'ARAGORN'
-                  ? '#3f6212'
-                  : hero === 'GIMLI'
+  ctx.fillStyle =
+    isWhiteWizard || isNarsil || hero === 'FEANOR'
+      ? '#fde047'
+      : isSilmaril || hero === 'EARENDIL'
+        ? '#38bdf8'
+        : isRingil || hero === 'FINGOLFIN'
+          ? '#93c5fd'
+          : isMithril
+            ? '#38bdf8'
+            : isSpear
+              ? '#bae6fd'
+              : isRocket
+                ? '#fbbf24'
+                : isSpring
+                  ? '#a7f3d0'
+                  : isEagle
                     ? '#d97706'
-                    : hero === 'LEGOLAS'
-                      ? '#fde047'
-                      : hero === 'SAM'
-                        ? '#b45309'
-                        : '#991b1b';
+                    : isBlade
+                      ? '#7dd3fc'
+                      : hero === 'LUTHIEN'
+                        ? '#c084fc'
+                        : hero === 'TURIN'
+                          ? '#71717a'
+                          : hero === 'GALADRIEL'
+                            ? '#e2e8f0'
+                            : hero === 'GANDALF'
+                              ? '#94a3b8'
+                              : hero === 'ARAGORN'
+                                ? '#3f6212'
+                                : hero === 'BOROMIR'
+                                  ? '#94a3b8'
+                                  : hero === 'EOWYN' || hero === 'MERRY'
+                                    ? '#eab308'
+                                    : hero === 'PIPPIN'
+                                      ? '#cbd5e1'
+                                      : hero === 'GIMLI'
+                                        ? '#d97706'
+                                        : hero === 'LEGOLAS'
+                                          ? '#fde047'
+                                          : hero === 'SAM'
+                                            ? '#b45309'
+                                            : '#991b1b';
   ctx.fillRect(-6, -h * 0.64, 12, h * 0.28);
 
-  // Hero-specific chest details: Elven Brooch, Ring Chain, Scale Belt, Ranger Baldric
+  // Nauglamir Dwarven Gold Necklace + Sapphire Collar
+  if (hasNauglamir) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-8, torsoTop + 1, 16, 3.5);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-2, torsoTop + 2, 4, 4);
+  }
+
+  // Hero-specific chest details: Elven Brooch, Ring Chain, Scale Belt, Ranger Baldric, First Age Sigils
   if (hero === 'HOBBIT') {
-    // Crisp white Shire collar + Ring on gold chain + silver Leaf of Lorien brooch
     ctx.fillStyle = '#fef3c7';
     ctx.fillRect(-4, torsoTop, 8, 3);
     ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(-1, torsoTop + 5, 3, 3); // One Ring glint
+    ctx.fillRect(-1, torsoTop + 5, 3, 3);
     ctx.fillStyle = '#34d399';
-    ctx.fillRect(-7, torsoTop + 2, 3, 3); // Lorien leaf clasp
-  } else if (hero === 'SAM') {
+    ctx.fillRect(-7, torsoTop + 2, 3, 3);
+  } else if (hero === 'FEANOR') {
+    // Eight-pointed Silver Star of Feanor on crimson cuirass
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-1, torsoTop + 3, 2, 8);
+    ctx.fillRect(-4, torsoTop + 6, 8, 2);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-2, torsoTop + 5, 4, 4);
+  } else if (hero === 'FINGOLFIN') {
+    // Silver Star of the House of Fingolfin & royal azure belt
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-2, torsoTop + 3, 4, 7);
+    ctx.fillRect(-5, torsoTop + 5, 10, 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-1, torsoTop + 5, 2, 2);
+  } else if (hero === 'LUTHIEN') {
+    // Twilight silver crescent & star-necklace
+    ctx.fillStyle = '#e0e7ff';
+    ctx.fillRect(-2, torsoTop + 3, 4, 4);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(-8, torsoTop + h * 0.16, 16, 2);
+  } else if (hero === 'TURIN') {
+    // Crimson Gondolin-scarf / Dor-lomin iron chest clasp
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(-9, torsoTop + 2, 18, 3);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-2, torsoTop + 5, 4, 6);
+  } else if (hero === 'EARENDIL') {
+    // Gleaming Silver Mariner Emblem & Silmaril light-threads
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-8, torsoTop + 2, 16, 2);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-3, torsoTop + 5, 6, 6);
+  } else if (hero === 'SAM' || hero === 'MERRY') {
     ctx.fillStyle = '#fef3c7';
     ctx.fillRect(-4, torsoTop, 8, 3);
     ctx.fillStyle = '#fde047';
     ctx.fillRect(0, torsoTop + 5, 2, 2);
     ctx.fillRect(0, torsoTop + 9, 2, 2);
+  } else if (hero === 'PIPPIN' || hero === 'BOROMIR') {
+    // Silver White Tree of Gondor chest emblem
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-2, torsoTop + 3, 4, 8);
+    ctx.fillRect(-5, torsoTop + 5, 10, 2);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-1, torsoTop + 1, 2, 2);
+  } else if (hero === 'EOWYN') {
+    // Golden Rohan shieldmaiden belt & cuirass glint
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-8, torsoTop + 2, 16, 2);
+    ctx.fillRect(-3, torsoTop + 6, 6, 4);
+  } else if (hero === 'GALADRIEL') {
+    // Nenya starlight brooch & silver-gold sash
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(-2, torsoTop + 4, 4, 4);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-9, torsoTop + h * 0.18, 18, 2);
   } else if (hero === 'LEGOLAS') {
-    // Diagonal quiver strap & silver Leaf brooch
     ctx.strokeStyle = '#78350f';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1599,7 +2527,6 @@ function drawPlayer(
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(-6, torsoTop + 2, 3, 3);
   } else if (hero === 'GIMLI') {
-    // Iron pauldrons & Dwarven studded belt
     ctx.fillStyle = '#64748b';
     ctx.fillRect(-11, torsoTop, 5, 6);
     ctx.fillRect(6, torsoTop, 5, 6);
@@ -1608,7 +2535,6 @@ function drawPlayer(
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(-2, torsoTop + h * 0.24, 4, 4);
   } else if (hero === 'ARAGORN') {
-    // Ranger diagonal leather baldric & Leaf of Lorien clasp
     ctx.strokeStyle = '#57534e';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -1618,28 +2544,42 @@ function drawPlayer(
     ctx.fillStyle = '#34d399';
     ctx.fillRect(-7, torsoTop + 2, 3, 3);
   } else if (hero === 'GANDALF') {
-    // Wizard belt sash
     ctx.fillStyle = isWhiteWizard ? '#fde047' : '#38bdf8';
     ctx.fillRect(-10, torsoTop + h * 0.2, 20, 3);
   }
 
   // Head
   const headY = -h + 4;
-  const skinColor = hero === 'SAM' ? '#f6cdb0' : hero === 'LEGOLAS' ? '#fce7d6' : '#f3c69f';
+  const skinColor =
+    hero === 'SAM' || hero === 'PIPPIN'
+      ? '#f6cdb0'
+      : hero === 'LEGOLAS' ||
+          hero === 'GALADRIEL' ||
+          hero === 'EOWYN' ||
+          hero === 'LUTHIEN' ||
+          hero === 'EARENDIL'
+        ? '#fce7d6'
+        : '#f3c69f';
   ctx.fillStyle = skinColor;
   ctx.fillRect(-8, headY, 16, 15);
   ctx.strokeStyle = ink;
   ctx.lineWidth = 1;
   ctx.strokeRect(-8, headY, 16, 15);
 
-  if (hero === 'SAM') {
-    // Friendly rosy Hobbit cheek
+  if (hero === 'SAM' || hero === 'PIPPIN') {
     ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
     ctx.fillRect(0, headY + 9, 4, 3);
   }
 
-  // Pointed Elven Ear for Legolas
-  if (hero === 'LEGOLAS') {
+  // Pointed Elven Ear for Elves
+  if (
+    hero === 'LEGOLAS' ||
+    hero === 'GALADRIEL' ||
+    hero === 'FEANOR' ||
+    hero === 'FINGOLFIN' ||
+    hero === 'LUTHIEN' ||
+    hero === 'EARENDIL'
+  ) {
     ctx.fillStyle = skinColor;
     ctx.beginPath();
     ctx.moveTo(-4, headY + 5);
@@ -1649,25 +2589,22 @@ function drawPlayer(
     ctx.fill();
   }
 
-  // Facial Hair (Gimli copper-braided beard, Aragorn rugged stubble/beard, Gandalf long silver beard)
+  // Facial Hair
   if (hero === 'GIMLI') {
     ctx.fillStyle = '#c2410c';
     ctx.fillRect(-8, headY + 9, 17, 11);
     ctx.fillStyle = '#ea580c';
     ctx.fillRect(-6, headY + 12, 13, 9);
-    // Twin braids + gold beard clasps
     ctx.fillStyle = '#9a3412';
     ctx.fillRect(-2, headY + 18, 2, 4);
     ctx.fillStyle = '#fbbf24';
     ctx.fillRect(-5, headY + 18, 3, 2.5);
     ctx.fillRect(2, headY + 18, 3, 2.5);
-  } else if (hero === 'ARAGORN') {
-    // Rugged Strider beard & mustache
-    ctx.fillStyle = '#292524';
+  } else if (hero === 'ARAGORN' || hero === 'BOROMIR') {
+    ctx.fillStyle = hero === 'BOROMIR' ? '#78350f' : '#292524';
     ctx.fillRect(-3, headY + 10, 11, 5);
     ctx.fillRect(2, headY + 9, 6, 2);
   } else if (hero === 'GANDALF') {
-    // Long flowing silver-white wizard beard & mustache
     ctx.fillStyle = isWhiteWizard ? '#ffffff' : '#e2e8f0';
     ctx.beginPath();
     ctx.moveTo(-7, headY + 9);
@@ -1684,10 +2621,8 @@ function drawPlayer(
   if (isWhiteWizard || hero === 'GANDALF') {
     const hatColor = isWhiteWizard ? '#f8fafc' : '#475569';
     const hatTrim = isWhiteWizard ? '#fde047' : '#94a3b8';
-    // Flowing silver/white hair beneath hat
     ctx.fillStyle = isWhiteWizard ? '#ffffff' : '#cbd5e1';
     ctx.fillRect(-10, headY + 1, 4, 12);
-    // Iconic wide-brimmed pointed Wizard Hat with crooked tip
     ctx.fillStyle = hatColor;
     ctx.fillRect(-13, headY - 2, 26, 4);
     ctx.beginPath();
@@ -1724,14 +2659,68 @@ function drawPlayer(
     ctx.fillStyle = '#fde047';
     ctx.fillRect(-8, headY - 11, 3, 7);
   } else if (isRocket) {
-    ctx.fillStyle = hero === 'LEGOLAS' ? '#fde047' : hero === 'SAM' ? '#a16207' : '#451a03';
+    ctx.fillStyle =
+      hero === 'LEGOLAS' || hero === 'EOWYN' || hero === 'GALADRIEL' || hero === 'EARENDIL'
+        ? '#fde047'
+        : hero === 'SAM'
+          ? '#a16207'
+          : '#451a03';
     ctx.fillRect(-9, headY - 3, 18, 6);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(-8, headY, 16, 3);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(1, headY - 1, 5, 4);
+  } else if (hero === 'FEANOR') {
+    // Raven-black Noldor locks & golden-crimson feathered circlet with smith's gem
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-9, headY - 3, 18, 6);
+    ctx.fillRect(-11, headY, 4, 14);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-9, headY - 2, 18, 2.5);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-9, headY - 8, 4, 6);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(1, headY - 4, 3, 3);
+  } else if (hero === 'FINGOLFIN') {
+    // High-King of the Noldor silver-blue winged helm & dark hair
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-10, headY, 4, 13);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-9, headY - 5, 18, 8);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(-9, headY - 1, 18, 2);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-10, headY - 10, 4, 6);
+    ctx.fillRect(6, headY - 10, 4, 6);
+  } else if (hero === 'LUTHIEN') {
+    // Flowing dark Elven hair crowned with twilight flowers & glowing starlight gem
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-10, headY - 3, 20, 6);
+    ctx.fillRect(-12, headY, 6, 18);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(-9, headY - 4, 18, 2.5);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-1, headY - 6, 3, 3);
+  } else if (hero === 'TURIN') {
+    // Dragon-helm of Dor-lomin (dark steel + golden Glaurung crest)
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(-9, headY - 5, 18, 9);
+    ctx.fillRect(-10, headY + 1, 5, 10);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-4, headY - 9, 9, 4);
+    ctx.fillRect(3, headY - 11, 5, 3);
+  } else if (hero === 'EARENDIL') {
+    // Silver mariner crown with blazing Silmaril star-jewel on brow
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-9, headY - 2, 18, 5);
+    ctx.fillRect(-11, headY, 4, 14);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-9, headY - 5, 18, 3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, headY - 7, 4, 4);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-9, headY - 9, 3, 5);
   } else if (hero === 'LEGOLAS') {
-    // Long flowing golden-blonde Elf hair + silver headband
     ctx.fillStyle = '#fde047';
     ctx.fillRect(-9, headY - 3, 18, 6);
     ctx.fillRect(-11, headY, 5, 16);
@@ -1739,32 +2728,69 @@ function drawPlayer(
     ctx.fillRect(-10, headY + 2, 2, 13);
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(-8, headY - 1, 16, 2);
+  } else if (hero === 'GALADRIEL') {
+    // Luminous silver-gold cascading locks + Nenya starlight crown
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(-10, headY - 3, 20, 6);
+    ctx.fillRect(-12, headY, 6, 19);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-11, headY + 2, 3, 16);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-9, headY - 5, 18, 3);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-1, headY - 7, 3, 3);
+  } else if (hero === 'EOWYN') {
+    // Golden Rohan shieldmaiden locks + brass horse-crested helm
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-11, headY, 5, 16);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-9, headY - 4, 18, 7);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-9, headY + 1, 18, 2);
+    ctx.fillRect(-4, headY - 8, 8, 4);
+  } else if (hero === 'BOROMIR') {
+    // Shoulder-length chestnut hair & Gondorian headband
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 13);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-8, headY - 2, 16, 2);
   } else if (hero === 'GIMLI') {
-    // Winged bronze-trimmed Dwarven war-helm with noseguard
     ctx.fillStyle = '#64748b';
     ctx.fillRect(-9, headY - 5, 18, 8);
     ctx.fillStyle = '#d97706';
     ctx.fillRect(-9, headY + 1, 18, 2.5);
-    ctx.fillRect(5, headY + 1, 3, 5); // Noseguard
+    ctx.fillRect(5, headY + 1, 3, 5);
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(-11, headY - 9, 3, 7);
     ctx.fillRect(8, headY - 9, 3, 7);
   } else if (hero === 'ARAGORN') {
-    // Swept dark Ranger locks + forelock
     ctx.fillStyle = '#292524';
     ctx.fillRect(-9, headY - 4, 18, 6);
     ctx.fillRect(-10, headY, 4, 12);
     ctx.fillRect(4, headY - 1, 4, 3);
   } else if (hero === 'SAM') {
-    // Wavy sandy-gold Hobbit curls
     ctx.fillStyle = '#a16207';
     ctx.fillRect(-9, headY - 4, 18, 6);
     ctx.fillRect(-10, headY, 4, 9);
     ctx.fillStyle = '#ca8a04';
     ctx.fillRect(-7, headY - 5, 5, 3);
     ctx.fillRect(0, headY - 5, 6, 3);
+  } else if (hero === 'MERRY') {
+    // Warm golden-brown Hobbit curls
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 9);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-6, headY - 5, 12, 3);
+  } else if (hero === 'PIPPIN') {
+    // Tousled auburn-chestnut curls & Citadel brim
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillRect(-9, headY - 4, 18, 6);
+    ctx.fillRect(-10, headY, 4, 9);
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(-7, headY - 5, 13, 3);
   } else {
-    // Frodo tousled curly chestnut Hobbit hair
     ctx.fillStyle = '#451a03';
     ctx.fillRect(-9, headY - 4, 18, 6);
     ctx.fillRect(-10, headY, 4, 9);
@@ -1774,32 +2800,39 @@ function drawPlayer(
     ctx.fillRect(5, headY - 2, 3, 4);
   }
 
-  // Expressive Eye (white sclera + hero iris color + brow)
+  // Expressive Eye
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(2, headY + 5, 4, 4);
   ctx.fillStyle =
-    hero === 'LEGOLAS' || hero === 'HOBBIT'
+    hero === 'LEGOLAS' ||
+    hero === 'HOBBIT' ||
+    hero === 'GALADRIEL' ||
+    hero === 'EOWYN' ||
+    hero === 'FINGOLFIN' ||
+    hero === 'LUTHIEN' ||
+    hero === 'EARENDIL'
       ? '#0284c7'
-      : hero === 'ARAGORN'
+      : hero === 'ARAGORN' || hero === 'BOROMIR' || hero === 'TURIN'
         ? '#334155'
-        : hero === 'GANDALF'
-          ? '#0369a1'
-          : '#1c1917';
+        : hero === 'FEANOR'
+          ? '#ea580c'
+          : hero === 'GANDALF'
+            ? '#0369a1'
+            : '#1c1917';
   ctx.fillRect(4, headY + 5, 2, 4);
-  // Eyebrow
   ctx.fillStyle =
     hero === 'GANDALF'
       ? '#f8fafc'
       : hero === 'GIMLI'
         ? '#9a3412'
-        : hero === 'LEGOLAS'
+        : hero === 'LEGOLAS' || hero === 'GALADRIEL' || hero === 'EOWYN' || hero === 'EARENDIL'
           ? '#ca8a04'
           : '#292524';
   ctx.fillRect(1, headY + 3, 6, hero === 'GANDALF' ? 2.5 : 1.5);
 
-  // Front Arm + Held Weapon / Staff / Bow / Axe / Pan
+  // Front Arm + Held Weapon / Staff / Bow / Axe / Pan / Spear / Narsil / Ringil / Silmaril
   ctx.fillStyle =
-    isWhiteWizard
+    isWhiteWizard || hero === 'GALADRIEL' || hero === 'EARENDIL'
       ? '#f8fafc'
       : isMithril
         ? '#cbd5e1'
@@ -1811,7 +2844,6 @@ function drawPlayer(
   const armX = 2 + armSwing;
   ctx.fillRect(armX, -h * 0.58, 7, 5);
   if (isWhiteWizard) {
-    // Tall gleaming Staff of Gandalf the White
     ctx.save();
     ctx.shadowColor = '#fef08a';
     ctx.shadowBlur = 10;
@@ -1824,8 +2856,94 @@ function drawPlayer(
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(armX + 6, -h - 8, 4, 4);
     ctx.restore();
+  } else if (isSilmaril) {
+    // Blazing Hovering Silmaril Diamond Crystal in hand!
+    ctx.save();
+    ctx.shadowColor = '#7dd3fc';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(armX + 10, -h * 0.72);
+    ctx.lineTo(armX + 17, -h * 0.6);
+    ctx.lineTo(armX + 10, -h * 0.48);
+    ctx.lineTo(armX + 3, -h * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(armX + 8, -h * 0.63, 4, 6);
+    ctx.restore();
+  } else if (isRingil) {
+    // Gleaming Ice-Forged High-King Longsword Ringil!
+    ctx.save();
+    ctx.shadowColor = '#60a5fa';
+    ctx.shadowBlur = 14;
+    const rExtra = Math.max(0, p.ringilLevel - 1) * 7;
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillRect(armX + 4, -h * 0.66, 4, 12);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(armX + 7, -h * 0.61, 24 + rExtra, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(armX + 20 + rExtra, -h * 0.6, 10, 3);
+    ctx.restore();
+    if (p.slashTimer > 0) {
+      const arcR = 38 + Math.max(0, p.ringilLevel - 1) * 10;
+      ctx.save();
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(10, -h * 0.5, arcR, -Math.PI * 0.48, Math.PI * 0.48);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(12, -h * 0.5, arcR - 5, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (isNarsil) {
+    // Blazing Gold-White Reforged Narsil / Anduril Longsword!
+    ctx.save();
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 14;
+    const nExtra = Math.max(0, p.narsilLevel - 1) * 7;
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(armX + 4, -h * 0.65, 4, 11);
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(armX + 7, -h * 0.61, 22 + nExtra, 5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(armX + 20 + nExtra, -h * 0.6, 8, 3);
+    ctx.restore();
+    if (p.slashTimer > 0) {
+      const arcR = 36 + Math.max(0, p.narsilLevel - 1) * 10;
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(10, -h * 0.5, arcR, -Math.PI * 0.48, Math.PI * 0.48);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(12, -h * 0.5, arcR - 5, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (isSpear) {
+    // Gleaming High-King Frost Spear Aeglos!
+    ctx.save();
+    ctx.shadowColor = '#7dd3fc';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(armX - 4, -h * 0.58, 28, 3);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.moveTo(armX + 22, -h * 0.58 - 4);
+    ctx.lineTo(armX + 34, -h * 0.58 + 1.5);
+    ctx.lineTo(armX + 22, -h * 0.58 + 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   } else if (isBlade) {
-    // Sting / Anduril sword held forward — glows icy Elven blue near enemies!
     const swordGlow = nearbyEnemy || p.slashTimer > 0 || hero === 'ARAGORN';
     ctx.save();
     if (swordGlow) {
@@ -1834,11 +2952,11 @@ function drawPlayer(
     }
     const bladeExtra = (hero === 'ARAGORN' ? 5 : 0) + Math.max(0, p.bladeLevel - 1) * 7;
     ctx.fillStyle = '#fbbf24';
-    ctx.fillRect(armX + 5, -h * 0.62, 3, 9); // Crossguard
+    ctx.fillRect(armX + 5, -h * 0.62, 3, 9);
     ctx.fillStyle = swordGlow ? '#7dd3fc' : '#e2e8f0';
-    ctx.fillRect(armX + 7, -h * 0.6, 16 + bladeExtra, 4); // Blade
+    ctx.fillRect(armX + 7, -h * 0.6, 16 + bladeExtra, 4);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(armX + 19 + bladeExtra, -h * 0.59, 6, 2); // Tip glint
+    ctx.fillRect(armX + 19 + bladeExtra, -h * 0.59, 6, 2);
     ctx.restore();
 
     if (p.slashTimer > 0) {
@@ -1856,8 +2974,40 @@ function drawPlayer(
       ctx.stroke();
       ctx.restore();
     }
+  } else if (isBow) {
+    ctx.save();
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 7;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(armX + 4, -h * 0.55, 11, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(armX + 5, -h * 0.55 - 10);
+    ctx.lineTo(armX + 5, -h * 0.55 + 10);
+    ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(armX + 4, -h * 0.56, 13, 2.5);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(armX + 15, -h * 0.575, 4, 5);
+    ctx.restore();
+  } else if (isHammer) {
+    ctx.save();
+    ctx.shadowColor = '#fb923c';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(armX + 5, -h * 0.72, 3.5, 16);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(armX + 2, -h * 0.82, 12, 9);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(armX + 6, -h * 0.8, 4, 5);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(armX + 12, -h * 0.8, 2, 5);
+    ctx.restore();
   } else if (hero === 'GANDALF') {
-    // Gandalf the Grey's knotted oak Wizard Staff with glowing crystal orb
     ctx.fillStyle = '#78350f';
     ctx.fillRect(armX + 6, -h + 2, 3.5, h - 4);
     ctx.fillStyle = '#92400e';
@@ -1866,14 +3016,36 @@ function drawPlayer(
     ctx.beginPath();
     ctx.arc(armX + 7.5, -h - 1, 3.5 + Math.sin(t * 7) * 0.5, 0, Math.PI * 2);
     ctx.fill();
-  } else if (hero === 'ARAGORN' && (isIstari || p.throwAnimTimer > 0)) {
-    // Anduril silver sword strike
-    ctx.fillStyle = '#cbd5e1';
+  } else if ((hero === 'GALADRIEL' || hero === 'LUTHIEN' || hero === 'EARENDIL') && (isIstari || p.throwAnimTimer > 0)) {
+    ctx.fillStyle = hero === 'LUTHIEN' ? '#d8b4fe' : '#e0f2fe';
+    ctx.beginPath();
+    ctx.arc(armX + 9, -h * 0.58, 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (
+    (hero === 'ARAGORN' ||
+      hero === 'BOROMIR' ||
+      hero === 'EOWYN' ||
+      hero === 'MERRY' ||
+      hero === 'PIPPIN' ||
+      hero === 'FEANOR' ||
+      hero === 'FINGOLFIN' ||
+      hero === 'TURIN') &&
+    (isIstari || p.throwAnimTimer > 0)
+  ) {
+    ctx.fillStyle = '#fbbf24';
     ctx.fillRect(armX + 5, -h * 0.62, 3, 8);
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillRect(armX + 7, -h * 0.6, 17, 3.5);
+    ctx.fillStyle =
+      hero === 'TURIN'
+        ? '#09090b'
+        : hero === 'FINGOLFIN'
+          ? '#93c5fd'
+          : hero === 'FEANOR'
+            ? '#f97316'
+            : hero === 'MERRY'
+              ? '#7dd3fc'
+              : '#e0f2fe';
+    ctx.fillRect(armX + 7, -h * 0.6, hero === 'BOROMIR' || hero === 'TURIN' ? 19 : 15, 3.5);
   } else if (hero === 'LEGOLAS' && (isIstari || p.throwAnimTimer > 0)) {
-    // Drawn Elven Longbow
     ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1886,20 +3058,17 @@ function drawPlayer(
     ctx.lineTo(armX + 5, -h * 0.55 + 9);
     ctx.stroke();
   } else if (hero === 'GIMLI' && (isIstari || p.throwAnimTimer > 0)) {
-    // Swung Dwarven Battleaxe
     ctx.fillStyle = '#78350f';
     ctx.fillRect(armX + 5, -h * 0.72, 3, 14);
     ctx.fillStyle = '#cbd5e1';
     ctx.fillRect(armX + 7, -h * 0.74, 7, 7);
   } else if (hero === 'SAM' && (isIstari || p.throwAnimTimer > 0)) {
-    // Swung cast-iron Shire frying pan!
     ctx.fillStyle = '#1c1917';
     ctx.fillRect(armX + 5, -h * 0.59, 6, 3);
     ctx.beginPath();
     ctx.arc(armX + 13, -h * 0.58, 4.5, 0, Math.PI * 2);
     ctx.fill();
   } else if (hero === 'HOBBIT') {
-    // Frodo always carries Sting! Glows icy Elven blue near enemies or when powered/swinging
     const stingActive = isIstari || p.throwAnimTimer > 0;
     const stingGlow = nearbyEnemy || stingActive;
     ctx.save();
@@ -1915,7 +3084,6 @@ function drawPlayer(
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(armX + 16, -h * 0.585, 5, 1.8);
     } else {
-      // Short Sting blade carried at Frodo's side
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(armX + 4, -h * 0.54, 2, 5);
       ctx.fillStyle = stingGlow ? '#7dd3fc' : '#cbd5e1';
@@ -1964,6 +3132,41 @@ function drawPlayer(
     ctx.stroke();
   }
 
+  // Rohan Standard blazing gold aura
+  if (hasRohan) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -h / 2, w * 1.12 + Math.sin(t * 14) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Palantir Seeing Stone orbiting lightning orb
+  if (hasPalantir) {
+    const px = Math.cos(t * 4.5) * 21;
+    const py = -h - 8 + Math.sin(t * 4.5) * 4;
+    ctx.fillStyle = '#312e81';
+    ctx.beginPath();
+    ctx.arc(px, py, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#a5b4fc';
+    ctx.beginPath();
+    ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Grace of Shadowfax silvery gale wind aura
+  if (hasShadowfax) {
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -h / 2, w * 1.04 + Math.cos(t * 14) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-19, -h * 0.3, 8, 2);
+    ctx.fillRect(-22, -h * 0.52, 10, 2);
+  }
+
   // Athelas Kingsfoil Ward emerald orbiting leaves
   if (p.athelasWard > 0) {
     for (let k = 0; k < p.athelasWard; k++) {
@@ -1977,13 +3180,49 @@ function drawPlayer(
     }
   }
 
-  // Starlight Magnet / Phial orbiting motes
-  if (hasMagnet || hasPhial) {
+  // Boromir Gondorian Round Shield (blocks up to shieldCharges projectiles)
+  if (hero === 'BOROMIR' && p.shieldCharges > 0) {
+    ctx.save();
+    ctx.fillStyle = '#78350f';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(8, -h * 0.48, 8.5, -Math.PI * 0.65, Math.PI * 0.65);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(9.5, -h * 0.48, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Fëanor / Fingolfin Noldorin Melee Sword-Guard sheen
+  if ((hero === 'FEANOR' || hero === 'FINGOLFIN') && p.meleeGuard > 0) {
+    ctx.strokeStyle =
+      hero === 'FINGOLFIN' ? 'rgba(125, 211, 252, 0.72)' : 'rgba(253, 224, 71, 0.72)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, -h * 0.5, w * 0.82, -0.9, 0.9);
+    ctx.stroke();
+  }
+
+  // Luthien Twilight Song aura ring
+  if (hasLuthien) {
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -h / 2, w * 1.15 + Math.sin(t * 8) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Starlight Magnet / Phial / Silmaril orbiting motes
+  if (hasMagnet || hasPhial || isSilmaril) {
     for (let m = 0; m < 3; m++) {
       const ang = t * 5 + (m * Math.PI * 2) / 3;
       const mx = Math.cos(ang) * 20;
       const my = -h / 2 + Math.sin(ang) * 16;
-      ctx.fillStyle = hasPhial ? '#e0f2fe' : m % 2 === 0 ? '#7dd3fc' : '#e0f2fe';
+      ctx.fillStyle = isSilmaril ? '#ffffff' : hasPhial ? '#e0f2fe' : m % 2 === 0 ? '#7dd3fc' : '#e0f2fe';
       ctx.fillRect(mx - 2, my - 2, 4, 4);
     }
   }
@@ -1999,6 +3238,8 @@ function drawPlayer(
   }
 
   ctx.restore();
+
+
 }
 
 function drawEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, t: number): void {
@@ -2564,6 +3805,433 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: EnemyEntity, t: number): vo
     ctx.fillRect(9, -24, 13, 3);
     ctx.fillStyle = '#a855f7';
     ctx.fillRect(17, -24, 5, 2);
+  } else if (e.kind === 'CORSAIR') {
+    const bob = Math.sin(e.animTime * 14) * 2;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(-9, -7 + bob, 7, 7);
+    ctx.fillRect(2, -7 - bob, 7, 7);
+    // Dark umber pirate tunic & crimson sash
+    ctx.fillStyle = '#3f2e21';
+    ctx.fillRect(-10, -28, 20, 21);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(-10, -14, 20, 4);
+    ctx.fillStyle = '#d6a57a';
+    ctx.fillRect(-7, -38, 14, 11);
+    // Crimson corsair headscarf & curved cutlass
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-9, -40, 18, 5);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(3, -34, 3, 2);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(8, -26, 13, 3);
+    ctx.fillRect(18, -29, 4, 4);
+  } else if (e.kind === 'EASTERLING') {
+    const bob = Math.sin(e.animTime * 10) * 1.5;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    // Brass greaves & crimson lamellar scale armor
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-10, -8 + bob, 8, 8);
+    ctx.fillRect(2, -8 - bob, 8, 8);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(-12, -31, 24, 23);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-10, -28, 20, 4);
+    ctx.fillRect(-10, -20, 20, 4);
+    // Tall gilded Rhun winged helm
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-9, -44, 18, 14);
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(0, -39, 8, 3);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-11, -48, 4, 7);
+    ctx.fillRect(7, -48, 4, 7);
+    // Crescent Easterling halberd
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(11, -40, 3, 34);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(12, -42, 9, 10);
+    if (e.hp < e.maxHp) {
+      ctx.scale(e.facing, 1);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-14, -52, 28, 4);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-13, -51, Math.max(0, (26 * e.hp) / e.maxHp), 2.5);
+    }
+  } else if (e.kind === 'URUK_BERSERKER') {
+    const stride = Math.sin(e.animTime * 16) * 2.5;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(-11, -8 + stride, 8, 8);
+    ctx.fillRect(3, -8 - stride, 8, 8);
+    // Bare scarred chest with painted White Hand of Saruman
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(-13, -32, 26, 24);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-6, -27, 8, 9);
+    // Tight iron berserker helm crest & twin serrated cleavers
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(-9, -44, 18, 13);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-10, -47, 20, 4);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(2, -39, 5, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(11, -34, 10, 16);
+    if (e.hp < e.maxHp) {
+      ctx.scale(e.facing, 1);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-14, -53, 28, 4);
+      ctx.fillStyle = '#f87171';
+      ctx.fillRect(-13, -52, Math.max(0, (26 * e.hp) / e.maxHp), 2.5);
+    }
+  } else if (e.kind === 'FELL_BEAST') {
+    const flap = Math.sin(t * 14) * 11;
+    ctx.translate(cx, e.y + e.height / 2);
+    ctx.scale(e.facing, 1);
+    // Winged obsidian Fell Beast dragonet
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.moveTo(-10, -4);
+    ctx.lineTo(-26, -24 + flap);
+    ctx.lineTo(-4, -10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(-18, -6, 28, 12);
+    // Serpentine neck & screeching horned skull
+    ctx.fillRect(8, -14, 12, 10);
+    ctx.fillRect(16, -18, 10, 8);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(20, -16, 4, 3);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(14, -22, 4, 5);
+    if (e.hp < e.maxHp) {
+      ctx.scale(e.facing, 1);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-16, -28, 32, 4);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(-15, -27, Math.max(0, (30 * e.hp) / e.maxHp), 2.5);
+    }
+  } else if (e.kind === 'CAVE_DRAKE') {
+    const stomp = Math.sin(e.animTime * 11) * 2;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    // Armored crimson-slate Cave Drake
+    ctx.fillStyle = '#450a0a';
+    ctx.fillRect(-20, -24, 34, 18);
+    ctx.fillStyle = '#1c1917';
+    ctx.fillRect(-17, -7 + stomp, 8, 7);
+    ctx.fillRect(4, -7 - stomp, 8, 7);
+    // Spiked dorsal ridge & fiery belly glow
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(-12, -10, 18, 4);
+    ctx.fillStyle = '#991b1b';
+    ctx.fillRect(10, -32, 14, 13);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(17, -28, 4, 3);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-16, -29, 4, 5);
+    ctx.fillRect(-6, -29, 4, 5);
+    ctx.fillRect(4, -29, 4, 5);
+    if (e.hp < e.maxHp) {
+      ctx.scale(e.facing, 1);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-18, -39, 36, 4);
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(-17, -38, Math.max(0, (34 * e.hp) / e.maxHp), 2.5);
+    }
+  } else if (e.kind === 'WITCH_KING') {
+    // Witch-king of Angmar · Lord of the Nazgul!
+    const floatY = Math.sin(t * 5) * 3;
+    ctx.translate(cx, e.y + e.height + floatY);
+    ctx.scale(e.facing, 1);
+    // Sweeping Nazgul shadow robes
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.moveTo(-16, -54);
+    ctx.lineTo(14, -54);
+    ctx.lineTo(22, 0);
+    ctx.lineTo(8, -5);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-22, -4);
+    ctx.closePath();
+    ctx.fill();
+    // Dark chest armor & spectral violet core
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(-12, -52, 24, 30);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(-4, -44, 8, 8);
+    // Tall 5-spired Iron Crown of Angmar over void face
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-11, -72, 22, 18);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-11, -84, 3, 12);
+    ctx.fillRect(-5, -88, 3, 16);
+    ctx.fillRect(0, -86, 3, 14);
+    ctx.fillRect(5, -88, 3, 16);
+    ctx.fillRect(10, -84, 3, 12);
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-7, -64, 15, 11);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(1, -61, 5, 3);
+    // Massive spiked iron flail & Morgul blade
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(14, -42, 14, 4);
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.arc(28, -28 + Math.sin(t * 9) * 4, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (e.hitFlashTimer && e.hitFlashTimer > 0 && Math.floor(t * 32) % 2 === 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(-24, -84, 48, 84);
+    }
+  } else if (e.kind === 'WEREWOLF') {
+    // Draugluin's Fell Werewolf · Swift Four-Legged Shadow Predator
+    const run = Math.sin(e.animTime * 22) * 3.5;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-16, -22, 30, 14);
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(-14, -9 + run, 6, 9);
+    ctx.fillRect(-2, -9 - run, 6, 9);
+    ctx.fillRect(8, -9 + run, 6, 9);
+    // Pointed wolf ears & bristling ridge
+    ctx.fillStyle = '#3f3f46';
+    ctx.fillRect(-19, -20, 6, 4);
+    ctx.fillRect(8, -31, 5, 7);
+    ctx.fillRect(10, -25, 13, 12);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(16, -22, 4, 3);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(18, -16, 4, 3);
+  } else if (e.kind === 'VAMPIRE_BAT') {
+    // Thuringwethil's Dread Vampire Bat
+    const flap = Math.sin(t * 18) * 10;
+    ctx.translate(cx, e.y + e.height / 2);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#450a0a';
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(-24, -14 + flap);
+    ctx.lineTo(-10, 8);
+    ctx.lineTo(10, 8);
+    ctx.lineTo(24, -14 + flap);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-6, -9, 12, 16);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(-4, -5, 3, 3);
+    ctx.fillRect(2, -5, 3, 3);
+  } else if (e.kind === 'UNGOLIANT_SPAWN') {
+    // Nan Dungortheb Brood Spider · Obsidian & Venom Violet
+    const leg = Math.sin(t * 16) * 3.5;
+    ctx.fillStyle = '#09090b';
+    ctx.beginPath();
+    ctx.arc(cx, e.y + 17, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#581c87';
+    ctx.lineWidth = 3;
+    for (let k = -1; k <= 1; k++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, e.y + 15 + k * 4);
+      ctx.lineTo(cx - 19, e.y + 10 + k * 6 + leg);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx + 8, e.y + 15 + k * 4);
+      ctx.lineTo(cx + 19, e.y + 10 + k * 6 - leg);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(cx - 5, e.y + 10, 10, 4);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(cx - 6, e.y + 16, 4, 4);
+    ctx.fillRect(cx + 2, e.y + 16, 4, 4);
+  } else if (e.kind === 'COLD_DRAKE') {
+    // Northern Frost-Wyrm
+    const stomp = Math.sin(e.animTime * 10) * 2;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(-20, -25, 34, 18);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-17, -7 + stomp, 8, 7);
+    ctx.fillRect(4, -7 - stomp, 8, 7);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(-14, -12, 20, 4);
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(10, -33, 14, 13);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(18, -29, 4, 3);
+    ctx.fillRect(-16, -30, 4, 5);
+    ctx.fillRect(-6, -30, 4, 5);
+    ctx.fillRect(4, -30, 4, 5);
+    if (e.hp < e.maxHp) {
+      ctx.scale(e.facing, 1);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-18, -40, 36, 4);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillRect(-17, -39, Math.max(0, (34 * e.hp) / e.maxHp), 2.5);
+    }
+  } else if (e.kind === 'GOTHMOG') {
+    // Gothmog · Lord of Balrogs (Boss!)
+    const pulse = Math.sin(t * 11) * 3;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath();
+    ctx.moveTo(-10, -60);
+    ctx.lineTo(-46, -84 + pulse);
+    ctx.lineTo(-36, -28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#292524';
+    ctx.fillRect(-22, -62, 44, 48);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-12, -52, 24, 8);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-6, -42, 12, 16);
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-18, -14, 13, 14);
+    ctx.fillRect(5, -14, 13, 14);
+    // Massive crowned flame horns
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(-16, -82, 32, 22);
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-12, -76, 24, 16);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(-22, -92, 6, 12);
+    ctx.fillRect(16, -92, 6, 12);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(2, -71, 7, 5);
+    // Gothmog's Great Black Axe
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(18, -56, 5, 42);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(22, -56, 12, 18);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(26, -50, 6, 6);
+    if (e.hitFlashTimer && e.hitFlashTimer > 0 && Math.floor(t * 32) % 2 === 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(-26, -88, 52, 88);
+    }
+  } else if (e.kind === 'GLAURUNG') {
+    // Glaurung · Father of Dragons (Wingless Golden-Bronze Great Wyrm!)
+    const stomp = Math.sin(e.animTime * 9) * 2.5;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    // Heavy armored serpentine wyrm body & tail
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-34, -22, 20, 14);
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(-20, -44, 42, 30);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-14, -24, 28, 8);
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-18, -14 + stomp, 10, 14);
+    ctx.fillRect(6, -14 - stomp, 10, 14);
+    // Horned dragon head & blazing hypnotic golden eyes
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(12, -54, 22, 20);
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(22, -46, 14, 12);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(20, -50, 6, 4);
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(26, -38, 10, 4);
+    // Dorsal bronze spines & horns
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(8, -62, 5, 9);
+    ctx.fillRect(-14, -50, 5, 6);
+    ctx.fillRect(-2, -50, 5, 6);
+    if (e.hitFlashTimer && e.hitFlashTimer > 0 && Math.floor(t * 32) % 2 === 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(-26, -64, 62, 64);
+    }
+  } else if (e.kind === 'MORGOTH') {
+    // Morgoth Bauglir · First Dark Lord wearing the Iron Crown of Three Silmarils!
+    const pulse = Math.sin(t * 7) * 2;
+    ctx.translate(cx, e.y + e.height);
+    ctx.scale(e.facing, 1);
+    // Towering Shadow Cloak
+    ctx.fillStyle = '#030306';
+    ctx.beginPath();
+    ctx.moveTo(-14, -64);
+    ctx.lineTo(-34, -4);
+    ctx.lineTo(-16, 0);
+    ctx.closePath();
+    ctx.fill();
+    // Colossal Obsidian Iron Armor
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-20, -64, 40, 48);
+    ctx.fillStyle = '#3f3f46';
+    ctx.fillRect(-24, -64, 10, 14);
+    ctx.fillRect(14, -64, 10, 14);
+    ctx.fillStyle = '#a855f7';
+    ctx.fillRect(-6, -50, 12, 10);
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-17, -16, 12, 16);
+    ctx.fillRect(5, -16, 12, 16);
+    // Iron Crown set with the THREE BLAZING SILMARILS!
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(-12, -84, 24, 22);
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(-13, -96, 4, 14);
+    ctx.fillRect(-2, -100, 4, 18);
+    ctx.fillRect(9, -96, 4, 14);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-8, -86, 4, 4);
+    ctx.fillRect(-1, -88, 4, 4);
+    ctx.fillRect(6, -86, 4, 4);
+    // Baleful crimson eyes
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(0, -76, 9, 4);
+    // Grond · Hammer of the Underworld
+    ctx.fillStyle = '#52525b';
+    ctx.fillRect(18, -56 + pulse, 5, 42);
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(12, -68 + pulse, 18, 13);
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(16, -64 + pulse, 10, 5);
+    if (e.hitFlashTimer && e.hitFlashTimer > 0 && Math.floor(t * 32) % 2 === 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.fillRect(-26, -96, 56, 96);
+    }
+  }
+
+  // Status overlays in world coordinates above enemy (sleep Zzz, Galadriel terror !, cornered anger)
+  if (!e.squished && (e.asleep || e.fleeing || e.cornered)) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    if (e.asleep) {
+      const floatOff = Math.sin(t * 3 + e.id) * 3;
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(cx, e.y + e.height * 0.5, e.width * 0.65, e.height * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = 'bold 11px monospace';
+      ctx.fillStyle = '#e9d5ff';
+      ctx.fillText('z', cx - 6, e.y - 4 + floatOff);
+      ctx.font = 'bold 13px monospace';
+      ctx.fillStyle = '#c084fc';
+      ctx.fillText('Z', cx + 4, e.y - 12 - floatOff * 0.7);
+    } else if (e.fleeing) {
+      const jitter = Math.sin(t * 28 + e.id) * 1.5;
+      ctx.font = 'bold 14px sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('!', cx + jitter, e.y - 8);
+    } else if (e.cornered) {
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText('!!', cx, e.y - 8);
+    }
+    ctx.restore();
   }
 
   ctx.restore();
@@ -2802,6 +4470,286 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ItemEntity, t: number): v
     ctx.fill();
     ctx.fillStyle = '#ecfdf5';
     ctx.fillRect(x + 13, y + 4, 3, 3);
+    ctx.restore();
+  } else if (item.kind === 'BOW_GALADHRIM') {
+    // Curved Golden Galadhrim Bow with Nocked Emerald Arrow
+    ctx.save();
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x + 11, y + 14, 10, -Math.PI * 0.45, Math.PI * 0.45);
+    ctx.stroke();
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x + 13, y + 4);
+    ctx.lineTo(x + 13, y + 24);
+    ctx.stroke();
+    ctx.fillStyle = '#34d399';
+    ctx.fillRect(x + 5, y + 13, 16, 2.5);
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(x + 21, y + 10);
+    ctx.lineTo(x + 26, y + 14);
+    ctx.lineTo(x + 21, y + 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  } else if (item.kind === 'HAMMER_DURIN') {
+    // Heavy Dwarven Storm Warhammer of Durin
+    ctx.save();
+    ctx.shadowColor = '#fb923c';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x + 12, y + 12, 4, 14);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(x + 4, y + 3, 20, 10);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(x + 6, y + 4, 16, 3);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x + 12, y + 6, 4, 4);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x + 12, y + 23, 4, 3);
+    ctx.restore();
+  } else if (item.kind === 'SHADOWFAX_GRACE') {
+    // Silvery-White Winged Steed Crest of Shadowfax
+    ctx.save();
+    ctx.shadowColor = '#e0f2fe';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 23);
+    ctx.lineTo(x + 9, y + 11);
+    ctx.lineTo(x + 15, y + 4);
+    ctx.lineTo(x + 23, y + 8);
+    ctx.lineTo(x + 19, y + 13);
+    ctx.lineTo(x + 18, y + 23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(x + 4, y + 13, 6, 2);
+    ctx.fillRect(x + 3, y + 18, 7, 2);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x + 17, y + 7, 2, 2);
+    ctx.restore();
+  } else if (item.kind === 'GOLD_MALLORN') {
+    // Radiant Golden Mallorn Bough
+    ctx.save();
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x + 12, y + 15, 4, 11);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.ellipse(x + 9, y + 13, 6, 4, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 19, y + 13, 6, 4, 0.5, 0, Math.PI * 2);
+    ctx.ellipse(x + 14, y + 7, 5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(x + 13, y + 4, 3, 4);
+    ctx.restore();
+  } else if (item.kind === 'ELVEN_CLOAK') {
+    // Shimmering Emerald Lorien Cloak with Golden Mallorn Leaf Clasp
+    ctx.save();
+    ctx.shadowColor = '#34d399';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y + 4);
+    ctx.lineTo(x + 18, y + 4);
+    ctx.lineTo(x + 24, y + 25);
+    ctx.lineTo(x + 4, y + 25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.moveTo(x + 11, y + 6);
+    ctx.lineTo(x + 17, y + 6);
+    ctx.lineTo(x + 20, y + 23);
+    ctx.lineTo(x + 8, y + 23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x + 11, y + 5, 6, 4);
+    ctx.restore();
+  } else if (item.kind === 'AEGLOS_SPEAR') {
+    // High-King Frost Spear Aeglos
+    ctx.save();
+    ctx.shadowColor = '#7dd3fc';
+    ctx.shadowBlur = 9;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 24);
+    ctx.lineTo(x + 20, y + 9);
+    ctx.stroke();
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.moveTo(x + 16, y + 6);
+    ctx.lineTo(x + 25, y + 3);
+    ctx.lineTo(x + 22, y + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 21, y + 5, 3, 3);
+    ctx.restore();
+  } else if (item.kind === 'NARSIL_SHARD') {
+    // Reforged Seven-Star Flame Sword Narsil
+    ctx.save();
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x + 12, y + 20, 4, 6);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x + 6, y + 17, 16, 3);
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y + 2);
+    ctx.lineTo(x + 19, y + 17);
+    ctx.lineTo(x + 9, y + 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(x + 13, y + 9, 2, 6);
+    ctx.restore();
+  } else if (item.kind === 'PALANTIR_ORB') {
+    // Obsidian Crystal Seeing-Stone of Orthanc
+    const cx = x + S / 2;
+    const cy = y + S / 2;
+    ctx.save();
+    ctx.shadowColor = '#818cf8';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#6366f1';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 1, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0e7ff';
+    ctx.beginPath();
+    ctx.arc(cx - 2, cy - 3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x + 7, y + 22, 14, 4);
+    ctx.restore();
+  } else if (item.kind === 'ROHAN_STANDARD') {
+    // Emerald & Gold Horse-Banner of Rohan
+    ctx.save();
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(x + 6, y + 3, 3, 23);
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.moveTo(x + 9, y + 4);
+    ctx.lineTo(x + 25, y + 9);
+    ctx.lineTo(x + 9, y + 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(x + 6, y + 2, 3, 3);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(x + 12, y + 8, 6, 4);
+    ctx.restore();
+  } else if (item.kind === 'SILMARIL_JEWEL') {
+    // Hallowed Silmaril Gem of Valinor Light
+    const cx = x + S / 2;
+    const cy = y + S / 2;
+    ctx.save();
+    ctx.shadowColor = '#7dd3fc';
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(cx, y + 2);
+    ctx.lineTo(x + S - 3, cy);
+    ctx.lineTo(cx, y + S - 2);
+    ctx.lineTo(x + 3, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(cx, y + 6);
+    ctx.lineTo(x + S - 7, cy);
+    ctx.lineTo(cx, y + S - 6);
+    ctx.lineTo(x + 7, cy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  } else if (item.kind === 'RINGIL_BLADE') {
+    // Ringil · Fingolfin's Icy Blue Star-Sword
+    ctx.save();
+    ctx.shadowColor = '#60a5fa';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(x + 12, y + 20, 4, 6);
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillRect(x + 6, y + 17, 16, 3);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y + 2);
+    ctx.lineTo(x + 19, y + 17);
+    ctx.lineTo(x + 9, y + 17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 13, y + 7, 2, 8);
+    ctx.restore();
+  } else if (item.kind === 'VINGILOT_WINGS') {
+    // Pinions of Vingilot · Earendil's Sky-Ship Swan Wings
+    const lift = Math.sin(t * 7) * 2;
+    ctx.save();
+    ctx.shadowColor = '#fef08a';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.ellipse(x + 9, y + 14 + lift, 6, 10, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(x + 19, y + 14 + lift, 6, 10, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(x + 12, y + 4 + lift, 4, 5);
+    ctx.restore();
+  } else if (item.kind === 'NAUGLAMIR_NECKLACE') {
+    // The Nauglamir · Dwarven Gold Torque & Sapphire/Silmaril Jewel
+    const cx = x + S / 2;
+    const cy = y + S / 2;
+    ctx.save();
+    ctx.shadowColor = '#fbbf24';
+    ctx.shadowBlur = 9;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 2, 9, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(cx, cy + 7, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - 1.5, cy + 5.5, 2.5, 2.5);
+    ctx.restore();
+  } else if (item.kind === 'LUTHIEN_CLOAK') {
+    // Shadowy Star-Woven Cloak of Luthien Tinuviel
+    ctx.save();
+    ctx.shadowColor = '#c084fc';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#3b0764';
+    ctx.beginPath();
+    ctx.moveTo(x + 10, y + 4);
+    ctx.lineTo(x + 18, y + 4);
+    ctx.lineTo(x + 24, y + 25);
+    ctx.lineTo(x + 4, y + 25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(x + 11, y + 5, 6, 3);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(x + 10, y + 13, 2, 2);
+    ctx.fillRect(x + 16, y + 18, 2, 2);
+    ctx.fillRect(x + 13, y + 21, 2, 2);
     ctx.restore();
   }
 }
@@ -3157,6 +5105,61 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
         ctx.fillStyle = '#7dd3fc';
         ctx.fillText('CLAIM PALANTÍR!', gx + 16, terraceY - 56 + Math.sin(time * 4) * 2);
       }
+    } else if (gKind === 'HELMS_HORN') {
+      // Hornburg Keep Gate & Great Horn of Helm Hammerhand Parapet
+      const floorY = 11 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(archX - 8, floorY - 120, 82, 120);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(archX - 12, floorY - 134, 90, 16);
+      ctx.fillStyle = state.beaconLit ? '#fbbf24' : '#0f172a';
+      ctx.fillRect(archX + 14, floorY - 78, 36, 78);
+
+      // Pedestal + Golden War Horn of Helm
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx + 6, floorY - 22, 20, 22);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(gx + 4, floorY - 26);
+      ctx.lineTo(gx + 28, floorY - 38);
+      ctx.lineTo(gx + 28, floorY - 20);
+      ctx.closePath();
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('SOUND THE HORN!', gx + 16, floorY - 50 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'WHITE_TREE') {
+      // Courtyard of the Fountain · White Tree of Gondor & White Spire
+      const terraceY = 10 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(archX - 6, terraceY - 126, 78, 126);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(archX - 12, terraceY - 140, 90, 16);
+      ctx.fillStyle = state.beaconLit ? '#fef08a' : '#334155';
+      ctx.fillRect(archX + 16, terraceY - 76, 34, 76);
+
+      // Blooming Silver White Tree of Gondor
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(gx + 13, terraceY - 34, 6, 34);
+      ctx.fillStyle = state.beaconLit ? '#ffffff' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(gx + 16, terraceY - 40, 15, 0, Math.PI * 2);
+      ctx.arc(gx + 6, terraceY - 34, 9, 0, Math.PI * 2);
+      ctx.arc(gx + 26, terraceY - 34, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(gx + 14, terraceY - 44, 4, 4);
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText('REKINDLE WHITE TREE!', gx + 16, terraceY - 64 + Math.sin(time * 4) * 2);
+      }
     } else if (gKind === 'MORDOR_RING') {
       // Sammath Naur · The Crack of Doom Stone Precipice & Magma Chasm
       const brinkY = 11 * TILE_SIZE;
@@ -3211,14 +5214,190 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
         ctx.fillStyle = '#fde047';
         ctx.fillText('CAST THE RING!', gx + 16, brinkY - 40 + Math.sin(time * 4) * 2);
       }
+    } else if (gKind === 'RIVENDELL_SHARDS') {
+      const terraceY = 12 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(archX - 4, terraceY - 104, 72, 104);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(archX + 16, terraceY - 72, 32, 72);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx + 6, terraceY - 22, 20, 22);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(gx + 13, terraceY - 40, 6, 18);
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText('REFORGE SHARDS!', gx + 16, terraceY - 52 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'FANGORN_AWAKEN') {
+      const floorY = 12 * TILE_SIZE;
+      ctx.fillStyle = '#3f2e21';
+      ctx.fillRect(gx + 4, floorY - 68, 24, 68);
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(gx + 16, floorY - 74, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = state.beaconLit ? '#bef264' : '#f59e0b';
+      ctx.fillRect(gx + 10, floorY - 52, 4, 4);
+      ctx.fillRect(gx + 18, floorY - 52, 4, 4);
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#bef264';
+        ctx.fillText('ROUSE TREEBEARD!', gx + 16, floorY - 106 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'ROHAN_BEACON') {
+      const floorY = 12 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(archX, floorY - 96, 68, 96);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(archX - 8, floorY - 96);
+      ctx.lineTo(archX + 34, floorY - 128);
+      ctx.lineTo(archX + 76, floorY - 96);
+      ctx.closePath();
+      ctx.fill();
+      // Signal Beacon Pyre at gx
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(gx + 4, floorY - 22, 24, 22);
+      ctx.fillStyle = state.beaconLit ? '#fde047' : '#f97316';
+      ctx.beginPath();
+      ctx.arc(gx + 16, floorY - 28, state.beaconLit ? 15 + Math.sin(time * 12) * 3 : 8, 0, Math.PI * 2);
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('LIGHT THE BEACON!', gx + 16, floorY - 52 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'SHELOB_LAIR') {
+      const floorY = 11 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(archX - 4, floorY - 110, 76, 110);
+      ctx.fillStyle = state.beaconLit ? '#7dd3fc' : '#064e3b';
+      ctx.fillRect(archX + 16, floorY - 72, 36, 72);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx + 6, floorY - 24, 20, 24);
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(gx + 16, floorY - 32, 8 + Math.sin(time * 6) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#a7f3d0';
+        ctx.fillText('PASS THE WATCHTOWER!', gx + 16, floorY - 52 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'MELIAN_GIRDLE') {
+      // Shimmering Menegroth Waystone & Silver Archway of Melian's Girdle
+      const floorY = 12 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(archX - 4, floorY - 112, 76, 112);
+      ctx.fillStyle = state.beaconLit ? '#5eead4' : '#0f766e';
+      ctx.fillRect(archX + 16, floorY - 78, 36, 78);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx + 6, floorY - 26, 20, 26);
+      ctx.fillStyle = '#99f6e4';
+      ctx.beginPath();
+      ctx.arc(gx + 16, floorY - 34, 9 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#99f6e4';
+        ctx.fillText('CROSS MENEGROTH ARCH!', gx + 16, floorY - 54 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'GONDOLIN_FOUNTAIN') {
+      // Fountain of the King · Gleaming White Marble Basin & Arch of Turgon
+      const floorY = 11 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(archX - 6, floorY - 124, 80, 124);
+      ctx.fillStyle = state.beaconLit ? '#7dd3fc' : '#334155';
+      ctx.fillRect(archX + 16, floorY - 76, 36, 76);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(gx + 2, floorY - 20, 28, 20);
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(gx + 16, floorY - 30, 8 + Math.sin(time * 8) * 2, 0, Math.PI * 2);
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillText("KING'S FOUNTAIN!", gx + 16, floorY - 52 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'FINGOLFIN_DUEL') {
+      // High-King Fingolfin's Challenge Rock & Royal Azure Banner
+      const floorY = 11 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#292524';
+      ctx.fillRect(archX - 4, floorY - 110, 76, 110);
+      ctx.fillStyle = state.beaconLit ? '#60a5fa' : '#450a0a';
+      ctx.fillRect(archX + 16, floorY - 74, 36, 74);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(gx + 6, floorY - 24, 20, 24);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(gx + 14, floorY - 64, 4, 40);
+      ctx.beginPath();
+      ctx.moveTo(gx + 18, floorY - 64);
+      ctx.lineTo(gx + 38, floorY - 54);
+      ctx.lineTo(gx + 18, floorY - 44);
+      ctx.closePath();
+      ctx.fill();
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('CLAIM THE FIELD!', gx + 16, floorY - 76 + Math.sin(time * 4) * 2);
+      }
+    } else if (gKind === 'SILMARIL_CROWN') {
+      // Iron Crown Pedestal & Three Radiant Reclaimed Silmarils!
+      const floorY = 11 * TILE_SIZE;
+      const archX = level.castleX;
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(archX - 6, floorY - 122, 80, 122);
+      ctx.fillStyle = state.beaconLit ? '#e0f2fe' : '#3b0764';
+      ctx.fillRect(archX + 16, floorY - 76, 36, 76);
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(gx + 4, floorY - 26, 24, 26);
+      // Crown + 3 Silmarils
+      ctx.fillStyle = '#52525b';
+      ctx.fillRect(gx + 6, floorY - 36, 20, 10);
+      const gemY = floorY - 39 + (state.goalSequenceActive ? Math.sin(time * 10) * 3 - 8 : 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(gx + 8, gemY, 4, 4);
+      ctx.fillRect(gx + 14, gemY - 2, 4, 4);
+      ctx.fillRect(gx + 20, gemY, 4, 4);
+      if (!state.goalSequenceActive) {
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText('RECLAIM SILMARILS!', gx + 16, floorY - 56 + Math.sin(time * 4) * 2);
+      }
     }
   }
 
   // Moving Platforms
   for (const plat of state.platforms) {
-    ctx.fillStyle = level.biome === 'MORDOR' ? '#44403c' : '#64748b';
+    ctx.fillStyle =
+      level.biome === 'MORDOR' || level.biome === 'BRAGOLLACH' || level.biome === 'THANGORODRIM'
+        ? '#44403c'
+        : '#64748b';
     ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
-    ctx.fillStyle = level.biome === 'MORDOR' ? '#ea580c' : '#38bdf8';
+    ctx.fillStyle =
+      level.biome === 'MORDOR' || level.biome === 'BRAGOLLACH'
+        ? '#ea580c'
+        : level.biome === 'THANGORODRIM'
+          ? '#a855f7'
+          : level.biome === 'DORIATH'
+            ? '#5eead4'
+            : '#38bdf8';
     ctx.fillRect(plat.x + 4, plat.y + 3, plat.width - 8, 3);
   }
 
@@ -3229,7 +5408,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
     const cw = 18 * scaleX;
     const cx = coin.x + 16;
     const cy = coin.y + 16 + Math.sin(time * 4 + coin.bobOffset) * 2;
-    ctx.fillStyle = level.biome === 'MORIA' ? '#7dd3fc' : '#fbbf24';
+    ctx.fillStyle =
+      level.biome === 'MORIA' || level.biome === 'DORIATH' ? '#7dd3fc' : '#fbbf24';
     ctx.fillRect(cx - cw / 2, cy - 11, cw, 22);
     ctx.fillStyle = '#fef08a';
     ctx.fillRect(cx - cw / 4, cy - 7, cw / 2, 14);
@@ -3322,6 +5502,54 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
       ctx.fillRect(-8, -8, 16, 7);
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(-2, -6, 4, 3);
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_SPEAR') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      const dir = proj.vx >= 0 ? 1 : -1;
+      ctx.scale(dir, 1);
+      ctx.shadowColor = '#7dd3fc';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-14, -2, 22, 4);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.beginPath();
+      ctx.moveTo(8, -5);
+      ctx.lineTo(19, 0);
+      ctx.lineTo(8, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_NARSIL') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      const dir = proj.vx >= 0 ? 1 : -1;
+      ctx.scale(dir, 1);
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(-4, 0, proj.radius + 4, -Math.PI * 0.46, Math.PI * 0.46);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(-1, 0, proj.radius + 1, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.stroke();
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_HAMMER') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      ctx.rotate(time * 20 * (proj.vx >= 0 ? 1 : -1));
+      ctx.shadowColor = '#fb923c';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-2, -9, 4, 20);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-9, -11, 18, 9);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-3, -9, 6, 5);
       ctx.restore();
     } else if (proj.kind === 'BALROG_FIRE') {
       ctx.fillStyle = '#dc2626';
@@ -3421,6 +5649,54 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
       ctx.fillStyle = '#a8a29e';
       ctx.fillRect(-5, -5, 6, 5);
       ctx.restore();
+    } else if (proj.kind === 'PLAYER_SILMARIL') {
+      ctx.save();
+      ctx.shadowColor = '#7dd3fc';
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(proj.x, proj.y - proj.radius - 3);
+      ctx.lineTo(proj.x + proj.radius + 5, proj.y);
+      ctx.lineTo(proj.x, proj.y + proj.radius + 3);
+      ctx.lineTo(proj.x - proj.radius - 5, proj.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, Math.max(3, proj.radius - 3), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (proj.kind === 'PLAYER_RINGIL') {
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      const dir = proj.vx >= 0 ? 1 : -1;
+      ctx.scale(dir, 1);
+      ctx.shadowColor = '#60a5fa';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(-4, 0, proj.radius + 4, -Math.PI * 0.46, Math.PI * 0.46);
+      ctx.stroke();
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(-1, 0, proj.radius + 1, -Math.PI * 0.38, Math.PI * 0.38);
+      ctx.stroke();
+      ctx.restore();
+    } else if (proj.kind === 'FROST_BOLT') {
+      ctx.save();
+      ctx.shadowColor = '#7dd3fc';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius + 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, proj.radius - 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     } else if (proj.kind === 'SHADOW_BOLT') {
       ctx.save();
       ctx.shadowColor = '#a855f7';
@@ -3467,7 +5743,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
   }
 
   // Player
-  drawPlayer(ctx, state.player, time, state.hero, state.nearbyEnemy);
+  let closestEnemyDist = 999;
+  const pxCenter = state.player.x + state.player.width / 2;
+  const pyCenter = state.player.y + state.player.height / 2;
+  for (const e of state.enemies) {
+    if (!e.alive || e.squished) continue;
+    const d = Math.hypot(e.x + e.width / 2 - pxCenter, e.y + e.height / 2 - pyCenter);
+    if (d < closestEnemyDist) closestEnemyDist = d;
+  }
+  drawPlayer(ctx, state.player, time, state.hero, state.nearbyEnemy, closestEnemyDist);
 
   // Front oak barrel staves drawn over Hero's lower half while riding Thranduil's Wine Barrel!
   if (
@@ -3609,9 +5893,59 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
     ctx.restore();
   }
 
+  drawWeatherEffects(ctx, state.weather, time);
+
   if (state.damageFlash > 0) {
     const alpha = Math.min(0.32, state.damageFlash * 1.1);
     ctx.fillStyle = `rgba(220, 38, 38, ${alpha})`;
     ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
   }
+}
+
+function drawWeatherEffects(ctx: CanvasRenderingContext2D, weather: WeatherType, t: number): void {
+  if (weather === 'CLEAR') return;
+  ctx.save();
+  if (weather === 'SNOW') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+    for (let i = 0; i < 60; i++) {
+      const x = (i * 137 + Math.sin(t * 0.8 + i) * 24) % VIEW_WIDTH;
+      const y = (t * 55 + i * 41) % VIEW_HEIGHT;
+      const r = 1.5 + (i % 3);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (weather === 'RAIN') {
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.68)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 70; i++) {
+      const x = (i * 123 + Math.sin(i) * 10) % VIEW_WIDTH;
+      const y = (t * 520 + i * 37) % (VIEW_HEIGHT + 40) - 20;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + 14);
+      ctx.stroke();
+    }
+  } else if (weather === 'ASH_STORM') {
+    ctx.fillStyle = 'rgba(28, 25, 23, 0.22)';
+    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.82)';
+    for (let i = 0; i < 50; i++) {
+      const x = (i * 149 - t * 40 + Math.sin(t * 3 + i) * 18) % VIEW_WIDTH;
+      const y = VIEW_HEIGHT - ((t * 70 + i * 31) % VIEW_HEIGHT);
+      const r = 1 + (i % 3.5);
+      ctx.beginPath();
+      ctx.arc((x + VIEW_WIDTH) % VIEW_WIDTH, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (weather === 'MIST') {
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.12)';
+    for (let i = 0; i < 6; i++) {
+      const my = 40 + i * 65 + Math.sin(t * 0.5 + i) * 15;
+      const mx = ((Math.sin(t * 0.3 + i) * 150) + i * 180) % (VIEW_WIDTH + 200) - 100;
+      ctx.fillRect(mx, my, 280, 24);
+    }
+  }
+  ctx.restore();
 }

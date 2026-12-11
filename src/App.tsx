@@ -5,12 +5,17 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Crown,
+  Eye,
   Feather,
+  Flag,
   Flame,
+  Gem,
   Heart,
   Leaf,
   Magnet,
   Megaphone,
+  Moon,
   Pause,
   Play,
   Rocket,
@@ -24,6 +29,7 @@ import {
   Volume2,
   VolumeX,
   Wand2,
+  Wind,
   X,
   Zap,
 } from 'lucide-react';
@@ -60,7 +66,16 @@ const INITIAL_HUD: HudSnapshot = {
   giantStacks: 0,
   phialSeconds: 0,
   hornSeconds: 0,
+  shadowfaxSeconds: 0,
   athelasWard: 0,
+  shieldCharges: 0,
+  meleeGuard: 0,
+  cloakSeconds: 0,
+  palantirSeconds: 0,
+  rohanSeconds: 0,
+  vingilotSeconds: 0,
+  nauglamirSeconds: 0,
+  luthienSeconds: 0,
   muted: false,
   inSubArea: false,
   defeatedEnemies: 0,
@@ -73,6 +88,8 @@ const INITIAL_HUD: HudSnapshot = {
   stageRank: 'B',
   isNewStageRecord: false,
   activeBoss: null,
+  weather: 'CLEAR',
+  weatherSeconds: 45,
 };
 
 const FORM_LABEL: Record<HudSnapshot['form'], string> = {
@@ -85,15 +102,31 @@ const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   EAGLE: 'Gwaihir Wings',
   BLADE: 'Sting Blade',
   WIZARD_WHITE: 'White Staff',
+  BOW: 'Galadhrim Bow',
+  HAMMER: 'Durin Hammer',
+  SPEAR: 'Aeglos Spear',
+  NARSIL: 'Narsil Flame',
+  SILMARIL: 'Silmaril Jewel',
+  RINGIL: 'Ringil Blade',
 };
 
 const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
-  { id: 'HOBBIT', name: 'Frodo · Hobbit', perk: 'Ring-Bearer · Sting' },
-  { id: 'SAM', name: 'Samwise', perk: '+1 Life · Pan & Phial' },
-  { id: 'LEGOLAS', name: 'Legolas', perk: 'Swift Elf · Elven Bow' },
-  { id: 'GIMLI', name: 'Gimli', perk: 'Heavy Slam · Battleaxe' },
-  { id: 'ARAGORN', name: 'Aragorn', perk: 'Healer Ward · Andúril' },
-  { id: 'GANDALF', name: 'Gandalf', perk: 'Hover Glide · Wizard Staff' },
+  { id: 'HOBBIT', name: 'Frodo · Hobbit', perk: '+Stealth · +Ring · -Weak Blows' },
+  { id: 'SAM', name: 'Samwise', perk: '+Stealth · +4 Lives · -Slow' },
+  { id: 'LEGOLAS', name: 'Legolas', perk: '+Fastest · +High Jump · -Light' },
+  { id: 'GIMLI', name: 'Gimli', perk: '+Tremor Throw · +Mithril Crush · -Heavy' },
+  { id: 'ARAGORN', name: 'Aragorn', perk: '+2x Strong · +Reach · -Seen Far' },
+  { id: 'GANDALF', name: 'Gandalf', perk: '+Long Air Glide · -Slow Stride' },
+  { id: 'BOROMIR', name: 'Boromir', perk: '+5x Missile Shield · -Armored' },
+  { id: 'EOWYN', name: 'Éowyn', perk: '+Stealthy · +Strong · -0 Wards' },
+  { id: 'MERRY', name: 'Merry', perk: '+Stealth · +Air-Hop · -Weak Blows' },
+  { id: 'PIPPIN', name: 'Pippin', perk: '+Stealth · +Coin Luck · -Weak Blows' },
+  { id: 'GALADRIEL', name: 'Galadriel', perk: '+Foes Flee* · -Giant Immune' },
+  { id: 'FEANOR', name: 'Fëanor', perk: '+Sword · +2 Melee Guard · -Missiles' },
+  { id: 'FINGOLFIN', name: 'Fingolfin', perk: '+Sword · +3 Melee Guard · -Missiles' },
+  { id: 'LUTHIEN', name: 'Lúthien', perk: '+Shadow Veil · +Sleep & Walk' },
+  { id: 'TURIN', name: 'Túrin', perk: '+6 Lives · +Action Shock · -Hordes' },
+  { id: 'EARENDIL', name: 'Eärendil', perk: '+Dazzle · +Star-Hop · -Beacon' },
 ];
 
 function HeroPortrait({ hero }: { hero: HeroId }) {
@@ -187,6 +220,128 @@ function HeroPortrait({ hero }: { hero: HeroId }) {
           <rect x="20.5" y="15" width="5" height="1.5" fill="#fbbf24" />
         </>
       )}
+      {hero === 'BOROMIR' && (
+        <>
+          <rect x="5" y="19" width="18" height="8" fill="#7f1d1d" />
+          <rect x="8" y="19" width="12" height="8" fill="#1e293b" />
+          <rect x="8" y="6" width="12" height="13" fill="#78350f" />
+          <rect x="9" y="9" width="10" height="10" fill="#f3c69f" />
+          <rect x="8" y="8" width="12" height="2" fill="#94a3b8" />
+          <rect x="11" y="11" width="2" height="2" fill="#334155" />
+          <rect x="15" y="11" width="2" height="2" fill="#334155" />
+          <circle cx="22" cy="18" r="4.5" fill="#94a3b8" />
+          <circle cx="22" cy="18" r="2" fill="#fbbf24" />
+        </>
+      )}
+      {hero === 'EOWYN' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#15803d" />
+          <rect x="8" y="19" width="12" height="8" fill="#d97706" />
+          <rect x="7" y="7" width="14" height="13" fill="#fde047" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="8" y="5" width="12" height="4" fill="#94a3b8" />
+          <rect x="11" y="3" width="6" height="3" fill="#fbbf24" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="22" y="6" width="2" height="12" fill="#e2e8f0" />
+        </>
+      )}
+      {hero === 'MERRY' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#15803d" />
+          <rect x="9" y="20" width="10" height="7" fill="#d97706" />
+          <rect x="8" y="6" width="12" height="6" rx="2" fill="#b45309" />
+          <rect x="8" y="9" width="12" height="10" fill="#f3c69f" />
+          <rect x="10" y="12" width="2" height="2" fill="#1c1917" />
+          <rect x="16" y="12" width="2" height="2" fill="#1c1917" />
+          <rect x="12" y="21" width="4" height="2" fill="#fbbf24" />
+        </>
+      )}
+      {hero === 'PIPPIN' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#1c1917" />
+          <rect x="9" y="20" width="10" height="7" fill="#b91c1c" />
+          <rect x="8" y="6" width="12" height="6" rx="2" fill="#7c2d12" />
+          <rect x="8" y="9" width="12" height="10" fill="#f6cdb0" />
+          <rect x="10" y="12" width="2" height="2" fill="#1c1917" />
+          <rect x="16" y="12" width="2" height="2" fill="#1c1917" />
+          <polygon points="14,21 16,24 12,24" fill="#e2e8f0" />
+        </>
+      )}
+      {hero === 'GALADRIEL' && (
+        <>
+          <rect x="5" y="18" width="18" height="9" fill="#f8fafc" />
+          <rect x="6" y="6" width="16" height="15" fill="#fef08a" />
+          <rect x="9" y="9" width="10" height="10" fill="#fef2e8" />
+          <rect x="8" y="5" width="12" height="2.5" fill="#e2e8f0" />
+          <rect x="13" y="3" width="2.5" height="2.5" fill="#38bdf8" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <circle cx="23" cy="12" r="2.2" fill="#bae6fd" />
+        </>
+      )}
+      {hero === 'FEANOR' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#991b1b" />
+          <rect x="7" y="6" width="14" height="13" fill="#09090b" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="8" y="6" width="12" height="2" fill="#fbbf24" />
+          <rect x="7" y="2" width="3" height="4" fill="#ef4444" />
+          <rect x="11" y="12" width="2" height="2" fill="#ea580c" />
+          <rect x="15" y="12" width="2" height="2" fill="#ea580c" />
+          <polygon points="23,9 26,13 23,17 20,13" fill="#e0f2fe" />
+        </>
+      )}
+      {hero === 'FINGOLFIN' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#1d4ed8" />
+          <rect x="8" y="6" width="12" height="13" fill="#1e293b" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="7" y="4" width="14" height="5" fill="#cbd5e1" />
+          <rect x="7" y="7" width="14" height="1.5" fill="#2563eb" />
+          <rect x="6" y="1" width="3" height="4" fill="#e0f2fe" />
+          <rect x="19" y="1" width="3" height="4" fill="#e0f2fe" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="22" y="7" width="2" height="12" fill="#93c5fd" />
+        </>
+      )}
+      {hero === 'LUTHIEN' && (
+        <>
+          <rect x="5" y="19" width="18" height="8" fill="#4338ca" />
+          <rect x="6" y="6" width="16" height="15" fill="#0f172a" />
+          <rect x="9" y="9" width="10" height="10" fill="#fef2e8" />
+          <rect x="8" y="5" width="12" height="2" fill="#c084fc" />
+          <rect x="13" y="3" width="2.5" height="2.5" fill="#e0f2fe" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <circle cx="23" cy="14" r="2.2" fill="#c084fc" />
+        </>
+      )}
+      {hero === 'TURIN' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#18181b" />
+          <rect x="9" y="9" width="10" height="10" fill="#f3c69f" />
+          <rect x="7" y="5" width="14" height="6" fill="#27272a" />
+          <rect x="10" y="2" width="8" height="3" fill="#fbbf24" />
+          <rect x="11" y="12" width="2" height="2" fill="#334155" />
+          <rect x="15" y="12" width="2" height="2" fill="#334155" />
+          <rect x="22" y="6" width="2.5" height="12" fill="#18181b" />
+          <rect x="20.5" y="14" width="5" height="1.5" fill="#71717a" />
+        </>
+      )}
+      {hero === 'EARENDIL' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#e2e8f0" />
+          <rect x="7" y="6" width="14" height="14" fill="#fef08a" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="8" y="4.5" width="12" height="2.5" fill="#e2e8f0" />
+          <rect x="13" y="2" width="2.8" height="2.8" fill="#ffffff" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <ellipse cx="23" cy="13" rx="2.5" ry="5" fill="#f8fafc" />
+        </>
+      )}
     </svg>
   );
 }
@@ -197,6 +352,17 @@ const REALM_CLEAR_META: Record<number, { banner: string; deed: string }> = {
   2: { banner: 'Smaug Struck Down', deed: 'Loosed the Black Arrow from Bard’s Wind-Lance.' },
   3: { banner: 'Out of Khazad-dûm', deed: 'Sounded the East-gate Horn into Dimrill Dale.' },
   4: { banner: 'Orthanc Reclaimed', deed: 'Claimed the Palantír as Fangorn awakens.' },
+  5: { banner: 'Shards Reforged', deed: 'Renewed the Flame of the West in the Hall of Fire.' },
+  6: { banner: 'Ents Awash', deed: 'Rallied Treebeard and the Shepherd host at Derndingle.' },
+  7: { banner: 'Beacons Lit', deed: 'Fired the Golden Beacon above the Plains of Rohan.' },
+  8: { banner: 'Hornburg Held', deed: 'Sounded the Great Horn of Helm Hammerhand at dawn.' },
+  9: { banner: 'White City Saved', deed: 'Reclaimed the Court of the Fountain and the White Tree.' },
+  10: { banner: 'Watchtower Broken', deed: 'Smote the Witch-king above the abyss of Cirith Ungol.' },
+  11: { banner: 'Ring Unmade', deed: 'Cast the One Ring into the Cracks of Mount Doom — First Age gates open ahead.' },
+  12: { banner: 'Girdle of Melian', deed: 'Entered the starlit Thousand Caves of Menegroth unharmed.' },
+  13: { banner: 'Square of the Fountain', deed: 'Vanquished Gothmog, Lord of Balrogs, at the Fall of Gondolin.' },
+  14: { banner: 'Field of Sudden Flame', deed: 'Outdueled Glaurung the Golden across burning Ard-galen.' },
+  15: { banner: 'Silmarils Hallowed', deed: 'Struck down Morgoth Bauglir beneath Thangorodrim and reclaimed the Crown.' },
 };
 
 const CLEARED_STAGES_KEY = 'fellowship_bros_cleared_stages';
@@ -447,6 +613,16 @@ export default function App() {
                 {String(hud.timeLeft).padStart(3, '0')}
               </div>
             </div>
+
+            <div className="hidden sm:flex items-center gap-2 bg-stone-950/60 px-3 py-1.5 rounded-lg border border-stone-800">
+              <span className="text-sm">
+                {hud.weather === 'SNOW' ? '❄️' : hud.weather === 'RAIN' ? '🌧️' : hud.weather === 'ASH_STORM' ? '🌋' : hud.weather === 'MIST' ? '🌫️' : '☀️'}
+              </span>
+              <div className="text-[11px]">
+                <div className="font-semibold text-stone-200 capitalize">{hud.weather.toLowerCase().replace('_', ' ')}</div>
+                <div className="text-stone-400 font-mono">Shift {hud.weatherSeconds}s</div>
+              </div>
+            </div>
           </div>
 
           <div className="flex items-center gap-4">
@@ -458,9 +634,21 @@ export default function App() {
             <div className="hidden md:flex items-center gap-3 text-xs font-medium text-stone-300">
               <div className="flex items-center gap-1.5">
                 {hud.form === 'ISTARI' ? (
-                  hud.hero === 'HOBBIT' || hud.hero === 'ARAGORN' || hud.hero === 'GIMLI' ? (
+                  hud.hero === 'HOBBIT' ||
+                  hud.hero === 'ARAGORN' ||
+                  hud.hero === 'GIMLI' ||
+                  hud.hero === 'BOROMIR' ||
+                  hud.hero === 'EOWYN' ||
+                  hud.hero === 'MERRY' ||
+                  hud.hero === 'PIPPIN' ||
+                  hud.hero === 'FINGOLFIN' ||
+                  hud.hero === 'TURIN' ? (
                     <Sword className="w-4 h-4 text-sky-300" />
-                  ) : hud.hero === 'GANDALF' ? (
+                  ) : hud.hero === 'GANDALF' ||
+                    hud.hero === 'GALADRIEL' ||
+                    hud.hero === 'FEANOR' ||
+                    hud.hero === 'LUTHIEN' ||
+                    hud.hero === 'EARENDIL' ? (
                     <Wand2 className="w-4 h-4 text-amber-200" />
                   ) : hud.hero === 'LEGOLAS' ? (
                     <Feather className="w-4 h-4 text-emerald-300" />
@@ -469,14 +657,24 @@ export default function App() {
                   )
                 ) : hud.form === 'WIZARD_WHITE' ? (
                   <Wand2 className="w-4 h-4 text-amber-100" />
+                ) : hud.form === 'SILMARIL' ? (
+                  <Gem className="w-4 h-4 text-sky-200" />
+                ) : hud.form === 'RINGIL' ? (
+                  <Sword className="w-4 h-4 text-sky-300" />
                 ) : hud.form === 'ROCKET' ? (
                   <Rocket className="w-4 h-4 text-red-400" />
                 ) : hud.form === 'SPRING' ? (
                   <Zap className="w-4 h-4 text-emerald-400" />
                 ) : hud.form === 'EAGLE' ? (
                   <Feather className="w-4 h-4 text-amber-200" />
-                ) : hud.form === 'BLADE' ? (
-                  <Sword className="w-4 h-4 text-sky-300" />
+                ) : hud.form === 'BLADE' || hud.form === 'NARSIL' ? (
+                  <Sword className="w-4 h-4 text-amber-200" />
+                ) : hud.form === 'SPEAR' ? (
+                  <Sparkles className="w-4 h-4 text-sky-300" />
+                ) : hud.form === 'BOW' ? (
+                  <Feather className="w-4 h-4 text-amber-300" />
+                ) : hud.form === 'HAMMER' ? (
+                  <Shield className="w-4 h-4 text-amber-400" />
                 ) : hud.form === 'MITHRIL' ? (
                   <Shield className="w-4 h-4 text-sky-400" />
                 ) : (
@@ -493,12 +691,37 @@ export default function App() {
                           ? 'Andúril Wave'
                           : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
                             ? 'Wizard Bolt'
-                            : hud.form === 'ISTARI' && hud.hero === 'SAM'
-                              ? 'Shire Pan'
-                              : FORM_LABEL[hud.form]}
-                  {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
+                            : hud.form === 'ISTARI' && hud.hero === 'GALADRIEL'
+                              ? 'Nenya Starlight'
+                              : hud.form === 'ISTARI' && hud.hero === 'BOROMIR'
+                                ? 'Gondor Blade'
+                                : hud.form === 'ISTARI' && hud.hero === 'EOWYN'
+                                  ? 'Shieldmaiden Slash'
+                                  : hud.form === 'ISTARI' && (hud.hero === 'MERRY' || hud.hero === 'PIPPIN')
+                                    ? 'Barrow Blade'
+                                    : hud.form === 'ISTARI' && hud.hero === 'FEANOR'
+                                      ? 'Silmaril Rays'
+                                      : hud.form === 'ISTARI' && hud.hero === 'FINGOLFIN'
+                                        ? 'Ringil Cleave'
+                                        : hud.form === 'ISTARI' && hud.hero === 'TURIN'
+                                          ? 'Gurthang Wave'
+                                          : hud.form === 'ISTARI' &&
+                                              (hud.hero === 'LUTHIEN' || hud.hero === 'EARENDIL')
+                                            ? 'Starlight Ray'
+                                            : hud.form === 'ISTARI' && hud.hero === 'SAM'
+                                              ? 'Shire Pan'
+                                              : FORM_LABEL[hud.form]}
+                  {hud.form === 'ISTARI' ||
+                  hud.form === 'BLADE' ||
+                  hud.form === 'WIZARD_WHITE' ||
+                  hud.form === 'BOW' ||
+                  hud.form === 'HAMMER' ||
+                  hud.form === 'SPEAR' ||
+                  hud.form === 'NARSIL' ||
+                  hud.form === 'SILMARIL' ||
+                  hud.form === 'RINGIL'
                     ? hud.formTier > 1
-                      ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
+                      ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                       : ''
                     : hud.form === 'ROCKET'
                       ? hud.formTier > 1
@@ -526,6 +749,41 @@ export default function App() {
                 </span>
               </div>
 
+              {hud.vingilotSeconds > 0 && (
+                <div className="flex items-center gap-1 text-sky-100 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Feather className="w-3.5 h-3.5 text-amber-200" />
+                  <span>Vingilot {hud.vingilotSeconds}s</span>
+                </div>
+              )}
+
+              {hud.nauglamirSeconds > 0 && (
+                <div className="flex items-center gap-1 text-amber-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Crown className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Nauglamír {hud.nauglamirSeconds}s</span>
+                </div>
+              )}
+
+              {hud.luthienSeconds > 0 && (
+                <div className="flex items-center gap-1 text-purple-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Moon className="w-3.5 h-3.5 text-purple-300" />
+                  <span>Lúthien {hud.luthienSeconds}s</span>
+                </div>
+              )}
+
+              {hud.shieldCharges > 0 && (
+                <div className="flex items-center gap-1 text-amber-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Shield className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Shield x{hud.shieldCharges}</span>
+                </div>
+              )}
+
+              {hud.meleeGuard > 0 && (
+                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Sword className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Guard x{hud.meleeGuard}</span>
+                </div>
+              )}
+
               {hud.athelasWard > 0 && (
                 <div className="flex items-center gap-1 text-emerald-300 font-semibold whitespace-nowrap font-mono-tabular">
                   <Leaf className="w-3.5 h-3.5 text-emerald-400" />
@@ -533,10 +791,38 @@ export default function App() {
                 </div>
               )}
 
+              {hud.cloakSeconds > 0 && (
+                <div className="flex items-center gap-1 text-emerald-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Wind className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>Cloak {hud.cloakSeconds}s</span>
+                </div>
+              )}
+
+              {hud.rohanSeconds > 0 && (
+                <div className="flex items-center gap-1 text-lime-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Flag className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Rohan {hud.rohanSeconds}s</span>
+                </div>
+              )}
+
+              {hud.palantirSeconds > 0 && (
+                <div className="flex items-center gap-1 text-indigo-300 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Eye className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Orb {hud.palantirSeconds}s</span>
+                </div>
+              )}
+
               {hud.hornSeconds > 0 && (
                 <div className="flex items-center gap-1 text-amber-200 font-semibold whitespace-nowrap font-mono-tabular">
                   <Megaphone className="w-3.5 h-3.5 text-amber-400" />
                   <span>Horn {hud.hornSeconds}s</span>
+                </div>
+              )}
+
+              {hud.shadowfaxSeconds > 0 && (
+                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Zap className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Swift {hud.shadowfaxSeconds}s</span>
                 </div>
               )}
 
@@ -647,12 +933,37 @@ export default function App() {
                       ? 'Andúril Wave'
                       : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
                         ? 'Wizard Bolt'
-                        : hud.form === 'ISTARI' && hud.hero === 'SAM'
-                          ? 'Shire Pan'
-                          : FORM_LABEL[hud.form]}
-              {hud.form === 'ISTARI' || hud.form === 'BLADE' || hud.form === 'WIZARD_WHITE'
+                        : hud.form === 'ISTARI' && hud.hero === 'GALADRIEL'
+                          ? 'Nenya Starlight'
+                          : hud.form === 'ISTARI' && hud.hero === 'BOROMIR'
+                            ? 'Gondor Blade'
+                            : hud.form === 'ISTARI' && hud.hero === 'EOWYN'
+                              ? 'Shieldmaiden Slash'
+                              : hud.form === 'ISTARI' && (hud.hero === 'MERRY' || hud.hero === 'PIPPIN')
+                                ? 'Barrow Blade'
+                                : hud.form === 'ISTARI' && hud.hero === 'FEANOR'
+                                  ? 'Silmaril Rays'
+                                  : hud.form === 'ISTARI' && hud.hero === 'FINGOLFIN'
+                                    ? 'Ringil Cleave'
+                                    : hud.form === 'ISTARI' && hud.hero === 'TURIN'
+                                      ? 'Gurthang Wave'
+                                      : hud.form === 'ISTARI' &&
+                                          (hud.hero === 'LUTHIEN' || hud.hero === 'EARENDIL')
+                                        ? 'Starlight Ray'
+                                        : hud.form === 'ISTARI' && hud.hero === 'SAM'
+                                          ? 'Shire Pan'
+                                          : FORM_LABEL[hud.form]}
+              {hud.form === 'ISTARI' ||
+              hud.form === 'BLADE' ||
+              hud.form === 'WIZARD_WHITE' ||
+              hud.form === 'BOW' ||
+              hud.form === 'HAMMER' ||
+              hud.form === 'SPEAR' ||
+              hud.form === 'NARSIL' ||
+              hud.form === 'SILMARIL' ||
+              hud.form === 'RINGIL'
                 ? hud.formTier > 1
-                  ? ` ${hud.formTier === 2 ? 'II' : 'III'}`
+                  ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                   : ''
                 : hud.form === 'ROCKET'
                   ? hud.formTier > 1
@@ -679,10 +990,27 @@ export default function App() {
                     : ''}
             </span>
             <div className="flex items-center gap-3 font-mono-tabular font-semibold">
+              {hud.vingilotSeconds > 0 && <span className="text-sky-100">Vingilot {hud.vingilotSeconds}s</span>}
+              {hud.nauglamirSeconds > 0 && (
+                <span className="text-amber-200">Nauglamír {hud.nauglamirSeconds}s</span>
+              )}
+              {hud.luthienSeconds > 0 && <span className="text-purple-200">Lúthien {hud.luthienSeconds}s</span>}
+              {hud.shieldCharges > 0 && (
+                <span className="text-amber-200">Shield x{hud.shieldCharges}</span>
+              )}
+              {hud.meleeGuard > 0 && (
+                <span className="text-sky-200">Guard x{hud.meleeGuard}</span>
+              )}
               {hud.athelasWard > 0 && (
                 <span className="text-emerald-300">Kingsfoil x{hud.athelasWard}</span>
               )}
+              {hud.cloakSeconds > 0 && <span className="text-emerald-200">Cloak {hud.cloakSeconds}s</span>}
+              {hud.rohanSeconds > 0 && <span className="text-lime-200">Rohan {hud.rohanSeconds}s</span>}
+              {hud.palantirSeconds > 0 && <span className="text-indigo-300">Orb {hud.palantirSeconds}s</span>}
               {hud.hornSeconds > 0 && <span className="text-amber-200">Horn {hud.hornSeconds}s</span>}
+              {hud.shadowfaxSeconds > 0 && (
+                <span className="text-sky-200">Swift {hud.shadowfaxSeconds}s</span>
+              )}
               {hud.giantSeconds > 0 && (
                 <span className="text-lime-300">
                   Ent{hud.giantStacks > 1 ? ` x${hud.giantStacks}` : ''} {hud.giantSeconds}s
@@ -697,14 +1025,22 @@ export default function App() {
         )}
 
         {/* Main Arcade Viewport */}
-        <div className="relative w-full aspect-[5/3] bg-stone-900 rounded-xl overflow-hidden border border-stone-800 shadow-2xl">
+        <div
+          className={`relative w-full bg-stone-900 rounded-xl overflow-hidden border border-stone-800 shadow-2xl ${
+            hud.gameState === 'TITLE_MENU' ? 'min-h-[540px]' : 'aspect-[5/3]'
+          }`}
+        >
           <canvas
             ref={canvasRef}
             width={VIEW_WIDTH}
             height={VIEW_HEIGHT}
             role="img"
             aria-label="Game viewport"
-            className="w-full h-full block pixel-canvas"
+            className={`w-full block pixel-canvas ${
+              hud.gameState === 'TITLE_MENU'
+                ? 'absolute top-0 left-0 aspect-[5/3] pointer-events-none'
+                : 'h-full'
+            }`}
           />
 
           {hud.gameState === 'PLAYING' && hud.activeBoss && !guideOpen && (
@@ -736,152 +1072,163 @@ export default function App() {
 
           {/* TITLE MENU OVERLAY */}
           {hud.gameState === 'TITLE_MENU' && (
-            <div className="absolute inset-0 flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
-              {!titleImgError ? (
-                <img
-                  src="/src/assets/images/title_shire_quest_1796018713911.jpg"
-                  alt="Middle-earth landscape from The Shire to Mount Doom"
-                  referrerPolicy="no-referrer"
-                  onError={() => setTitleImgError(true)}
-                  className="absolute inset-0 w-full h-full object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 bg-gradient-to-br from-emerald-950 via-stone-900 to-orange-950" />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-stone-950/95 via-stone-950/65 to-stone-950/45" />
-
-              <div className="relative z-10 flex items-center justify-between text-xs font-medium text-stone-300">
-                <span>Six Realms · Six Heroes · Classic Platformer</span>
-                <span className="font-mono-tabular">
-                  High Score: {String(hud.highScore).padStart(6, '0')}
-                </span>
+            <div className="relative z-10 bg-stone-950 min-h-[540px]">
+              {/* Fixed professional background covering the full home screen height */}
+              <div
+                className="absolute inset-0 pointer-events-none overflow-hidden select-none"
+                aria-hidden="true"
+              >
+                {!titleImgError ? (
+                  <img
+                    src="/src/assets/images/title_shire_quest_1796018713911.jpg"
+                    alt="Middle-earth landscape from The Shire to Mount Doom"
+                    referrerPolicy="no-referrer"
+                    onError={() => setTitleImgError(true)}
+                    className="w-full h-full object-cover object-top filter brightness-[0.72] contrast-[1.05]"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-stone-900 to-orange-950" />
+                )}
+                <div className="absolute inset-0 bg-stone-950/70" />
+                <div className="absolute inset-0 bg-gradient-to-b from-stone-950/60 via-stone-950/75 to-stone-950/95" />
               </div>
 
-              <div className="relative z-10 max-w-3xl my-auto py-2">
-                <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
-                  One Jump to Rule Them All
-                </h1>
-                <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
-                  Battle across six realms from Bag End to Sammath Naur. Confront Lobelia, the Giant
-                  Spider, the Master of Lake-town, the Balrog, Saruman, and Sauron himself.
-                </p>
-
-                {/* Hero Selector */}
-                <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
-                  {HERO_OPTIONS.map((heroOpt) => {
-                    const active = selectedHero === heroOpt.id;
-                    return (
-                      <button
-                        key={heroOpt.id}
-                        type="button"
-                        onClick={() => setSelectedHero(heroOpt.id)}
-                        className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
-                          active
-                            ? 'bg-emerald-500 text-stone-950 font-semibold shadow-sm'
-                            : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
-                        }`}
-                      >
-                        <HeroPortrait hero={heroOpt.id} />
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold leading-tight truncate">
-                            {heroOpt.name}
-                          </div>
-                          <div
-                            className={`text-[10px] leading-tight truncate ${
-                              active ? 'text-stone-900' : 'text-stone-400'
-                            }`}
-                          >
-                            {heroOpt.perk}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Realm Selector */}
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {LEVELS.map((lvl, idx) => {
-                    const active = selectedStage === idx;
-                    const cleared = clearedStages.includes(idx);
-                    const bestRank = stageRanks[idx];
-                    return (
-                      <button
-                        key={lvl.id}
-                        type="button"
-                        onClick={() => setSelectedStage(idx)}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer ${
-                          active
-                            ? 'bg-amber-500 text-stone-950 font-semibold shadow-sm'
-                            : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
-                        }`}
-                      >
-                        <span>
-                          {lvl.code} · {lvl.name}
-                        </span>
-                        {bestRank ? (
-                          <span
-                            className={`font-mono-tabular font-extrabold ${
-                              active ? 'text-stone-950' : RANK_COLOR[bestRank]
-                            }`}
-                          >
-                            {bestRank}
-                          </span>
-                        ) : cleared ? (
-                          <Check
-                            className={`w-3.5 h-3.5 ${active ? 'text-stone-950' : 'text-emerald-400'}`}
-                            aria-label="Cleared"
-                          />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleStart(selectedStage, selectedHero)}
-                    className="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
-                  >
-                    Start Quest
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleGuide}
-                    className="px-4 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
-                  >
-                    Field Guide
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleToggleMute}
-                    aria-pressed={!hud.muted}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
-                  >
-                    {hud.muted ? (
-                      <VolumeX className="w-4 h-4 text-stone-400" />
-                    ) : (
-                      <Volume2 className="w-4 h-4 text-emerald-400" />
-                    )}
-                    <span>{hud.muted ? 'Sound: Off' : 'Sound: On'}</span>
-                  </button>
-                  <span className="text-xs text-stone-300">
-                    Press Enter to begin · Look for ▼ pipes to enter vaults
+              {/* Interactive menu and codex */}
+              <div className="relative z-10 p-4 sm:p-6 flex flex-col justify-between gap-4">
+                <div className="flex items-center justify-between text-xs font-medium text-stone-300 shrink-0">
+                  <span>Sixteen Realms · Sixteen Heroes · 30 Relics</span>
+                  <span className="font-mono-tabular">
+                    High Score: {String(hud.highScore).padStart(6, '0')}
                   </span>
                 </div>
-              </div>
 
-              <PowerUpCodex />
+                <div className="max-w-4xl shrink-0">
+                  <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
+                    One Jump to Rule Them All
+                  </h1>
+                  <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
+                    Journey across sixteen realms from the Shire, Rivendell, and Mount Doom into
+                    Doriath, Gondolin, Dagor Bragollach, and Thangorodrim, facing Sauron, Gothmog,
+                    Glaurung, and Morgoth Bauglir.
+                  </p>
 
-              <div className="relative z-10 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-2">
-                <span>Move: A / D or Arrows</span>
-                <span aria-hidden="true">·</span>
-                <span>Jump / Glide / Flap: Space / W / Z</span>
-                <span aria-hidden="true">·</span>
-                <span>Slash / Shoot / Rocket: Shift / X / J</span>
-                <span aria-hidden="true">·</span>
-                <span>Slam / Secret Pipe: Down / S</span>
+                  {/* Hero Selector */}
+                  <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2">
+                    {HERO_OPTIONS.map((heroOpt) => {
+                      const active = selectedHero === heroOpt.id;
+                      return (
+                        <button
+                          key={heroOpt.id}
+                          type="button"
+                          onClick={() => setSelectedHero(heroOpt.id)}
+                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
+                            active
+                              ? 'bg-emerald-500 text-stone-950 font-semibold shadow-sm'
+                              : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
+                          }`}
+                        >
+                          <HeroPortrait hero={heroOpt.id} />
+                          <div className="min-w-0">
+                            <div className="text-xs font-bold leading-tight truncate">
+                              {heroOpt.name}
+                            </div>
+                            <div
+                              className={`text-[10px] leading-tight truncate ${
+                                active ? 'text-stone-900' : 'text-stone-400'
+                              }`}
+                            >
+                              {heroOpt.perk}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Realm Selector */}
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {LEVELS.map((lvl, idx) => {
+                      const active = selectedStage === idx;
+                      const cleared = clearedStages.includes(idx);
+                      const bestRank = stageRanks[idx];
+                      return (
+                        <button
+                          key={lvl.id}
+                          type="button"
+                          onClick={() => setSelectedStage(idx)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer ${
+                            active
+                              ? 'bg-amber-500 text-stone-950 font-semibold shadow-sm'
+                              : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
+                          }`}
+                        >
+                          <span>
+                            {lvl.code} · {lvl.name}
+                          </span>
+                          {bestRank ? (
+                            <span
+                              className={`font-mono-tabular font-extrabold ${
+                                active ? 'text-stone-950' : RANK_COLOR[bestRank]
+                              }`}
+                            >
+                              {bestRank}
+                            </span>
+                          ) : cleared ? (
+                            <Check
+                              className={`w-3.5 h-3.5 ${active ? 'text-stone-950' : 'text-emerald-400'}`}
+                              aria-label="Cleared"
+                            />
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStart(selectedStage, selectedHero)}
+                      className="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
+                    >
+                      Start Quest
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleGuide}
+                      className="px-4 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+                    >
+                      Field Guide
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleToggleMute}
+                      aria-pressed={!hud.muted}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+                    >
+                      {hud.muted ? (
+                        <VolumeX className="w-4 h-4 text-stone-400" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-emerald-400" />
+                      )}
+                      <span>{hud.muted ? 'Sound: Off' : 'Sound: On'}</span>
+                    </button>
+                    <span className="text-xs text-stone-300">
+                      Press Enter to begin · Look for ▼ pipes to enter vaults
+                    </span>
+                  </div>
+                </div>
+
+                <PowerUpCodex />
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-300 border-t border-stone-700/70 pt-2 shrink-0">
+                  <span>Move: A / D or Arrows</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Jump / Glide / Flap: Space / W / Z</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Slash / Shoot / Rocket: Shift / X / J</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Slam / Secret Pipe: Down / S</span>
+                </div>
               </div>
             </div>
           )}
@@ -1069,14 +1416,15 @@ export default function App() {
                   <Trophy className="w-6 h-6" />
                 </div>
                 <h2 className="mt-3 font-display text-3xl font-bold text-amber-300">
-                  Middle-earth Saved
+                  The Silmarils Reclaimed
                 </h2>
                 <p className="mt-2 text-sm text-stone-300">
-                  Every realm boss fell before the Fellowship and the One Ring is unmade at Mount Doom.
+                  From the One Ring unmade at Mount Doom to Morgoth Bauglir vanquished beneath
+                  Thangorodrim, light endures across every age of Middle-earth.
                 </p>
                 <div className="mt-2.5 flex items-center justify-center gap-2 text-xs font-medium">
                   <span className={`font-bold font-mono-tabular ${RANK_COLOR[hud.stageRank]}`}>
-                    Mount Doom Rank {hud.stageRank}
+                    Thangorodrim Rank {hud.stageRank}
                   </span>
                   {hud.noDamageStage && (
                     <>
@@ -1133,8 +1481,8 @@ export default function App() {
 
           {/* FIELD GUIDE MODAL OVERLAY */}
           {guideOpen && (
-            <div className="absolute inset-0 z-20 bg-stone-950/92 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
-              <div className="w-full max-w-2xl max-h-full overflow-y-auto bg-stone-900 border border-amber-500/40 rounded-xl p-5 shadow-2xl">
+            <div className="fixed inset-0 z-30 bg-stone-950/92 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
+              <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-stone-900 border border-amber-500/40 rounded-xl p-5 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-stone-800 pb-3">
                   <div>
                     <h2 className="font-display text-xl font-bold text-amber-300">
@@ -1157,28 +1505,26 @@ export default function App() {
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-stone-300">
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Relics &amp; Power-Ups
+                      Relics &amp; Power-Ups (30)
                     </div>
-                    <p><strong className="text-stone-100">Staff of the White:</strong> Fires piercing lightning bolts that shatter rocks and unlocks slow-fall hover while holding Jump.</p>
-                    <p><strong className="text-stone-100">Horn of Gondor:</strong> Unleashes a sonic blast clearing projectiles, stunning foes, and granting +18% rally speed &amp; jump.</p>
-                    <p><strong className="text-stone-100">Kingsfoil (Athelas):</strong> Grants up to 4 protective ward shields that absorb hits before losing your current form.</p>
-                    <p><strong className="text-stone-100">Feather of Gwaihir:</strong> Hold Jump to glide and press mid-air for 3–7 wing flaps.</p>
-                    <p><strong className="text-stone-100">Sting Blade:</strong> Glows blue near enemies; slash &amp; parry bolts, gaining sword waves on repeat pickups.</p>
-                    <p><strong className="text-stone-100">Lembas &amp; Ent-draught:</strong> Stack to grow larger, break bricks on jump or dash, and tank extra hits.</p>
-                    <p><strong className="text-stone-100">Istari / Rocket / Spring / Mithril:</strong> Stack multi-shot volleys, extra air dashes/jumps, and ward hits.</p>
-                    <p><strong className="text-stone-100">Phial, Magnet &amp; Star:</strong> Extend starlight invincibility, widen coin pull, and slow nearby dangers.</p>
+                    <p><strong className="text-stone-100">Silmaril &amp; Ringil Blade:</strong> Fire hallowed piercing twin-rays that purge enemy bolts, or cleave in place with icy boss-slaying arcs.</p>
+                    <p><strong className="text-stone-100">Vingilot, Nauglamír &amp; Lúthien Cloak:</strong> Soar on 8 sky-flaps raining star-sparks, pull every coin &amp; star across the screen, or daze foes in star-song.</p>
+                    <p><strong className="text-stone-100">Aeglos, Narsil &amp; Elven Cloak:</strong> Hurl piercing frost spears, unleash brick-cracking golden waves, or air-dash cleanly past spikes and webs.</p>
+                    <p><strong className="text-stone-100">Palantír &amp; Rohan Standard:</strong> Zap nearby foes with lightning orbs, or knock enemies away with a 2x-score cavalry charge and ward.</p>
+                    <p><strong className="text-stone-100">Galadhrim Bow &amp; Durin Hammer:</strong> Loose rapid arrow volleys or hurl brick-crushing hammers &amp; seismic Ground Slams.</p>
+                    <p><strong className="text-stone-100">Shadowfax, Mallorn &amp; White Staff:</strong> Trample foes at sprint speed, transmute enemies into coins, or fire piercing lightning while hovering.</p>
+                    <p><strong className="text-stone-100">Gwaihir, Sting, Lembas &amp; Ent-draught:</strong> Glide &amp; flap, slash in place to parry bolts, or grow giant to smash stone.</p>
                   </div>
 
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Fellowship Heroes &amp; 6 Realms
+                      16 Heroes &amp; 16 Realms
                     </div>
-                    <p><strong className="text-stone-100">Frodo · Samwise:</strong> Frodo wields Sting &amp; extends One Ring stealth (+2.5s); Sam starts with 4 lives, Shire Pan &amp; 40% longer buffs.</p>
-                    <p><strong className="text-stone-100">Legolas · Gimli:</strong> Legolas leaps highest with Elven bows; Gimli hits hardest with throwing axes &amp; wide clears.</p>
-                    <p><strong className="text-stone-100">Aragorn · Gandalf:</strong> Aragorn begins every realm with a Kingsfoil Ward &amp; long sword reach; Gandalf hovers gently in mid-air.</p>
-                    <p><strong className="text-emerald-300">Rock Smash &amp; Pipes (▼):</strong> Jump beneath bricks or stone steps in any form to shatter them; press Down / S on ▼ pipes to enter vaults.</p>
-                    <p><strong className="text-amber-200">New Foes:</strong> Warg Riders pounce fast; Bomber Orcs detonate on defeat (shattering bricks &amp; foes); Cave Trolls take 3 hits and hurl boulders.</p>
-                    <p><strong className="text-stone-100">Realms 1-1 to 1-6:</strong> Shire (Lobelia) → Mirkwood (Giant Spider) → Lake-town (Master) → Moria (Balrog) → Isengard (Saruman) → Mount Doom (Sauron).</p>
+                    <p><strong className="text-stone-100">Frodo · Samwise · Merry · Pippin:</strong> Small &amp; stealthy — enemies ignore Hobbits until close, balanced by lighter direct blows. Frodo extends the One Ring; Sam starts with 4 lives; Merry has an air-hop; Pippin finds extra coins.</p>
+                    <p><strong className="text-stone-100">Legolas · Gimli · Aragorn · Gandalf:</strong> Legolas sprints fastest and leaps highest; Gimli&apos;s jump &amp; landing throw nearby foes far away (or crush them in Mithril Mail); Aragorn deals 2x strength &amp; wider reach; Gandalf hovers far longer in mid-air.</p>
+                    <p><strong className="text-stone-100">Boromir · Éowyn · Galadriel:</strong> Boromir&apos;s shield blocks up to 5 thrown weapons; Éowyn slips past foes semi-stealthily while hitting Nazgûl &amp; bosses harder; Galadriel scatters lesser foes in terror unless hazards, water, or lava block their retreat.</p>
+                    <p><strong className="text-stone-100">Fëanor · Fingolfin · Lúthien · Túrin · Eärendil:</strong> Noldor kings wield innate blades and soak melee hits (not thrown missiles) while drawing crowds; Lúthien fades until close and walks through sleeping foes; Túrin holds 6 lives &amp; shockwave actions against unending hordes; Eärendil dazzles foes &amp; drops star-sparks while glowing like a beacon.</p>
+                    <p><strong className="text-stone-100">Realms 1-1 to 1-16:</strong> Shire → Mount Doom → Doriath → Fall of Gondolin → Dagor Bragollach → Thangorodrim.</p>
                   </div>
                 </div>
               </div>
@@ -1252,21 +1598,44 @@ export default function App() {
                   ? 'Rocket'
                   : hud.form === 'BLADE'
                     ? 'Slash'
-                    : hud.form === 'WIZARD_WHITE'
-                      ? 'Staff'
-                      : hud.form === 'ISTARI'
-                        ? hud.hero === 'LEGOLAS'
-                          ? 'Bow'
-                          : hud.hero === 'GIMLI'
-                            ? 'Axe'
-                            : hud.hero === 'ARAGORN'
-                              ? 'Blade'
-                              : hud.hero === 'GANDALF'
-                                ? 'Staff'
-                                : hud.hero === 'SAM'
-                                  ? 'Pan'
-                                  : 'Sting'
-                        : 'Action'}
+                    : hud.form === 'NARSIL'
+                      ? 'Narsil'
+                      : hud.form === 'SILMARIL'
+                        ? 'Silmaril'
+                        : hud.form === 'RINGIL'
+                          ? 'Ringil'
+                          : hud.form === 'SPEAR'
+                            ? 'Spear'
+                            : hud.form === 'WIZARD_WHITE'
+                              ? 'Staff'
+                              : hud.form === 'BOW'
+                                ? 'Bow'
+                                : hud.form === 'HAMMER'
+                                  ? 'Hammer'
+                                  : hud.form === 'ISTARI'
+                                    ? hud.hero === 'LEGOLAS'
+                                      ? 'Bow'
+                                      : hud.hero === 'GIMLI'
+                                        ? 'Axe'
+                                        : hud.hero === 'ARAGORN' ||
+                                            hud.hero === 'BOROMIR' ||
+                                            hud.hero === 'EOWYN' ||
+                                            hud.hero === 'MERRY' ||
+                                            hud.hero === 'PIPPIN' ||
+                                            hud.hero === 'FINGOLFIN' ||
+                                            hud.hero === 'TURIN'
+                                          ? 'Blade'
+                                          : hud.hero === 'GANDALF'
+                                            ? 'Staff'
+                                            : hud.hero === 'GALADRIEL' ||
+                                                hud.hero === 'FEANOR' ||
+                                                hud.hero === 'LUTHIEN' ||
+                                                hud.hero === 'EARENDIL'
+                                              ? 'Light'
+                                              : hud.hero === 'SAM'
+                                                ? 'Pan'
+                                                : 'Sting'
+                                    : 'Action'}
               </button>
               <button
                 type="button"

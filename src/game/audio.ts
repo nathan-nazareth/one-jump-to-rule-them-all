@@ -104,6 +104,115 @@ const RING_MELODY: NoteStep[] = [
   { freq: 587.33, dur: 0.11 },
 ];
 
+const HELMS_DEEP_MELODY: NoteStep[] = [
+  { freq: 293.66, dur: 0.24, bass: 73.42 }, // D4
+  { freq: 329.63, dur: 0.18 }, // E4
+  { freq: 349.23, dur: 0.3, bass: 87.31 }, // F4
+  { freq: 440.0, dur: 0.32, bass: 110.0 }, // A4
+  { freq: 392.0, dur: 0.22 }, // G4
+  { freq: 349.23, dur: 0.24, bass: 87.31 }, // F4
+  { freq: 329.63, dur: 0.34, bass: 82.41 }, // E4
+  { freq: 293.66, dur: 0.44, bass: 73.42 }, // D4
+];
+
+const MINAS_TIRITH_MELODY: NoteStep[] = [
+  { freq: 392.0, dur: 0.24, bass: 98.0 }, // G4
+  { freq: 493.88, dur: 0.22 }, // B4
+  { freq: 587.33, dur: 0.34, bass: 146.83 }, // D5
+  { freq: 659.25, dur: 0.24, bass: 164.81 }, // E5
+  { freq: 587.33, dur: 0.28 }, // D5
+  { freq: 493.88, dur: 0.24, bass: 123.47 }, // B4
+  { freq: 440.0, dur: 0.34, bass: 110.0 }, // A4
+  { freq: 587.33, dur: 0.48, bass: 146.83 }, // D5
+];
+
+const RIVENDELL_MELODY: NoteStep[] = [
+  { freq: 523.25, dur: 0.24, bass: 130.81 }, // C5
+  { freq: 659.25, dur: 0.24 }, // E5
+  { freq: 783.99, dur: 0.36, bass: 196.0 }, // G5
+  { freq: 987.77, dur: 0.24 }, // B5
+  { freq: 880.0, dur: 0.36, bass: 220.0 }, // A5
+  { freq: 783.99, dur: 0.24 }, // G5
+  { freq: 659.25, dur: 0.36, bass: 164.81 }, // E5
+  { freq: 587.33, dur: 0.48, bass: 146.83 }, // D5
+];
+
+const FANGORN_MELODY: NoteStep[] = [
+  { freq: 293.66, dur: 0.28, bass: 73.42 }, // D4
+  { freq: 349.23, dur: 0.28 }, // F4
+  { freq: 440.0, dur: 0.42, bass: 110.0 }, // A4
+  { freq: 392.0, dur: 0.28 }, // G4
+  { freq: 329.63, dur: 0.42, bass: 82.41 }, // E4
+  { freq: 293.66, dur: 0.28, bass: 73.42 }, // D4
+  { freq: 261.63, dur: 0.28 }, // C4
+  { freq: 293.66, dur: 0.56, bass: 73.42 }, // D4
+];
+
+const ROHAN_MELODY: NoteStep[] = [
+  { freq: 392.0, dur: 0.22, bass: 98.0 }, // G4
+  { freq: 440.0, dur: 0.22 }, // A4
+  { freq: 523.25, dur: 0.32, bass: 130.81 }, // C5
+  { freq: 587.33, dur: 0.34, bass: 146.83 }, // D5
+  { freq: 659.25, dur: 0.22 }, // E5
+  { freq: 587.33, dur: 0.22, bass: 146.83 }, // D5
+  { freq: 523.25, dur: 0.32 }, // C5
+  { freq: 440.0, dur: 0.44, bass: 110.0 }, // A4
+];
+
+const CIRITH_UNGOL_MELODY: NoteStep[] = [
+  { freq: 246.94, dur: 0.24, bass: 61.74 }, // B3
+  { freq: 261.63, dur: 0.22 }, // C4
+  { freq: 311.13, dur: 0.32, bass: 77.78 }, // Eb4
+  { freq: 293.66, dur: 0.24 }, // D4
+  { freq: 246.94, dur: 0.32, bass: 61.74 }, // B3
+  { freq: 220.0, dur: 0.24, bass: 55.0 }, // A3
+  { freq: 196.0, dur: 0.42, bass: 49.0 }, // G3
+];
+
+const DORIATH_MELODY: NoteStep[] = [
+  { freq: 440.0, dur: 0.26, bass: 110.0 },
+  { freq: 523.25, dur: 0.26 },
+  { freq: 659.25, dur: 0.36, bass: 164.81 },
+  { freq: 783.99, dur: 0.28 },
+  { freq: 739.99, dur: 0.34, bass: 146.83 },
+  { freq: 659.25, dur: 0.26 },
+  { freq: 523.25, dur: 0.36, bass: 130.81 },
+  { freq: 440.0, dur: 0.44, bass: 110.0 },
+];
+
+const GONDOLIN_MELODY: NoteStep[] = [
+  { freq: 587.33, dur: 0.22, bass: 146.83 },
+  { freq: 739.99, dur: 0.22 },
+  { freq: 880.0, dur: 0.32, bass: 220.0 },
+  { freq: 987.77, dur: 0.22 },
+  { freq: 880.0, dur: 0.28, bass: 220.0 },
+  { freq: 739.99, dur: 0.22 },
+  { freq: 659.25, dur: 0.32, bass: 164.81 },
+  { freq: 587.33, dur: 0.44, bass: 146.83 },
+];
+
+const BRAGOLLACH_MELODY: NoteStep[] = [
+  { freq: 261.63, dur: 0.2, bass: 65.41 },
+  { freq: 293.66, dur: 0.18 },
+  { freq: 349.23, dur: 0.28, bass: 87.31 },
+  { freq: 329.63, dur: 0.2 },
+  { freq: 392.0, dur: 0.3, bass: 98.0 },
+  { freq: 349.23, dur: 0.22 },
+  { freq: 311.13, dur: 0.28, bass: 77.78 },
+  { freq: 261.63, dur: 0.38, bass: 65.41 },
+];
+
+const THANGORODRIM_MELODY: NoteStep[] = [
+  { freq: 196.0, dur: 0.2, bass: 98.0 },
+  { freq: 196.0, dur: 0.18 },
+  { freq: 233.08, dur: 0.22, bass: 116.54 },
+  { freq: 261.63, dur: 0.32, bass: 130.81 },
+  { freq: 246.94, dur: 0.22 },
+  { freq: 220.0, dur: 0.24, bass: 110.0 },
+  { freq: 185.0, dur: 0.28, bass: 92.5 },
+  { freq: 196.0, dur: 0.42, bass: 98.0 },
+];
+
 /** Every biome theme plus the Ring invincibility theme. */
 const THEME_MELODIES: Record<BiomeType | 'RING', NoteStep[]> = {
   SHIRE: SHIRE_MELODY,
@@ -111,7 +220,17 @@ const THEME_MELODIES: Record<BiomeType | 'RING', NoteStep[]> = {
   LAKETOWN: LAKETOWN_MELODY,
   MORIA: MORIA_MELODY,
   ISENGARD: ISENGARD_MELODY,
+  RIVENDELL: RIVENDELL_MELODY,
+  FANGORN: FANGORN_MELODY,
+  ROHAN: ROHAN_MELODY,
+  HELMS_DEEP: HELMS_DEEP_MELODY,
+  MINAS_TIRITH: MINAS_TIRITH_MELODY,
+  CIRITH_UNGOL: CIRITH_UNGOL_MELODY,
   MORDOR: MORDOR_MELODY,
+  DORIATH: DORIATH_MELODY,
+  GONDOLIN: GONDOLIN_MELODY,
+  BRAGOLLACH: BRAGOLLACH_MELODY,
+  THANGORODRIM: THANGORODRIM_MELODY,
   RING: RING_MELODY,
 };
 
@@ -252,13 +371,24 @@ export class SoundEngine {
 
       if (step.freq > 0) {
         const leadType: OscillatorType =
-          this.currentTheme === 'SHIRE' || this.currentTheme === 'MIRKWOOD'
+          this.currentTheme === 'SHIRE' ||
+          this.currentTheme === 'MIRKWOOD' ||
+          this.currentTheme === 'RIVENDELL' ||
+          this.currentTheme === 'DORIATH' ||
+          this.currentTheme === 'GONDOLIN'
             ? 'triangle'
-            : this.currentTheme === 'ISENGARD'
+            : this.currentTheme === 'ISENGARD' ||
+                this.currentTheme === 'CIRITH_UNGOL' ||
+                this.currentTheme === 'THANGORODRIM'
               ? 'sawtooth'
               : 'square';
         const leadVol =
-          this.currentTheme === 'SHIRE' || this.currentTheme === 'MIRKWOOD' ? 0.045 : 0.032;
+          this.currentTheme === 'SHIRE' ||
+          this.currentTheme === 'MIRKWOOD' ||
+          this.currentTheme === 'RIVENDELL' ||
+          this.currentTheme === 'DORIATH'
+            ? 0.045
+            : 0.032;
         this.playTone(step.freq, step.dur * 0.85, leadType, leadVol);
       }
       if (step.bass && step.bass > 0) {
@@ -432,6 +562,62 @@ export class SoundEngine {
       notes.forEach((n, i) => {
         this.playTone(n, 0.24, 'triangle', 0.075, undefined, i * 0.09);
       });
+    } else if (biome === 'RIVENDELL') {
+      // Silvery Elven harp & waterfall chime
+      const notes = [523.25, 659.25, 783.99, 987.77, 1318.51];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'triangle', 0.075, undefined, i * 0.09);
+      });
+    } else if (biome === 'FANGORN') {
+      // Deep Ent-horn & rustling forest resonance
+      this.playTone(130.81, 0.34, 'triangle', 0.09);
+      this.playTone(196.0, 0.36, 'triangle', 0.08, undefined, 0.16);
+      this.playTone(261.63, 0.52, 'sawtooth', 0.065, undefined, 0.32);
+    } else if (biome === 'ROHAN') {
+      // Golden Rohirrim horn & fiddle fifths
+      this.playTone(220.0, 0.24, 'sawtooth', 0.08);
+      this.playTone(329.63, 0.28, 'triangle', 0.085, undefined, 0.11);
+      this.playTone(440.0, 0.45, 'triangle', 0.085, undefined, 0.22);
+    } else if (biome === 'HELMS_DEEP') {
+      // Great Horn of Helm Hammerhand echoing across the Hornburg
+      this.playTone(196.0, 0.32, 'sawtooth', 0.085);
+      this.playTone(293.66, 0.36, 'triangle', 0.09, undefined, 0.14);
+      this.playTone(392.0, 0.56, 'sawtooth', 0.08, undefined, 0.28);
+    } else if (biome === 'MINAS_TIRITH') {
+      // Bright White City brass fanfare over Pelennor
+      const notes = [392.0, 523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.24, 'triangle', 0.08, undefined, i * 0.1);
+      });
+    } else if (biome === 'CIRITH_UNGOL') {
+      // Shattering Morgul darkness into starlit victory
+      this.playNoise(0.26, 0.13);
+      const notes = [293.66, 392.0, 587.33, 880.0];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'triangle', 0.08, undefined, i * 0.11);
+      });
+    } else if (biome === 'DORIATH') {
+      const notes = [440.0, 523.25, 659.25, 880.0, 1046.5];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'triangle', 0.075, undefined, i * 0.095);
+      });
+    } else if (biome === 'GONDOLIN') {
+      const notes = [587.33, 739.99, 880.0, 1174.66];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.24, 'triangle', 0.08, undefined, i * 0.095);
+      });
+    } else if (biome === 'BRAGOLLACH') {
+      this.playNoise(0.24, 0.13);
+      const notes = [293.66, 392.0, 523.25, 783.99];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.24, 'sawtooth', 0.075, undefined, i * 0.1);
+      });
+    } else if (biome === 'THANGORODRIM') {
+      this.playNoise(0.45, 0.15);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.28, 'triangle', 0.085, undefined, i * 0.11);
+      });
     } else {
       // Ring rising over Mount Doom
       const notes = [392.0, 440.0, 523.25, 659.25, 783.99];
@@ -564,6 +750,90 @@ export class SoundEngine {
   public trollSlam(): void {
     this.playNoise(0.16, 0.11);
     this.playTone(95, 0.18, 'triangle', 0.1, 42);
+  }
+
+  public hammerThrow(): void {
+    this.playNoise(0.08, 0.08);
+    this.playTone(210, 0.11, 'square', 0.075, 95);
+  }
+
+  public shadowfaxGallop(): void {
+    const notes = [587.33, 783.99, 987.77, 1174.66];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.09, 'triangle', 0.065, undefined, idx * 0.045);
+    });
+  }
+
+  public mallornBloom(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.14, 'triangle', 0.075, undefined, idx * 0.05);
+    });
+  }
+
+  public cloakDash(): void {
+    this.playNoise(0.09, 0.07);
+    this.playTone(480, 0.11, 'triangle', 0.06, 920);
+  }
+
+  public spearThrow(): void {
+    this.playNoise(0.06, 0.06);
+    this.playTone(1040, 0.09, 'triangle', 0.065, 520);
+  }
+
+  public narsilWave(): void {
+    this.playNoise(0.09, 0.08);
+    this.playTone(740, 0.11, 'sawtooth', 0.06, 1380);
+    this.playTone(1110, 0.13, 'triangle', 0.055, 440, 0.03);
+  }
+
+  public palantirPulse(): void {
+    this.playTone(620, 0.1, 'triangle', 0.055, 1240);
+    this.playTone(930, 0.12, 'square', 0.035, 1560, 0.04);
+  }
+
+  public rohanCharge(): void {
+    const notes = [392.0, 493.88, 587.33, 783.99, 987.77];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.11, 'triangle', 0.07, undefined, idx * 0.045);
+    });
+  }
+
+  public silmarilRay(): void {
+    this.playTone(1046.5, 0.08, 'triangle', 0.065, 1975.5);
+    this.playTone(1318.51, 0.11, 'sine', 0.055, 2093.0, 0.03);
+  }
+
+  public ringilSlash(): void {
+    this.playNoise(0.06, 0.07);
+    this.playTone(1180, 0.09, 'sawtooth', 0.055, 480);
+    this.playTone(1480, 0.11, 'triangle', 0.05, 880, 0.02);
+  }
+
+  public vingilotFlight(): void {
+    this.playNoise(0.09, 0.06);
+    this.playTone(440, 0.12, 'triangle', 0.065, 880);
+    this.playTone(659.25, 0.1, 'triangle', 0.05, 1318.5, 0.04);
+  }
+
+  public nauglamirChime(): void {
+    const notes = [587.33, 739.99, 880.0, 1174.66, 1479.98];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.12, 'triangle', 0.07, undefined, idx * 0.045);
+    });
+  }
+
+  public luthienSong(): void {
+    const notes = [659.25, 783.99, 987.77, 1318.51];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.14, 'sine', 0.065, undefined, idx * 0.055);
+    });
+  }
+
+  public morgothRoar(): void {
+    this.playNoise(0.45, 0.18);
+    this.playTone(82, 0.42, 'sawtooth', 0.12, 38);
+    this.playTone(124, 0.36, 'square', 0.08, 48, 0.04);
   }
 
   public death(delay = 0): void {

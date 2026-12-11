@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {GameEngine} from './engine';
 import {LEVELS, TILE_SIZE} from './levels';
-import {TileType} from './types';
+import {TileType, HeroId} from './types';
 import {makeCanvasStub, makeHudCapture, FrameStepper} from './engine.test-helpers';
 
 describe('GameEngine simulation (canvas stubbed)', () => {
@@ -659,8 +659,20 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     engine.destroy();
   });
 
-  it('supports all six Fellowship heroes with distinct perks and clean rendering', () => {
-    const heroes = ['HOBBIT', 'SAM', 'LEGOLAS', 'GIMLI', 'ARAGORN', 'GANDALF'] as const;
+  it('supports all eleven Fellowship heroes with distinct perks and clean rendering', () => {
+    const heroes = [
+      'HOBBIT',
+      'SAM',
+      'MERRY',
+      'PIPPIN',
+      'LEGOLAS',
+      'GIMLI',
+      'ARAGORN',
+      'BOROMIR',
+      'EOWYN',
+      'GALADRIEL',
+      'GANDALF',
+    ] as const;
 
     for (const hero of heroes) {
       const canvas = makeCanvasStub();
@@ -729,7 +741,75 @@ describe('GameEngine simulation (canvas stubbed)', () => {
         expect(hud?.athelasWard).toBe(1);
       }
 
-      if (hero === 'GANDALF') {
+      if (hero === 'BOROMIR') {
+        expect(hud?.athelasWard).toBe(1);
+      }
+
+      if (hero === 'EOWYN') {
+        eng.collectItem({
+          id: 9703,
+          kind: 'FLAME_OF_ANOR',
+          x: eng.player.x,
+          y: eng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: eng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        engine.setInputKey('run', true);
+        stepper.run(2);
+        engine.setInputKey('run', false);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_SPEAR')).toBe(true);
+      }
+
+      if (hero === 'GALADRIEL') {
+        eng.collectItem({
+          id: 9704,
+          kind: 'FLAME_OF_ANOR',
+          x: eng.player.x,
+          y: eng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: eng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        engine.setInputKey('run', true);
+        stepper.run(2);
+        engine.setInputKey('run', false);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_LIGHT')).toBe(true);
+      }
+
+      if (hero === 'MERRY') {
+        eng.collectItem({
+          id: 9705,
+          kind: 'FLAME_OF_ANOR',
+          x: eng.player.x,
+          y: eng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: eng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        engine.setInputKey('run', true);
+        stepper.run(2);
+        engine.setInputKey('run', false);
+        expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_STING')).toBe(true);
+        expect(eng.player.airSpringAvailable).toBe(true);
+      }
+
+      if (hero === 'GANDALF' || hero === 'GALADRIEL') {
         eng.player.y = 120;
         eng.player.vy = 480;
         eng.player.onGround = false;
@@ -742,5 +822,884 @@ describe('GameEngine simulation (canvas stubbed)', () => {
       engine.destroy();
     }
   });
+
+  it('keeps the player stationary when slashing in BLADE form without moving forward', () => {
+    const {engine} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    stepper.run(12);
+
+    eng.collectItem({
+      id: 9801,
+      kind: 'STING_BLADE',
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    expect(eng.player.form).toBe('BLADE');
+
+    eng.player.vx = 0;
+    const startX = eng.player.x;
+    engine.setInputKey('run', true);
+    stepper.run(8);
+    engine.setInputKey('run', false);
+
+    expect(eng.player.slashTimer).toBeGreaterThan(0);
+    expect(eng.player.vx).toBe(0);
+    expect(eng.player.x).toBe(startX);
+    engine.destroy();
+  });
+
+  it('slices enemies overlapping SAW_BLADE hazards in Isengard (1-5)', () => {
+    const {engine} = boot(4);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    stepper.run(5);
+
+    const saw = eng.hazards.find((h: {kind: string}) => h.kind === 'SAW_BLADE');
+    expect(saw).toBeDefined();
+
+    const doomedGoblin = {
+      id: 9810,
+      kind: 'GOBLIN',
+      x: saw.x,
+      y: saw.y - 2,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 26,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: saw.x,
+      homeY: saw.y - 2,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.enemies.push(doomedGoblin);
+
+    eng.updateHazards(1 / 60);
+    expect(doomedGoblin.alive).toBe(false);
+    engine.destroy();
+  });
+
+  it('supports BOW_GALADHRIM, HAMMER_DURIN, SHADOWFAX_GRACE, and GOLD_MALLORN power-ups', () => {
+    const {engine, capture} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    stepper.run(5);
+
+    const itemStub = (id: number, kind: string) => ({
+      id,
+      kind,
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+
+    // Bow of the Galadhrim -> BOW form & PLAYER_ARROW projectile
+    eng.collectItem(itemStub(9901, 'BOW_GALADHRIM'));
+    expect(capture.get()?.form).toBe('BOW');
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_ARROW')).toBe(true);
+
+    // Hammer of Durin -> HAMMER form & PLAYER_HAMMER projectile
+    eng.collectItem(itemStub(9902, 'HAMMER_DURIN'));
+    expect(capture.get()?.form).toBe('HAMMER');
+    eng.player.fireCooldown = 0;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_HAMMER')).toBe(true);
+
+    // Grace of Shadowfax -> HUD timer + high-speed enemy trample
+    eng.collectItem(itemStub(9903, 'SHADOWFAX_GRACE'));
+    expect(capture.get()?.shadowfaxSeconds).toBeGreaterThan(0);
+    const trampleTarget = {
+      id: 99031,
+      kind: 'GOBLIN',
+      x: eng.player.x + 12,
+      y: eng.player.y + eng.player.height - 26,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 26,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: eng.player.x + 12,
+      homeY: eng.player.y + eng.player.height - 26,
+      actionTimer: 0,
+      hp: 1,
+      maxHp: 1,
+    };
+    eng.enemies = [trampleTarget];
+    eng.player.vx = 360;
+    eng.player.invulnTimer = 0;
+    eng.updateEnemies(1 / 60);
+    expect(trampleTarget.alive).toBe(false);
+
+    // Golden Mallorn Bough -> grants ward shield & transmutes nearby goblin
+    eng.enemies = [
+      {
+        id: 9904,
+        kind: 'GOBLIN',
+        x: eng.player.x + 90,
+        y: eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 26,
+        height: 26,
+        facing: -1,
+        alive: true,
+        squished: false,
+        squishTimer: 0,
+        shellMoving: false,
+        onGround: true,
+        animTime: 0,
+        homeX: eng.player.x + 90,
+        homeY: eng.player.y,
+        actionTimer: 0,
+        hp: 1,
+        maxHp: 1,
+      },
+    ];
+    const worldCoinsBefore = eng.coins.length;
+    eng.collectItem(itemStub(9905, 'GOLD_MALLORN'));
+    expect(eng.enemies[0].alive).toBe(false);
+    expect(eng.coins.length).toBeGreaterThanOrEqual(worldCoinsBefore + 2);
+    expect(capture.get()?.athelasWard).toBeGreaterThanOrEqual(1);
+
+    engine.destroy();
+  });
+
+  it('supports ELVEN_CLOAK, AEGLOS_SPEAR, NARSIL_SHARD, PALANTIR_ORB, ROHAN_STANDARD, BOUNCE_PAD, and WITCH_KING', () => {
+    const {engine, capture} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    stepper.run(5);
+
+    const itemStub = (id: number, kind: string) => ({
+      id,
+      kind,
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+
+    // Spear of Aeglos -> SPEAR form & PLAYER_SPEAR projectile
+    eng.collectItem(itemStub(9951, 'AEGLOS_SPEAR'));
+    expect(capture.get()?.form).toBe('SPEAR');
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_SPEAR')).toBe(true);
+
+    // Narsil Flame-Sword -> NARSIL form & stationary PLAYER_NARSIL wave
+    eng.collectItem(itemStub(9952, 'NARSIL_SHARD'));
+    expect(capture.get()?.form).toBe('NARSIL');
+    eng.player.fireCooldown = 0;
+    eng.player.vx = 0;
+    const xBeforeNarsil = eng.player.x;
+    engine.setInputKey('run', true);
+    stepper.run(3);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.player.x).toBe(xBeforeNarsil);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_NARSIL')).toBe(true);
+
+    // Elven Cloak -> HUD timer + mid-air dash (triggered by pressing Action/'run' in mid-air)
+    eng.collectItem(itemStub(9953, 'ELVEN_CLOAK'));
+    expect(capture.get()?.cloakSeconds).toBeGreaterThan(0);
+    eng.player.onGround = false;
+    eng.player.y = 240;
+    eng.player.vy = 40;
+    eng.player.cloakDashReady = true;
+    eng.player.facing = 1;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(Math.abs(eng.player.vx)).toBeGreaterThanOrEqual(250);
+
+    // Palantir Seeing-Stone -> HUD timer + zaps nearby foe
+    eng.enemies = [
+      {
+        id: 9954,
+        kind: 'CORSAIR',
+        x: eng.player.x + 80,
+        y: eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 26,
+        height: 30,
+        facing: -1,
+        alive: true,
+        squished: false,
+        squishTimer: 0,
+        shellMoving: false,
+        onGround: true,
+        animTime: 0,
+        homeX: eng.player.x + 80,
+        homeY: eng.player.y,
+        actionTimer: 0,
+        hp: 1,
+        maxHp: 1,
+      },
+    ];
+    eng.collectItem(itemStub(9955, 'PALANTIR_ORB'));
+    expect(capture.get()?.palantirSeconds).toBeGreaterThan(0);
+    eng.player.palantirZapTimer = 0.01;
+    stepper.run(3);
+    expect(eng.enemies[0].alive).toBe(false);
+
+    // Standard of Rohan -> HUD timer + knockback & ward
+    eng.collectItem(itemStub(9956, 'ROHAN_STANDARD'));
+    expect(capture.get()?.rohanSeconds).toBeGreaterThan(0);
+    expect(capture.get()?.athelasWard).toBeGreaterThanOrEqual(1);
+
+    // Bounce Pad launches the hero upward cleanly
+    const bCol = 8;
+    const bRow = 12;
+    eng.tiles[bRow][bCol] = TileType.BOUNCE_PAD;
+    eng.player.x = bCol * TILE_SIZE + 2;
+    eng.player.y = bRow * TILE_SIZE + 10 - eng.player.height;
+    eng.player.vy = 140;
+    eng.player.onGround = false;
+    stepper.run(5);
+    expect(eng.player.vy).toBeLessThan(-500);
+
+    engine.destroy();
+
+    // Cirith Ungol (1-11, stage 10) spawns the Witch-king boss and exposes activeBoss HUD near the bridge
+    const cu = boot(10);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const cuEng = cu.engine as any;
+    const wk = cuEng.enemies.find((e: {kind: string}) => e.kind === 'WITCH_KING');
+    expect(wk).toBeDefined();
+    cuEng.player.x = wk.x - 160;
+    stepper.run(2);
+    cuEng.render();
+    expect(cu.capture.get()?.activeBoss?.name).toContain('Witch-king');
+    cu.engine.destroy();
+  });
+
+  it('supports all five Silmarillion heroes, First Age relics, Ringil 2x boss cleave, and First Age bosses', () => {
+    const firstAgeHeroes = ['FEANOR', 'FINGOLFIN', 'LUTHIEN', 'TURIN', 'EARENDIL'] as const;
+    for (const hero of firstAgeHeroes) {
+      const canvas = makeCanvasStub();
+      const capture = makeHudCapture();
+      const engine = new GameEngine(canvas, capture.onHudChange);
+      engine.startNewGame(0, hero);
+      engine.startLoop();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      stepper.run(6);
+      eng.render();
+
+      const hud = capture.get();
+      expect(hud?.hero).toBe(hero);
+      expect(hud?.score).not.toBeNaN();
+
+      if (hero === 'FINGOLFIN' || hero === 'TURIN') {
+        expect(hud?.athelasWard).toBeGreaterThanOrEqual(1);
+      }
+
+      if (hero === 'EARENDIL') {
+        eng.player.y = 120;
+        eng.player.vy = 480;
+        eng.player.onGround = false;
+        engine.setInputKey('jump', true);
+        stepper.run(5);
+        expect(eng.player.vy).toBeLessThanOrEqual(200);
+        engine.setInputKey('jump', false);
+      }
+
+      eng.collectItem({
+        id: 9960,
+        kind: 'FLAME_OF_ANOR',
+        x: eng.player.x,
+        y: eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 24,
+        height: 24,
+        emergeY: eng.player.y,
+        emerging: false,
+        onGround: true,
+        animTime: 0,
+      });
+      engine.setInputKey('run', true);
+      stepper.run(2);
+      engine.setInputKey('run', false);
+      expect(eng.projectiles.length).toBeGreaterThan(0);
+      engine.destroy();
+    }
+
+    // Exercise the 5 Silmarillion power-up items
+    {
+      const {engine, capture} = boot(0);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      stepper.run(5);
+      const itemStub = (id: number, kind: string) => ({
+        id,
+        kind,
+        x: eng.player.x,
+        y: eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 24,
+        height: 24,
+        emergeY: eng.player.y,
+        emerging: false,
+        onGround: true,
+        animTime: 0,
+      });
+
+      // Silmaril Jewel -> SILMARIL form & PLAYER_SILMARIL projectile
+      eng.collectItem(itemStub(9971, 'SILMARIL_JEWEL'));
+      expect(capture.get()?.form).toBe('SILMARIL');
+      engine.setInputKey('run', true);
+      stepper.run(2);
+      engine.setInputKey('run', false);
+      stepper.run(1);
+      expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_SILMARIL')).toBe(true);
+
+      // Ringil Blade -> RINGIL form, stationary slash, PLAYER_RINGIL wave, and 2x boss damage
+      eng.collectItem(itemStub(9972, 'RINGIL_BLADE'));
+      expect(capture.get()?.form).toBe('RINGIL');
+      eng.player.fireCooldown = 0;
+      eng.player.vx = 0;
+      const xBeforeRingil = eng.player.x;
+      engine.setInputKey('run', true);
+      stepper.run(2);
+      engine.setInputKey('run', false);
+      stepper.run(1);
+      expect(eng.player.x).toBe(xBeforeRingil);
+      expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_RINGIL')).toBe(true);
+
+      // Wings of Vingilot -> HUD timer & extra flaps
+      eng.collectItem(itemStub(9973, 'VINGILOT_WINGS'));
+      expect(capture.get()?.vingilotSeconds).toBeGreaterThan(0);
+
+      // Nauglamir Necklace -> HUD timer & Mithril armor boost
+      const armorBefore = eng.player.armorHits;
+      eng.collectItem(itemStub(9974, 'NAUGLAMIR_NECKLACE'));
+      expect(capture.get()?.nauglamirSeconds).toBeGreaterThan(0);
+      expect(eng.player.armorHits).toBeGreaterThan(armorBefore);
+
+      // Cloak of Luthien -> HUD timer
+      eng.collectItem(itemStub(9975, 'LUTHIEN_CLOAK'));
+      expect(capture.get()?.luthienSeconds).toBeGreaterThan(0);
+      engine.destroy();
+    }
+
+    // Verify Gothmog (1-14, stage 13), Glaurung (1-15, stage 14), and Morgoth (1-16, stage 15) bosses
+    const bossExpectations: Array<[number, string, string]> = [
+      [13, 'GOTHMOG', 'Gothmog'],
+      [14, 'GLAURUNG', 'Glaurung'],
+      [15, 'MORGOTH', 'Morgoth'],
+    ];
+    for (const [stageIdx, bossKind, bossNamePart] of bossExpectations) {
+      const run = boot(stageIdx);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const bEng = run.engine as any;
+      const boss = bEng.enemies.find((e: {kind: string}) => e.kind === bossKind);
+      expect(boss).toBeDefined();
+      bEng.player.x = boss.x - 150;
+      stepper.run(2);
+      bEng.render();
+      expect(run.capture.get()?.activeBoss?.name).toContain(bossNamePart);
+      if (bossKind === 'MORGOTH') {
+        const hpBefore = boss.hp;
+        bEng.collectItem({
+          id: 9980,
+          kind: 'RINGIL_BLADE',
+          x: bEng.player.x,
+          y: bEng.player.y,
+          vx: 0,
+          vy: 0,
+          width: 24,
+          height: 24,
+          emergeY: bEng.player.y,
+          emerging: false,
+          onGround: true,
+          animTime: 0,
+        });
+        bEng.player.y = boss.y + boss.height * 0.4;
+        bEng.player.x = boss.x - 18;
+        bEng.player.facing = 1;
+        bEng.player.fireCooldown = 0;
+        bEng.performBladeSlashCheck();
+        expect(boss.hp).toBe(hpBefore - 2);
+      }
+      run.engine.destroy();
+    }
+  });
+
+  it('gives each of the 16 heroes distinctive balanced scene mechanics (plusses and negatives)', () => {
+    const startHero = (hero: HeroId, stageIdx = 0) => {
+      const canvas = makeCanvasStub();
+      const capture = makeHudCapture();
+      const engine = new GameEngine(canvas, capture.onHudChange);
+      engine.startNewGame(stageIdx, hero);
+      engine.startLoop();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      return {engine, capture, eng};
+    };
+
+    // 1. Hobbits (Frodo, Sam, Merry, Pippin) are ignored at 160px where Aragorn draws Archer fire
+    {
+      const frodo = startHero('HOBBIT');
+      const aragorn = startHero('ARAGORN');
+      frodo.eng.enemies = [
+        {
+          id: 9801,
+          kind: 'ARCHER',
+          x: frodo.eng.player.x + 170,
+          y: frodo.eng.player.y,
+          vx: -42,
+          vy: 0,
+          width: 24,
+          height: 36,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: frodo.eng.player.x + 170,
+          homeY: frodo.eng.player.y,
+          actionTimer: 0.05,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -42,
+        },
+      ];
+      aragorn.eng.enemies = [
+        {
+          ...frodo.eng.enemies[0],
+          id: 9802,
+          x: aragorn.eng.player.x + 170,
+          y: aragorn.eng.player.y,
+          homeX: aragorn.eng.player.x + 170,
+          homeY: aragorn.eng.player.y,
+        },
+      ];
+      stepper.run(8);
+      expect(frodo.eng.projectiles.some((p: {kind: string}) => p.kind === 'ORC_AXE')).toBe(false);
+      expect(aragorn.eng.projectiles.some((p: {kind: string}) => p.kind === 'ORC_AXE')).toBe(true);
+      frodo.engine.destroy();
+      aragorn.engine.destroy();
+    }
+
+    // 2. Legolas runs faster and jumps noticeably higher than Gandalf
+    {
+      const legolas = startHero('LEGOLAS');
+      const gandalf = startHero('GANDALF');
+      stepper.run(12);
+      const startXLegolas = legolas.eng.player.x;
+      const startXGandalf = gandalf.eng.player.x;
+      legolas.engine.setInputKey('right', true);
+      legolas.engine.setInputKey('run', true);
+      gandalf.engine.setInputKey('right', true);
+      gandalf.engine.setInputKey('run', true);
+      stepper.run(20);
+      expect(legolas.eng.player.x - startXLegolas).toBeGreaterThan(
+        gandalf.eng.player.x - startXGandalf
+      );
+      legolas.engine.setInputKey('right', false);
+      gandalf.engine.setInputKey('right', false);
+
+      legolas.engine.setInputKey('jump', true);
+      gandalf.engine.setInputKey('jump', true);
+      stepper.run(1);
+      // Initial jump impulse for Legolas is far stronger than Gandalf
+      expect(legolas.eng.player.vy).toBeLessThan(gandalf.eng.player.vy - 40);
+      // Gandalf's hangtime: stays aloft significantly longer when falling with Jump held
+      let legolasAirFrames = 0;
+      let gandalfAirFrames = 0;
+      for (let f = 0; f < 90; f++) {
+        stepper.run(1);
+        if (!legolas.eng.player.onGround) legolasAirFrames++;
+        if (!gandalf.eng.player.onGround) gandalfAirFrames++;
+      }
+      expect(gandalfAirFrames).toBeGreaterThan(legolasAirFrames + 10);
+      legolas.engine.destroy();
+      gandalf.engine.destroy();
+    }
+
+    // 3. Gimli's jump throws nearby enemies far away without killing them, UNLESS wearing Mithril Mail
+    {
+      const gimli = startHero('GIMLI');
+      stepper.run(12);
+      const foeX = gimli.eng.player.x + 65;
+      gimli.eng.enemies = [
+        {
+          id: 9810,
+          kind: 'GOBLIN',
+          x: foeX,
+          y: gimli.eng.player.y + gimli.eng.player.height - 28,
+          vx: -58,
+          vy: 0,
+          width: 26,
+          height: 28,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: foeX,
+          homeY: gimli.eng.player.y,
+          actionTimer: 1,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -58,
+        },
+      ];
+      gimli.engine.setInputKey('jump', true);
+      stepper.run(2);
+      gimli.engine.setInputKey('jump', false);
+      expect(gimli.eng.enemies[0].alive).toBe(true);
+      expect(gimli.eng.enemies[0].vx).toBeGreaterThan(300);
+      expect(gimli.eng.enemies[0].vy).toBeLessThan(-200);
+
+      // Settle Gimli back onto ground and equip Mithril Mail: takeoff tremor defeats nearby foes
+      stepper.run(50);
+      gimli.eng.collectItem({
+        id: 9811,
+        kind: 'MITHRIL_MAIL',
+        x: gimli.eng.player.x,
+        y: gimli.eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 24,
+        height: 24,
+        emergeY: gimli.eng.player.y,
+        emerging: false,
+        onGround: true,
+        animTime: 0,
+      });
+      const nearFoeX = gimli.eng.player.x + 55;
+      gimli.eng.enemies.push({
+        id: 9812,
+        kind: 'GOBLIN',
+        x: nearFoeX,
+        y: gimli.eng.player.y + gimli.eng.player.height - 28,
+        vx: -58,
+        vy: 0,
+        width: 26,
+        height: 28,
+        facing: -1,
+        alive: true,
+        squished: false,
+        squishTimer: 0,
+        shellMoving: false,
+        onGround: true,
+        animTime: 0,
+        homeX: nearFoeX,
+        homeY: gimli.eng.player.y,
+        actionTimer: 1,
+        hp: 1,
+        maxHp: 1,
+        baseVx: -58,
+      });
+      gimli.engine.setInputKey('jump', true);
+      stepper.run(2);
+      gimli.engine.setInputKey('jump', false);
+      expect(gimli.eng.enemies[1].alive).toBe(false);
+      gimli.engine.destroy();
+    }
+
+    // 4. Boromir blocks thrown projectiles up to 5 times, then runs out
+    {
+      const boromir = startHero('BOROMIR');
+      stepper.run(4);
+      expect(boromir.capture.get()?.shieldCharges).toBe(5);
+      for (let hit = 1; hit <= 5; hit++) {
+        boromir.eng.player.invulnTimer = 0;
+        boromir.eng.projectiles.push({
+          id: 9820 + hit,
+          kind: 'ORC_AXE',
+          x: boromir.eng.player.x + boromir.eng.player.width / 2,
+          y: boromir.eng.player.y + boromir.eng.player.height / 2,
+          vx: -100,
+          vy: 0,
+          radius: 8,
+          life: 2,
+          bounces: 0,
+        });
+        stepper.run(1);
+        expect(boromir.eng.player.shieldCharges).toBe(5 - hit);
+        expect(boromir.eng.player.athelasWard).toBe(1);
+      }
+      // 6th projectile is no longer blocked by shield (hits Athelas ward)
+      boromir.eng.player.invulnTimer = 0;
+      boromir.eng.projectiles.push({
+        id: 9829,
+        kind: 'ORC_AXE',
+        x: boromir.eng.player.x + boromir.eng.player.width / 2,
+        y: boromir.eng.player.y + boromir.eng.player.height / 2,
+        vx: -100,
+        vy: 0,
+        radius: 8,
+        life: 2,
+        bounces: 0,
+      });
+      stepper.run(1);
+      expect(boromir.eng.player.athelasWard).toBe(0);
+      boromir.engine.destroy();
+    }
+
+    // 5. Galadriel scares small enemies away safely, OR forces them to face her near spikes/lava/water
+    {
+      const galadriel = startHero('GALADRIEL');
+      stepper.run(5);
+      const grid: number[][] = galadriel.eng.tiles;
+      const gCol = Math.floor(galadriel.eng.player.x / TILE_SIZE);
+      // Clear flat safe ground for cols gCol..gCol+12
+      for (let c = gCol; c <= gCol + 12; c++) {
+        grid[13][c] = TileType.GROUND;
+        grid[12][c] = TileType.EMPTY;
+      }
+      const foeCol = gCol + 3;
+      galadriel.eng.enemies = [
+        {
+          id: 9830,
+          kind: 'GOBLIN',
+          x: foeCol * TILE_SIZE,
+          y: 13 * TILE_SIZE - 28,
+          vx: -58,
+          vy: 0,
+          width: 26,
+          height: 28,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: foeCol * TILE_SIZE,
+          homeY: 13 * TILE_SIZE - 28,
+          actionTimer: 1,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -58,
+        },
+      ];
+      stepper.run(3);
+      // Safe ahead -> goblin turns right (away from Galadriel) and flees!
+      expect(galadriel.eng.enemies[0].fleeing).toBe(true);
+      expect(galadriel.eng.enemies[0].facing).toBe(1);
+
+      // Place a spike trap directly ahead of fleeing path -> goblin turns back to face Galadriel!
+      const spikeCol = Math.floor((galadriel.eng.enemies[0].x + galadriel.eng.enemies[0].width + 20) / TILE_SIZE);
+      grid[12][spikeCol] = TileType.SPIKE_TRAP;
+      stepper.run(3);
+      expect(galadriel.eng.enemies[0].cornered).toBe(true);
+      expect(galadriel.eng.enemies[0].fleeing).toBe(false);
+      expect(galadriel.eng.enemies[0].facing).toBe(-1);
+      galadriel.engine.destroy();
+    }
+
+    // 6. Feanor & Fingolfin have innate sword slash and meleeGuard blocks MELEE hits, NOT PROJECTILE missiles
+    {
+      const feanor = startHero('FEANOR');
+      stepper.run(5);
+      expect(feanor.eng.player.form).toBe('HALFLING');
+      expect(feanor.eng.player.meleeGuard).toBe(2);
+
+      // Innate sword slash in HALFLING form!
+      feanor.engine.setInputKey('run', true);
+      stepper.run(2);
+      feanor.engine.setInputKey('run', false);
+      expect(feanor.eng.player.slashTimer).toBeGreaterThan(0);
+
+      // Melee contact consumes meleeGuard while leaving projectiles unguarded
+      feanor.eng.player.invulnTimer = 0;
+      feanor.eng.hurtPlayer('MELEE');
+      expect(feanor.eng.player.meleeGuard).toBe(1);
+      expect(feanor.eng.player.dead).toBe(false);
+
+      feanor.eng.player.invulnTimer = 0;
+      feanor.eng.hurtPlayer('PROJECTILE');
+      // Still 1 meleeGuard untouched, projectile bypassed it and killed Halfling Feanor!
+      expect(feanor.eng.player.meleeGuard).toBe(1);
+      expect(feanor.eng.player.dead).toBe(true);
+      feanor.engine.destroy();
+    }
+
+    // 7. Luthien puts smaller foes to sleep on approach and defeats them by walking through them
+    {
+      const luthien = startHero('LUTHIEN');
+      stepper.run(5);
+      const foeX = luthien.eng.player.x + 95;
+      luthien.eng.enemies = [
+        {
+          id: 9840,
+          kind: 'GOBLIN',
+          x: foeX,
+          y: luthien.eng.player.y + luthien.eng.player.height - 28,
+          vx: -58,
+          vy: 0,
+          width: 26,
+          height: 28,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: foeX,
+          homeY: luthien.eng.player.y,
+          actionTimer: 1,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -58,
+        },
+      ];
+      stepper.run(3);
+      expect(luthien.eng.enemies[0].asleep).toBe(true);
+      expect(luthien.eng.enemies[0].vx).toBe(0);
+
+      // Walk right into sleeping foe -> defeats it cleanly without hurting Luthien!
+      luthien.eng.player.x = luthien.eng.enemies[0].x;
+      luthien.eng.player.luthienTimer = 0;
+      stepper.run(2);
+      expect(luthien.eng.enemies[0].alive).toBe(false);
+      expect(luthien.eng.player.dead).toBe(false);
+      luthien.engine.destroy();
+    }
+
+    // 8. Turin starts with 6 lives, action shockwaves harm nearby foes, and Doom spawns unending hordes
+    {
+      const turin = startHero('TURIN');
+      stepper.run(12);
+      expect(turin.capture.get()?.lives).toBe(6);
+
+      const foeX = turin.eng.player.x + 55;
+      turin.eng.enemies = [
+        {
+          id: 9850,
+          kind: 'GOBLIN',
+          x: foeX,
+          y: turin.eng.player.y + turin.eng.player.height - 28,
+          vx: -58,
+          vy: 0,
+          width: 26,
+          height: 28,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: foeX,
+          homeY: turin.eng.player.y,
+          actionTimer: 1,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -58,
+        },
+      ];
+      turin.engine.setInputKey('jump', true);
+      stepper.run(2);
+      turin.engine.setInputKey('jump', false);
+      expect(turin.eng.enemies[0].alive).toBe(false);
+
+      // Doom of Morgoth spawns new foes automatically over time
+      const countBefore = turin.eng.enemies.length;
+      turin.eng.hordeSpawnTimer = 0.01;
+      stepper.run(4);
+      expect(turin.eng.enemies.length).toBeGreaterThan(countBefore);
+      turin.engine.destroy();
+    }
+
+    // 9. Earendil dazzles close foes and air-hop blasts enemies underneath with Evenstar sparks
+    {
+      const earendil = startHero('EARENDIL');
+      stepper.run(12);
+      earendil.eng.player.phialTimer = 0;
+      const belowX = earendil.eng.player.x + 12;
+      earendil.eng.enemies = [
+        {
+          id: 9860,
+          kind: 'GOBLIN',
+          x: belowX,
+          y: earendil.eng.player.y + earendil.eng.player.height - 28,
+          vx: -58,
+          vy: 0,
+          width: 26,
+          height: 28,
+          facing: -1,
+          alive: true,
+          squished: false,
+          squishTimer: 0,
+          shellMoving: false,
+          onGround: true,
+          animTime: 0,
+          homeX: belowX,
+          homeY: earendil.eng.player.y,
+          actionTimer: 1,
+          hp: 1,
+          maxHp: 1,
+          baseVx: -58,
+        },
+      ];
+      earendil.eng.player.onGround = false;
+      earendil.eng.player.coyoteTimer = 0;
+      earendil.eng.player.y -= 55;
+      earendil.eng.player.airSpringsLeft = 1;
+      earendil.engine.setInputKey('jump', true);
+      stepper.run(2);
+      earendil.engine.setInputKey('jump', false);
+      expect(earendil.eng.enemies[0].alive).toBe(false);
+      earendil.engine.destroy();
+    }
+  });
 });
+
+
 

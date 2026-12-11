@@ -350,6 +350,194 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
         drag: 2.4,
       });
       break;
+
+    case 'BOW_GALADHRIM':
+      addRing('#fde047', 8, 44, 0.34);
+      addBurst(14, ['#fde047', '#f59e0b', '#86efac', '#ffffff'], {
+        shape: 'SPARK',
+        minSpd: 115,
+        maxSpd: 240,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 70,
+        drag: 2.5,
+      });
+      break;
+
+    case 'HAMMER_DURIN':
+      addRing('#f97316', 8, 48, 0.38);
+      addRing('#38bdf8', 4, 30, 0.28);
+      addBurst(16, ['#94a3b8', '#e2e8f0', '#fb923c', '#38bdf8'], {
+        shape: 'SQUARE',
+        minSpd: 95,
+        maxSpd: 225,
+        sizeMin: 4.5,
+        sizeMax: 8,
+        gravity: 340,
+        drag: 2.0,
+      });
+      break;
+
+    case 'SHADOWFAX_GRACE':
+      addRing('#f8fafc', 8, 52, 0.4);
+      addBurst(16, ['#f8fafc', '#e0f2fe', '#bae6fd', '#cbd5e1'], {
+        shape: 'STAR',
+        minSpd: 120,
+        maxSpd: 255,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: -30,
+        drag: 2.2,
+      });
+      break;
+
+    case 'GOLD_MALLORN':
+      addRing('#fbbf24', 10, 62, 0.44);
+      addBurst(16, ['#fbbf24', '#fef08a', '#f59e0b', '#ffffff'], {
+        shape: 'LEAF',
+        minSpd: 85,
+        maxSpd: 215,
+        sizeMin: 5,
+        sizeMax: 8.5,
+        gravity: 85,
+        drag: 2.3,
+      });
+      break;
+
+    case 'ELVEN_CLOAK':
+      addRing('#34d399', 8, 48, 0.38);
+      addBurst(14, ['#34d399', '#6ee7b7', '#a7f3d0', '#38bdf8'], {
+        shape: 'LEAF',
+        minSpd: 90,
+        maxSpd: 210,
+        sizeMin: 5,
+        sizeMax: 8,
+        gravity: 60,
+        drag: 2.6,
+      });
+      break;
+
+    case 'AEGLOS_SPEAR':
+      addRing('#7dd3fc', 8, 48, 0.36);
+      addBurst(16, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff'], {
+        shape: 'SPARK',
+        minSpd: 120,
+        maxSpd: 255,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 90,
+        drag: 2.5,
+      });
+      break;
+
+    case 'NARSIL_SHARD':
+      addRing('#fde047', 10, 56, 0.4);
+      addRing('#f97316', 6, 36, 0.28);
+      addBurst(18, ['#fef08a', '#fde047', '#f59e0b', '#ffffff'], {
+        shape: 'STAR',
+        minSpd: 120,
+        maxSpd: 260,
+        sizeMin: 5,
+        sizeMax: 9,
+        gravity: 60,
+        drag: 2.4,
+      });
+      break;
+
+    case 'PALANTIR_ORB':
+      addRing('#818cf8', 8, 54, 0.42);
+      addBurst(16, ['#6366f1', '#a5b4fc', '#e0e7ff', '#38bdf8'], {
+        shape: 'STAR',
+        minSpd: 85,
+        maxSpd: 215,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: -20,
+        drag: 2.7,
+      });
+      break;
+
+    case 'ROHAN_STANDARD':
+      addRing('#f59e0b', 10, 66, 0.44);
+      addRing('#4ade80', 6, 40, 0.3);
+      addBurst(18, ['#fbbf24', '#fef08a', '#22c55e', '#ffffff'], {
+        shape: 'SPARK',
+        minSpd: 130,
+        maxSpd: 270,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 110,
+        drag: 2.2,
+      });
+      break;
+
+    case 'SILMARIL_JEWEL':
+      addRing('#fef9c3', 10, 64, 0.44);
+      addRing('#38bdf8', 6, 42, 0.32);
+      addBurst(20, ['#ffffff', '#fef08a', '#bae6fd', '#fde047'], {
+        shape: 'STAR',
+        minSpd: 115,
+        maxSpd: 265,
+        sizeMin: 5,
+        sizeMax: 9,
+        gravity: 20,
+        drag: 2.5,
+      });
+      break;
+
+    case 'RINGIL_BLADE':
+      addRing('#38bdf8', 8, 52, 0.38);
+      addRing('#e0f2fe', 4, 34, 0.28);
+      addBurst(16, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff'], {
+        shape: 'SPARK',
+        minSpd: 120,
+        maxSpd: 255,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 80,
+        drag: 2.6,
+      });
+      break;
+
+    case 'VINGILOT_WINGS':
+      addRing('#e0f2fe', 8, 54, 0.4);
+      addBurst(16, ['#f8fafc', '#fde047', '#7dd3fc', '#ffffff'], {
+        shape: 'LEAF',
+        minSpd: 95,
+        maxSpd: 220,
+        sizeMin: 5,
+        sizeMax: 8.5,
+        gravity: -40,
+        drag: 2.2,
+        upwardBias: -95,
+      });
+      break;
+
+    case 'NAUGLAMIR_NECKLACE':
+      addRing('#fbbf24', 10, 58, 0.42);
+      addBurst(18, ['#fbbf24', '#fef08a', '#38bdf8', '#ffffff'], {
+        shape: 'STAR',
+        minSpd: 95,
+        maxSpd: 230,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 80,
+        drag: 2.4,
+      });
+      break;
+
+    case 'LUTHIEN_CLOAK':
+      addRing('#818cf8', 8, 52, 0.42);
+      addBurst(16, ['#a5b4fc', '#e0e7ff', '#38bdf8', '#c084fc'], {
+        shape: 'LEAF',
+        minSpd: 80,
+        maxSpd: 195,
+        sizeMin: 5,
+        sizeMax: 8.5,
+        gravity: 20,
+        drag: 2.6,
+      });
+      break;
   }
 
   return out;
@@ -381,7 +569,11 @@ export function createEnemyDefeatParticles(
       e.kind === 'SARUMAN' ||
       e.kind === 'LOBELIA' ||
       e.kind === 'GIANT_SPIDER' ||
-      e.kind === 'SAURON') &&
+      e.kind === 'WITCH_KING' ||
+      e.kind === 'SAURON' ||
+      e.kind === 'GOTHMOG' ||
+      e.kind === 'GLAURUNG' ||
+      e.kind === 'MORGOTH') &&
     method !== 'CRACK'
   ) {
     // Massive boss eruption!
@@ -392,9 +584,13 @@ export function createEnemyDefeatParticles(
           ? '#38bdf8'
           : e.kind === 'GIANT_SPIDER'
             ? '#a855f7'
-            : e.kind === 'SAURON'
-              ? '#dc2626'
-              : '#f97316';
+            : e.kind === 'WITCH_KING'
+              ? '#6366f1'
+              : e.kind === 'SAURON' || e.kind === 'MORGOTH'
+                ? '#dc2626'
+                : e.kind === 'GLAURUNG'
+                  ? '#84cc16'
+                  : '#f97316';
     const ringSecondary =
       e.kind === 'MASTER' || e.kind === 'LOBELIA'
         ? '#fef08a'
@@ -402,7 +598,11 @@ export function createEnemyDefeatParticles(
           ? '#f8fafc'
           : e.kind === 'GIANT_SPIDER'
             ? '#f87171'
-            : '#fde047';
+            : e.kind === 'WITCH_KING' || e.kind === 'MORGOTH'
+              ? '#c4b5fd'
+              : e.kind === 'GLAURUNG'
+                ? '#fbbf24'
+                : '#fde047';
     out.push(
       {
         x: cx,
@@ -443,9 +643,15 @@ export function createEnemyDefeatParticles(
             ? ['#a855f7', '#4c1d95', '#ef4444', '#cbd5e1']
             : e.kind === 'SARUMAN'
               ? ['#f8fafc', '#cbd5e1', '#38bdf8', '#7dd3fc', '#1c1917']
-              : e.kind === 'SAURON'
-                ? ['#dc2626', '#f97316', '#fbbf24', '#18181b', '#52525b']
-                : ['#f97316', '#fde047', '#dc2626', '#292524', '#57534e'];
+              : e.kind === 'WITCH_KING'
+                ? ['#6366f1', '#312e81', '#e2e8f0', '#a855f7', '#18181b']
+                : e.kind === 'SAURON'
+                  ? ['#dc2626', '#f97316', '#fbbf24', '#18181b', '#52525b']
+                  : e.kind === 'GLAURUNG'
+                    ? ['#65a30d', '#f97316', '#fbbf24', '#166534', '#fde047']
+                    : e.kind === 'MORGOTH'
+                      ? ['#fef08a', '#38bdf8', '#ef4444', '#18181b', '#ffffff']
+                      : ['#f97316', '#fde047', '#dc2626', '#292524', '#57534e'];
     for (let i = 0; i < 34; i++) {
       const angle = randRange(0, Math.PI * 2);
       const spd = randRange(90, 290);
@@ -507,6 +713,33 @@ export function createEnemyDefeatParticles(
       break;
     case 'RINGWRAITH':
       palette = ['#09090b', '#3f3f46', '#7c3aed', '#ef4444'];
+      break;
+    case 'CORSAIR':
+      palette = ['#0f172a', '#b91c1c', '#fbbf24', '#e2e8f0'];
+      break;
+    case 'EASTERLING':
+      palette = ['#b45309', '#f59e0b', '#991b1b', '#fef08a'];
+      break;
+    case 'URUK_BERSERKER':
+      palette = ['#dc2626', '#450a0a', '#94a3b8', '#f8fafc'];
+      break;
+    case 'FELL_BEAST':
+      palette = ['#1e1b4b', '#334155', '#64748b', '#ef4444'];
+      break;
+    case 'CAVE_DRAKE':
+      palette = ['#15803d', '#84cc16', '#f97316', '#fde047'];
+      break;
+    case 'WEREWOLF':
+      palette = ['#475569', '#1e293b', '#ef4444', '#cbd5e1'];
+      break;
+    case 'VAMPIRE_BAT':
+      palette = ['#312e81', '#18181b', '#f43f5e', '#c4b5fd'];
+      break;
+    case 'UNGOLIANT_SPAWN':
+      palette = ['#1e1b4b', '#581c87', '#a855f7', '#ef4444'];
+      break;
+    case 'COLD_DRAKE':
+      palette = ['#0284c7', '#7dd3fc', '#e0f2fe', '#94a3b8'];
       break;
     default:
       palette = ['#f97316', '#fde047', '#cbd5e1'];
@@ -773,6 +1006,192 @@ export function createAmbientParticle(
     };
   }
 
+  if (biome === 'HELMS_DEEP') {
+    const life = randRange(0.55, 1.05);
+    return {
+      x,
+      y: randRange(4, 48),
+      vx: randRange(-55, -25),
+      vy: randRange(210, 320),
+      size: randRange(2, 3.5),
+      endSize: 1.5,
+      color: pick(['#93c5fd', '#cbd5e1', '#60a5fa']),
+      life,
+      maxLife: life,
+      gravity: 40,
+      drag: 0.05,
+      shape: 'SPARK',
+      glow: false,
+    };
+  }
+
+  if (biome === 'MINAS_TIRITH') {
+    const life = randRange(1.9, 3.1);
+    return {
+      x,
+      y: randRange(18, viewHeight - 100),
+      vx: randRange(12, 38),
+      vy: randRange(8, 28),
+      size: randRange(3, 5.5),
+      endSize: 1.2,
+      color: pick(['#f8fafc', '#fef08a', '#bae6fd']),
+      life,
+      maxLife: life,
+      gravity: 8,
+      drag: 0.4,
+      shape: 'LEAF',
+      glow: true,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-5, 5),
+    };
+  }
+
+  if (biome === 'RIVENDELL') {
+    const life = randRange(2.0, 3.4);
+    return {
+      x,
+      y: randRange(16, 90),
+      vx: randRange(10, 28),
+      vy: randRange(16, 36),
+      size: randRange(4, 6.5),
+      endSize: 1.5,
+      color: pick(['#fbbf24', '#f97316', '#fef08a', '#38bdf8']),
+      life,
+      maxLife: life,
+      gravity: 6,
+      drag: 0.5,
+      shape: 'LEAF',
+      glow: false,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-4, 4),
+    };
+  }
+
+  if (biome === 'FANGORN') {
+    const life = randRange(2.0, 3.2);
+    return {
+      x,
+      y: randRange(26, viewHeight - 90),
+      vx: randRange(-14, 16),
+      vy: randRange(10, 26),
+      size: randRange(3.5, 6),
+      endSize: 1.2,
+      color: pick(['#4ade80', '#16a34a', '#a3e635', '#fde047']),
+      life,
+      maxLife: life,
+      gravity: 5,
+      drag: 0.5,
+      shape: Math.random() < 0.5 ? 'LEAF' : 'EMBER',
+      glow: true,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-4, 4),
+    };
+  }
+
+  if (biome === 'ROHAN') {
+    const life = randRange(1.4, 2.4);
+    return {
+      x,
+      y: randRange(30, viewHeight - 80),
+      vx: randRange(-55, -24),
+      vy: randRange(-6, 14),
+      size: randRange(3, 5.5),
+      endSize: 1,
+      color: pick(['#fde047', '#facc15', '#bef264', '#fef9c3']),
+      life,
+      maxLife: life,
+      gravity: 4,
+      drag: 0.25,
+      shape: 'LEAF',
+      glow: false,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-6, 6),
+    };
+  }
+
+  if (biome === 'CIRITH_UNGOL') {
+    const life = randRange(1.5, 2.6);
+    return {
+      x,
+      y: randRange(20, viewHeight - 80),
+      vx: randRange(-12, 12),
+      vy: randRange(-20, 12),
+      size: randRange(2.5, 4.5),
+      endSize: 1,
+      color: pick(['#a855f7', '#6ee7b7', '#c084fc']),
+      life,
+      maxLife: life,
+      gravity: -4,
+      drag: 0.6,
+      shape: 'EMBER',
+      glow: true,
+    };
+  }
+
+  if (biome === 'DORIATH') {
+    const life = randRange(2.0, 3.2);
+    return {
+      x,
+      y: randRange(18, viewHeight - 85),
+      vx: randRange(-14, 14),
+      vy: randRange(-16, 18),
+      size: randRange(3, 5.5),
+      endSize: 1.2,
+      color: pick(['#a5b4fc', '#e0e7ff', '#67e8f9', '#818cf8']),
+      life,
+      maxLife: life,
+      gravity: -2,
+      drag: 0.5,
+      shape: Math.random() < 0.45 ? 'STAR' : 'EMBER',
+      glow: true,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-4, 4),
+    };
+  }
+
+  if (biome === 'GONDOLIN') {
+    const life = randRange(1.8, 3.0);
+    return {
+      x,
+      y: randRange(14, 100),
+      vx: randRange(-16, 18),
+      vy: randRange(16, 36),
+      size: randRange(3, 5.5),
+      endSize: 1.2,
+      color: pick(['#ffffff', '#bae6fd', '#fde047', '#f8fafc']),
+      life,
+      maxLife: life,
+      gravity: 6,
+      drag: 0.45,
+      shape: Math.random() < 0.45 ? 'STAR' : 'SPARK',
+      glow: true,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-5, 5),
+    };
+  }
+
+  if (biome === 'BRAGOLLACH' || biome === 'THANGORODRIM') {
+    const life = randRange(1.2, 2.2);
+    return {
+      x,
+      y: viewHeight - randRange(8, 70),
+      vx: randRange(-26, 22),
+      vy: -randRange(32, 68),
+      size: randRange(2.5, 5),
+      endSize: 1,
+      color:
+        biome === 'THANGORODRIM'
+          ? pick(['#ef4444', '#dc2626', '#fbbf24', '#94a3b8'])
+          : pick(['#f97316', '#fbbf24', '#ef4444', '#fef08a']),
+      life,
+      maxLife: life,
+      gravity: -14,
+      drag: 0.35,
+      shape: 'EMBER',
+      glow: true,
+    };
+  }
+
   // SHIRE: drifting golden pollen & green leaves
   const life = randRange(2.0, 3.2);
   const isLeaf = Math.random() < 0.38;
@@ -852,17 +1271,23 @@ export function createRockBreakParticles(
   biome: BiomeType
 ): Particle[] {
   const palette: readonly string[] =
-    biome === 'MORIA'
+    biome === 'MORIA' || biome === 'DORIATH'
       ? ['#64748b', '#475569', '#94a3b8']
-      : biome === 'MORDOR'
+      : biome === 'MORDOR' || biome === 'BRAGOLLACH' || biome === 'THANGORODRIM'
         ? ['#57534e', '#44403c', '#292524']
         : biome === 'ISENGARD'
           ? ['#3f3f46', '#52525b', '#27272a']
-          : biome === 'MIRKWOOD'
-            ? ['#57534e', '#44403c', '#78716c']
-            : biome === 'LAKETOWN'
-              ? ['#92400e', '#78350f', '#b45309']
-              : ['#b45309', '#92400e', '#d97706'];
+          : biome === 'HELMS_DEEP'
+            ? ['#334155', '#475569', '#1e293b']
+            : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
+              ? ['#f1f5f9', '#e2e8f0', '#cbd5e1']
+              : biome === 'FANGORN' || biome === 'MIRKWOOD'
+                ? ['#57534e', '#44403c', '#78716c']
+                : biome === 'CIRITH_UNGOL'
+                  ? ['#334155', '#1e1b4b', '#4c1d95']
+                  : biome === 'LAKETOWN' || biome === 'ROHAN'
+                    ? ['#92400e', '#78350f', '#b45309']
+                    : ['#b45309', '#92400e', '#d97706'];
 
   const out: Particle[] = [
     {
@@ -1074,5 +1499,45 @@ export function createFireExplosionParticles(
     });
   }
 
+  return out;
+}
+
+export function createBouncePadParticles(cx: number, cy: number): Particle[] {
+  const out: Particle[] = [
+    {
+      x: cx,
+      y: cy,
+      vx: 0,
+      vy: 0,
+      size: 6,
+      endSize: 42,
+      color: '#34d399',
+      life: 0.3,
+      maxLife: 0.3,
+      gravity: 0,
+      shape: 'RING',
+      glow: true,
+    },
+  ];
+  for (let i = 0; i < 12; i++) {
+    const angle = -Math.PI * 0.12 - Math.random() * Math.PI * 0.76;
+    const spd = randRange(120, 240);
+    const life = randRange(0.28, 0.52);
+    out.push({
+      x: cx + randRange(-10, 10),
+      y: cy,
+      vx: Math.cos(angle) * spd,
+      vy: Math.sin(angle) * spd,
+      size: randRange(4, 7),
+      endSize: 1,
+      color: pick(['#34d399', '#fde047', '#fef08a', '#6ee7b7']),
+      life,
+      maxLife: life,
+      gravity: 360,
+      drag: 1.8,
+      shape: i % 2 === 0 ? 'STAR' : 'SPARK',
+      glow: true,
+    });
+  }
   return out;
 }

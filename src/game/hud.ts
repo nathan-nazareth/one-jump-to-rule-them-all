@@ -22,6 +22,18 @@ export function formTierFor(form: PowerUpForm, player: PlayerState): number {
       return player.sizeBonus + 1;
     case 'WIZARD_WHITE':
       return player.wizardLevel || 1;
+    case 'BOW':
+      return player.bowLevel || 1;
+    case 'HAMMER':
+      return player.hammerLevel || 1;
+    case 'SPEAR':
+      return player.spearLevel || 1;
+    case 'NARSIL':
+      return player.narsilLevel || 1;
+    case 'SILMARIL':
+      return player.silmarilLevel || 1;
+    case 'RINGIL':
+      return player.ringilLevel || 1;
     default:
       return 1;
   }
