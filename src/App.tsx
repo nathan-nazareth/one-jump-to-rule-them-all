@@ -13,17 +13,18 @@ import {
   Gem,
   Heart,
   Leaf,
-  Magnet,
   Megaphone,
   Moon,
   Pause,
   Play,
   Rocket,
   RotateCcw,
+  Settings,
   Shield,
   Sparkles,
   Sun,
   Sword,
+  Trash2,
   TreePine,
   Trophy,
   Volume2,
@@ -37,8 +38,13 @@ import { BossHealthBar } from './components/BossHealthBar';
 import { PowerUpCodex } from './components/PowerUpCodex';
 import { GameEngine } from './game/engine';
 import { LEVELS, VIEW_HEIGHT, VIEW_WIDTH } from './game/levels';
-import { loadStageRanks } from './game/storage';
-import { HeroId, HudSnapshot, InputState, StageRank } from './game/types';
+import {
+  DEFAULT_GAME_SETTINGS,
+  loadGameSettings,
+  loadStageRanks,
+  saveGameSettings,
+} from './game/storage';
+import { GameSettings, HeroId, HudSnapshot, InputState, StageRank } from './game/types';
 
 const INITIAL_HUD: HudSnapshot = {
   gameState: 'TITLE_MENU',
@@ -57,9 +63,9 @@ const INITIAL_HUD: HudSnapshot = {
   sizeBonus: 0,
   hasRing: false,
   ringSeconds: 0,
-  hasMagnet: false,
-  magnetSeconds: 0,
   armorHits: 0,
+  mithrilMastery: 0,
+  showRunePreview: false,
   rocketReady: false,
   eagleFlaps: 0,
   giantSeconds: 0,
@@ -73,9 +79,16 @@ const INITIAL_HUD: HudSnapshot = {
   cloakSeconds: 0,
   palantirSeconds: 0,
   rohanSeconds: 0,
-  vingilotSeconds: 0,
   nauglamirSeconds: 0,
   luthienSeconds: 0,
+  mirrorSeconds: 0,
+  beornSeconds: 0,
+  radagastSeconds: 0,
+  elendilSeconds: 0,
+  bombadilSeconds: 0,
+  ereborSeconds: 0,
+  manweSeconds: 0,
+  feverSeconds: 0,
   muted: false,
   inSubArea: false,
   defeatedEnemies: 0,
@@ -96,7 +109,6 @@ const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   HALFLING: 'Halfling',
   LEMBAS: 'Elven Cloak',
   ISTARI: 'Hero Relic',
-  SPRING: 'Spring Boots',
   ROCKET: 'Firework Rocket',
   MITHRIL: 'Mithril Mail',
   EAGLE: 'Gwaihir Wings',
@@ -108,6 +120,34 @@ const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   NARSIL: 'Narsil Flame',
   SILMARIL: 'Silmaril Jewel',
   RINGIL: 'Ringil Blade',
+  BOOMERANG: 'Dwarven Hatchet',
+  FROST_ORB: 'Mithrim Frost Orb',
+  GROND: 'Grond Siege Mace',
+};
+
+const ISTARI_WEAPON_LABEL: Record<HeroId, string> = {
+  HOBBIT: 'Sting Wave',
+  SAM: 'Shire Pan',
+  LEGOLAS: 'Elven Bow',
+  GIMLI: 'Dwarven Axe',
+  ARAGORN: 'Andúril Wave',
+  GANDALF: 'Wizard Bolt',
+  BOROMIR: 'Gondor Blade',
+  EOWYN: 'Shieldmaiden Slash',
+  MERRY: 'Barrow Blade',
+  PIPPIN: 'Barrow Blade',
+  GALADRIEL: 'Nenya Starlight',
+  FEANOR: 'Silmaril Rays',
+  FINGOLFIN: 'Ringil Cleave',
+  LUTHIEN: 'Starlight Ray',
+  TURIN: 'Gurthang Wave',
+  EARENDIL: 'Starlight Ray',
+  THORIN: 'Orcrist Hammer',
+  ELROND: 'Vilya Starlight',
+  GLORFINDEL: 'Asfaloth Blade',
+  FARAMIR: 'Ranger Bow',
+  BARD: 'Black Arrow',
+  BOMBADIL: 'Golden Song',
 };
 
 const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
@@ -127,6 +167,12 @@ const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
   { id: 'LUTHIEN', name: 'Lúthien', perk: '+Shadow Veil · +Sleep & Walk' },
   { id: 'TURIN', name: 'Túrin', perk: '+6 Lives · +Action Shock · -Hordes' },
   { id: 'EARENDIL', name: 'Eärendil', perk: '+Dazzle · +Star-Hop · -Beacon' },
+  { id: 'THORIN', name: 'Thorin Oakenshield', perk: '+Hammers · +2x Armor · -Heavy' },
+  { id: 'ELROND', name: 'Lord Elrond', perk: '+Phial · +Kingsfoil Ward · -Slow' },
+  { id: 'GLORFINDEL', name: 'Glorfindel', perk: '+Agile · +Wraithbane · -Seen Far' },
+  { id: 'FARAMIR', name: 'Faramir', perk: '+Stealthy · +Ranger Bow · -Light' },
+  { id: 'BARD', name: 'Bard the Bowman', perk: '+Fast Arrows · +Dragonbane · -Armored' },
+  { id: 'BOMBADIL', name: 'Tom Bombadil', perk: '+Trap-Proof · +Dazzle · -Weak Blows' },
 ];
 
 function HeroPortrait({ hero }: { hero: HeroId }) {
@@ -342,13 +388,88 @@ function HeroPortrait({ hero }: { hero: HeroId }) {
           <ellipse cx="23" cy="13" rx="2.5" ry="5" fill="#f8fafc" />
         </>
       )}
+      {hero === 'THORIN' && (
+        <>
+          <rect x="5" y="19" width="18" height="8" fill="#1e293b" />
+          <rect x="7" y="19" width="14" height="8" fill="#1d4ed8" />
+          <rect x="8" y="6" width="12" height="13" fill="#09090b" />
+          <rect x="9" y="9" width="10" height="9" fill="#f3c69f" />
+          <rect x="8" y="4" width="12" height="3.5" fill="#fbbf24" />
+          <rect x="13" y="3" width="2.5" height="2" fill="#e0f2fe" />
+          <rect x="7" y="15" width="14" height="11" fill="#334155" />
+          <rect x="10" y="16" width="8" height="7" fill="#64748b" />
+          <rect x="10.5" y="11" width="2" height="2" fill="#1c1917" />
+          <rect x="15.5" y="11" width="2" height="2" fill="#1c1917" />
+          <rect x="22" y="6" width="2" height="12" fill="#7dd3fc" />
+        </>
+      )}
+      {hero === 'ELROND' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#4338ca" />
+          <rect x="7" y="6" width="14" height="14" fill="#334155" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="8" y="5" width="12" height="2.5" fill="#cbd5e1" />
+          <rect x="13" y="3" width="2.5" height="2.5" fill="#38bdf8" />
+          <rect x="11" y="12" width="2" height="2" fill="#38bdf8" />
+          <rect x="15" y="12" width="2" height="2" fill="#38bdf8" />
+          <circle cx="23" cy="14" r="2.2" fill="#38bdf8" />
+        </>
+      )}
+      {hero === 'GLORFINDEL' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#cbd5e1" />
+          <rect x="8" y="20" width="12" height="7" fill="#f59e0b" />
+          <rect x="6" y="6" width="16" height="15" fill="#fde047" />
+          <rect x="9" y="9" width="10" height="10" fill="#fce7d6" />
+          <rect x="8" y="5" width="12" height="2.5" fill="#fbbf24" />
+          <rect x="11" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12" width="2" height="2" fill="#0284c7" />
+          <rect x="22" y="5" width="2" height="13" fill="#fef08a" />
+        </>
+      )}
+      {hero === 'FARAMIR' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#14532d" />
+          <rect x="8" y="20" width="12" height="7" fill="#3f6212" />
+          <rect x="7" y="6" width="14" height="13" fill="#3f2e21" />
+          <rect x="9" y="9" width="10" height="10" fill="#f3c69f" />
+          <rect x="10" y="15" width="8" height="3" fill="#57534e" />
+          <rect x="11" y="11.5" width="2" height="2" fill="#334155" />
+          <rect x="15" y="11.5" width="2" height="2" fill="#334155" />
+          <rect x="22" y="5" width="2.5" height="12" fill="#78350f" />
+        </>
+      )}
+      {hero === 'BARD' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#0f172a" />
+          <rect x="8" y="20" width="12" height="7" fill="#1e3a8a" />
+          <rect x="7" y="6" width="14" height="13" fill="#1e293b" />
+          <rect x="9" y="9" width="10" height="10" fill="#f3c69f" />
+          <rect x="11" y="12" width="2" height="2" fill="#334155" />
+          <rect x="15" y="12" width="2" height="2" fill="#334155" />
+          <rect x="22" y="4" width="2" height="14" fill="#09090b" />
+          <polygon points="21,5 23,1 25,5" fill="#38bdf8" />
+        </>
+      )}
+      {hero === 'BOMBADIL' && (
+        <>
+          <rect x="6" y="19" width="16" height="8" fill="#2563eb" />
+          <ellipse cx="14" cy="10" rx="10" ry="2.5" fill="#ca8a04" />
+          <polygon points="8,9 20,9 17,3 11,3" fill="#a16207" />
+          <rect x="18" y="2" width="3" height="6" fill="#38bdf8" />
+          <rect x="9" y="11" width="10" height="8" fill="#f6cdb0" />
+          <rect x="8" y="16" width="12" height="10" fill="#78350f" />
+          <rect x="11" y="12.5" width="2" height="2" fill="#0284c7" />
+          <rect x="15" y="12.5" width="2" height="2" fill="#0284c7" />
+        </>
+      )}
     </svg>
   );
 }
 
 const REALM_CLEAR_META: Record<number, { banner: string; deed: string }> = {
   0: { banner: 'Brandywine Crossed', deed: 'Departed the Shire aboard the Bucklebury Ferry.' },
-  1: { banner: 'Barrels Out of Bond', deed: 'Escaped Thranduil’s Halls down the Forest River.' },
+  1: { banner: 'Necromancer Banished', deed: 'Cast down the Sorcerer of Dol Guldur and escaped down the Forest River.' },
   2: { banner: 'Smaug Struck Down', deed: 'Loosed the Black Arrow from Bard’s Wind-Lance.' },
   3: { banner: 'Out of Khazad-dûm', deed: 'Sounded the East-gate Horn into Dimrill Dale.' },
   4: { banner: 'Orthanc Reclaimed', deed: 'Claimed the Palantír as Fangorn awakens.' },
@@ -358,11 +479,15 @@ const REALM_CLEAR_META: Record<number, { banner: string; deed: string }> = {
   8: { banner: 'Hornburg Held', deed: 'Sounded the Great Horn of Helm Hammerhand at dawn.' },
   9: { banner: 'White City Saved', deed: 'Reclaimed the Court of the Fountain and the White Tree.' },
   10: { banner: 'Watchtower Broken', deed: 'Smote the Witch-king above the abyss of Cirith Ungol.' },
-  11: { banner: 'Ring Unmade', deed: 'Cast the One Ring into the Cracks of Mount Doom — First Age gates open ahead.' },
-  12: { banner: 'Girdle of Melian', deed: 'Entered the starlit Thousand Caves of Menegroth unharmed.' },
-  13: { banner: 'Square of the Fountain', deed: 'Vanquished Gothmog, Lord of Balrogs, at the Fall of Gondolin.' },
-  14: { banner: 'Field of Sudden Flame', deed: 'Outdueled Glaurung the Golden across burning Ard-galen.' },
-  15: { banner: 'Silmarils Hallowed', deed: 'Struck down Morgoth Bauglir beneath Thangorodrim and reclaimed the Crown.' },
+  11: { banner: 'Ring Unmade', deed: 'Cast the One Ring into the Cracks of Mount Doom — great realms await.' },
+  12: { banner: 'Watchtower of Amon Sûl', deed: 'Kindled the beacon fire atop Weathertop against the Wights.' },
+  13: { banner: 'Mirror of Galadriel', deed: 'Walked beneath the golden mallorn canopy of Lothlórien.' },
+  14: { banner: 'Heart of the Mountain', deed: 'Reclaimed the Arkenstone atop the Lonely Mountain throne.' },
+  15: { banner: 'Before the Black Gate', deed: 'Rallied the host of the West at the Morannon against Mordor’s Olog-hai.' },
+  16: { banner: 'Girdle of Melian', deed: 'Entered the starlit Thousand Caves of Menegroth unharmed.' },
+  17: { banner: 'Square of the Fountain', deed: 'Vanquished Gothmog, Lord of Balrogs, at the Fall of Gondolin.' },
+  18: { banner: 'Field of Sudden Flame', deed: 'Outdueled Glaurung the Golden across burning Ard-galen.' },
+  19: { banner: 'Silmarils Hallowed', deed: 'Struck down Morgoth Bauglir beneath Thangorodrim and reclaimed the Crown.' },
 };
 
 const CLEARED_STAGES_KEY = 'fellowship_bros_cleared_stages';
@@ -382,6 +507,9 @@ export default function App() {
   const [selectedHero, setSelectedHero] = useState<HeroId>('HOBBIT');
   const [titleImgError, setTitleImgError] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [confirmResetRecords, setConfirmResetRecords] = useState(false);
+  const [settings, setSettings] = useState<GameSettings>(loadGameSettings);
   const [clearedStages, setClearedStages] = useState<number[]>(() => {
     try {
       const raw = localStorage.getItem(CLEARED_STAGES_KEY);
@@ -418,6 +546,7 @@ export default function App() {
       setHud(snapshot);
     });
     engineRef.current = engine;
+    setSettings(engine.getSettings());
     engine.startLoop();
 
     return () => {
@@ -428,6 +557,8 @@ export default function App() {
 
   const handleStart = useCallback(
     (stageIdx = selectedStage, hero = selectedHero) => {
+      setSettingsOpen(false);
+      setGuideOpen(false);
       engineRef.current?.startNewGame(stageIdx, hero);
     },
     [selectedStage, selectedHero]
@@ -451,10 +582,12 @@ export default function App() {
 
   const handleReturnTitle = useCallback(() => {
     setGuideOpen(false);
+    setSettingsOpen(false);
     engineRef.current?.returnToTitle();
   }, []);
 
   const handleToggleGuide = useCallback(() => {
+    setSettingsOpen(false);
     setGuideOpen((prev) => {
       const next = !prev;
       if (next && engineRef.current?.getState() === 'PLAYING') {
@@ -462,6 +595,43 @@ export default function App() {
       }
       return next;
     });
+  }, []);
+
+  const handleToggleSettings = useCallback(() => {
+    setGuideOpen(false);
+    setConfirmResetRecords(false);
+    setSettingsOpen((prev) => {
+      const next = !prev;
+      if (next && engineRef.current?.getState() === 'PLAYING') {
+        engineRef.current.togglePause();
+      }
+      return next;
+    });
+  }, []);
+
+  const handleUpdateSetting = useCallback((partial: Partial<GameSettings>) => {
+    if (engineRef.current) {
+      const next = engineRef.current.updateSettings(partial);
+      setSettings(next);
+    } else {
+      setSettings((prev) => {
+        const next = { ...DEFAULT_GAME_SETTINGS, ...prev, ...partial };
+        saveGameSettings(next);
+        return next;
+      });
+    }
+  }, []);
+
+  const handleResetStageRecords = useCallback(() => {
+    engineRef.current?.resetStageRecords();
+    setStageRanks({});
+    setClearedStages([]);
+    try {
+      localStorage.removeItem(CLEARED_STAGES_KEY);
+    } catch {
+      // ignore storage failure
+    }
+    setConfirmResetRecords(false);
   }, []);
 
   // Keyboard bindings
@@ -499,6 +669,11 @@ export default function App() {
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
         e.preventDefault();
+        if (settingsOpen) {
+          setSettingsOpen(false);
+          setConfirmResetRecords(false);
+          return;
+        }
         if (guideOpen) {
           setGuideOpen(false);
           return;
@@ -520,6 +695,7 @@ export default function App() {
       }
 
       if (e.code === 'Enter') {
+        if (settingsOpen || guideOpen) return;
         const st = engine.getState();
         if (st === 'TITLE_MENU') {
           e.preventDefault();
@@ -570,7 +746,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [selectedStage, selectedHero, guideOpen]);
+  }, [selectedStage, selectedHero, guideOpen, settingsOpen]);
 
   const setTouchKey = (key: keyof InputState, pressed: boolean) => {
     engineRef.current?.setInputKey(key, pressed);
@@ -642,15 +818,21 @@ export default function App() {
                   hud.hero === 'MERRY' ||
                   hud.hero === 'PIPPIN' ||
                   hud.hero === 'FINGOLFIN' ||
-                  hud.hero === 'TURIN' ? (
+                  hud.hero === 'TURIN' ||
+                  hud.hero === 'THORIN' ||
+                  hud.hero === 'GLORFINDEL' ? (
                     <Sword className="w-4 h-4 text-sky-300" />
                   ) : hud.hero === 'GANDALF' ||
                     hud.hero === 'GALADRIEL' ||
                     hud.hero === 'FEANOR' ||
                     hud.hero === 'LUTHIEN' ||
-                    hud.hero === 'EARENDIL' ? (
+                    hud.hero === 'EARENDIL' ||
+                    hud.hero === 'ELROND' ||
+                    hud.hero === 'BOMBADIL' ? (
                     <Wand2 className="w-4 h-4 text-amber-200" />
-                  ) : hud.hero === 'LEGOLAS' ? (
+                  ) : hud.hero === 'LEGOLAS' ||
+                    hud.hero === 'FARAMIR' ||
+                    hud.hero === 'BARD' ? (
                     <Feather className="w-4 h-4 text-emerald-300" />
                   ) : (
                     <Flame className="w-4 h-4 text-amber-300" />
@@ -663,8 +845,12 @@ export default function App() {
                   <Sword className="w-4 h-4 text-sky-300" />
                 ) : hud.form === 'ROCKET' ? (
                   <Rocket className="w-4 h-4 text-red-400" />
-                ) : hud.form === 'SPRING' ? (
-                  <Zap className="w-4 h-4 text-emerald-400" />
+                ) : hud.form === 'BOOMERANG' ? (
+                  <Sword className="w-4 h-4 text-amber-300" />
+                ) : hud.form === 'FROST_ORB' ? (
+                  <Sparkles className="w-4 h-4 text-cyan-300" />
+                ) : hud.form === 'GROND' ? (
+                  <Flame className="w-4 h-4 text-orange-400" />
                 ) : hud.form === 'EAGLE' ? (
                   <Feather className="w-4 h-4 text-amber-200" />
                 ) : hud.form === 'BLADE' || hud.form === 'NARSIL' ? (
@@ -681,36 +867,7 @@ export default function App() {
                   <Shield className="w-4 h-4 text-emerald-400" />
                 )}
                 <span className="whitespace-nowrap">
-                  {hud.form === 'ISTARI' && hud.hero === 'HOBBIT'
-                    ? 'Sting Wave'
-                    : hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
-                      ? 'Elven Bow'
-                      : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
-                        ? 'Dwarven Axe'
-                        : hud.form === 'ISTARI' && hud.hero === 'ARAGORN'
-                          ? 'Andúril Wave'
-                          : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
-                            ? 'Wizard Bolt'
-                            : hud.form === 'ISTARI' && hud.hero === 'GALADRIEL'
-                              ? 'Nenya Starlight'
-                              : hud.form === 'ISTARI' && hud.hero === 'BOROMIR'
-                                ? 'Gondor Blade'
-                                : hud.form === 'ISTARI' && hud.hero === 'EOWYN'
-                                  ? 'Shieldmaiden Slash'
-                                  : hud.form === 'ISTARI' && (hud.hero === 'MERRY' || hud.hero === 'PIPPIN')
-                                    ? 'Barrow Blade'
-                                    : hud.form === 'ISTARI' && hud.hero === 'FEANOR'
-                                      ? 'Silmaril Rays'
-                                      : hud.form === 'ISTARI' && hud.hero === 'FINGOLFIN'
-                                        ? 'Ringil Cleave'
-                                        : hud.form === 'ISTARI' && hud.hero === 'TURIN'
-                                          ? 'Gurthang Wave'
-                                          : hud.form === 'ISTARI' &&
-                                              (hud.hero === 'LUTHIEN' || hud.hero === 'EARENDIL')
-                                            ? 'Starlight Ray'
-                                            : hud.form === 'ISTARI' && hud.hero === 'SAM'
-                                              ? 'Shire Pan'
-                                              : FORM_LABEL[hud.form]}
+                  {hud.form === 'ISTARI' ? ISTARI_WEAPON_LABEL[hud.hero] : FORM_LABEL[hud.form]}
                   {hud.form === 'ISTARI' ||
                   hud.form === 'BLADE' ||
                   hud.form === 'WIZARD_WHITE' ||
@@ -719,7 +876,10 @@ export default function App() {
                   hud.form === 'SPEAR' ||
                   hud.form === 'NARSIL' ||
                   hud.form === 'SILMARIL' ||
-                  hud.form === 'RINGIL'
+                  hud.form === 'RINGIL' ||
+                  hud.form === 'BOOMERANG' ||
+                  hud.form === 'FROST_ORB' ||
+                  hud.form === 'GROND'
                     ? hud.formTier > 1
                       ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                       : ''
@@ -727,13 +887,9 @@ export default function App() {
                       ? hud.formTier > 1
                         ? ` Mk ${hud.formTier === 2 ? 'II' : 'III'}`
                         : ''
-                      : hud.form === 'SPRING'
-                        ? hud.formTier > 1
-                          ? ` x${hud.formTier}`
-                          : ''
-                        : hud.form === 'LEMBAS' && hud.sizeBonus > 0
-                          ? ` x${hud.sizeBonus + 1}`
-                          : ''}
+                      : hud.form === 'LEMBAS' && hud.sizeBonus > 0
+                        ? ` x${hud.sizeBonus + 1}`
+                        : ''}
                   {hud.form !== 'HALFLING' && hud.form !== 'LEMBAS' && hud.sizeBonus > 0
                     ? ` · Size +${hud.sizeBonus}`
                     : ''}
@@ -743,16 +899,65 @@ export default function App() {
                       : ' · Cooling'
                     : hud.form === 'EAGLE'
                       ? ` · ${hud.eagleFlaps} Flaps`
-                      : hud.form === 'MITHRIL' && hud.armorHits > 0
-                        ? ` · Ward +${hud.armorHits}`
+                      : hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
+                        ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
                         : ''}
                 </span>
               </div>
 
-              {hud.vingilotSeconds > 0 && (
+              {hud.feverSeconds > 0 && (
+                <div className="flex items-center gap-1 text-amber-300 font-bold whitespace-nowrap font-mono-tabular">
+                  <Flame className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Fever 2x {hud.feverSeconds}s</span>
+                </div>
+              )}
+
+              {hud.mirrorSeconds > 0 && (
+                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Shield className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Mirror {hud.mirrorSeconds}s</span>
+                </div>
+              )}
+
+              {hud.beornSeconds > 0 && (
+                <div className="flex items-center gap-1 text-amber-300 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Zap className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Beorn {hud.beornSeconds}s</span>
+                </div>
+              )}
+
+              {hud.radagastSeconds > 0 && (
+                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Feather className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Flock {hud.radagastSeconds}s</span>
+                </div>
+              )}
+
+              {hud.elendilSeconds > 0 && (
                 <div className="flex items-center gap-1 text-sky-100 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Feather className="w-3.5 h-3.5 text-amber-200" />
-                  <span>Vingilot {hud.vingilotSeconds}s</span>
+                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
+                  <span>Elendil {hud.elendilSeconds}s</span>
+                </div>
+              )}
+
+              {hud.bombadilSeconds > 0 && (
+                <div className="flex items-center gap-1 text-yellow-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Sun className="w-3.5 h-3.5 text-yellow-300" />
+                  <span>Song {hud.bombadilSeconds}s</span>
+                </div>
+              )}
+
+              {hud.ereborSeconds > 0 && (
+                <div className="flex items-center gap-1 text-amber-300 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Crown className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Erebor 2x {hud.ereborSeconds}s</span>
+                </div>
+              )}
+
+              {hud.manweSeconds > 0 && (
+                <div className="flex items-center gap-1 text-cyan-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Wind className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Gale {hud.manweSeconds}s</span>
                 </div>
               )}
 
@@ -848,16 +1053,20 @@ export default function App() {
                   <span>Star {hud.ringSeconds}s</span>
                 </div>
               )}
-
-              {hud.hasMagnet && (
-                <div className="flex items-center gap-1 text-sky-300 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Magnet className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Magnet {hud.magnetSeconds}s</span>
-                </div>
-              )}
             </div>
 
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleSettings}
+                aria-label="Settings"
+                title="Settings & Rune Preview"
+                className="px-2.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+              >
+                <Settings className="w-4 h-4 text-sky-300" />
+                <span className="hidden sm:inline">Settings</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleToggleGuide}
@@ -923,36 +1132,7 @@ export default function App() {
         {hud.gameState === 'PLAYING' && (
           <div className="flex md:hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-stone-900/90 border border-stone-800 rounded-lg text-xs text-stone-200">
             <span className="font-medium">
-              {hud.form === 'ISTARI' && hud.hero === 'HOBBIT'
-                ? 'Sting Wave'
-                : hud.form === 'ISTARI' && hud.hero === 'LEGOLAS'
-                  ? 'Elven Bow'
-                  : hud.form === 'ISTARI' && hud.hero === 'GIMLI'
-                    ? 'Dwarven Axe'
-                    : hud.form === 'ISTARI' && hud.hero === 'ARAGORN'
-                      ? 'Andúril Wave'
-                      : hud.form === 'ISTARI' && hud.hero === 'GANDALF'
-                        ? 'Wizard Bolt'
-                        : hud.form === 'ISTARI' && hud.hero === 'GALADRIEL'
-                          ? 'Nenya Starlight'
-                          : hud.form === 'ISTARI' && hud.hero === 'BOROMIR'
-                            ? 'Gondor Blade'
-                            : hud.form === 'ISTARI' && hud.hero === 'EOWYN'
-                              ? 'Shieldmaiden Slash'
-                              : hud.form === 'ISTARI' && (hud.hero === 'MERRY' || hud.hero === 'PIPPIN')
-                                ? 'Barrow Blade'
-                                : hud.form === 'ISTARI' && hud.hero === 'FEANOR'
-                                  ? 'Silmaril Rays'
-                                  : hud.form === 'ISTARI' && hud.hero === 'FINGOLFIN'
-                                    ? 'Ringil Cleave'
-                                    : hud.form === 'ISTARI' && hud.hero === 'TURIN'
-                                      ? 'Gurthang Wave'
-                                      : hud.form === 'ISTARI' &&
-                                          (hud.hero === 'LUTHIEN' || hud.hero === 'EARENDIL')
-                                        ? 'Starlight Ray'
-                                        : hud.form === 'ISTARI' && hud.hero === 'SAM'
-                                          ? 'Shire Pan'
-                                          : FORM_LABEL[hud.form]}
+              {hud.form === 'ISTARI' ? ISTARI_WEAPON_LABEL[hud.hero] : FORM_LABEL[hud.form]}
               {hud.form === 'ISTARI' ||
               hud.form === 'BLADE' ||
               hud.form === 'WIZARD_WHITE' ||
@@ -961,7 +1141,10 @@ export default function App() {
               hud.form === 'SPEAR' ||
               hud.form === 'NARSIL' ||
               hud.form === 'SILMARIL' ||
-              hud.form === 'RINGIL'
+              hud.form === 'RINGIL' ||
+              hud.form === 'BOOMERANG' ||
+              hud.form === 'FROST_ORB' ||
+              hud.form === 'GROND'
                 ? hud.formTier > 1
                   ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                   : ''
@@ -969,13 +1152,9 @@ export default function App() {
                   ? hud.formTier > 1
                     ? ` Mk ${hud.formTier === 2 ? 'II' : 'III'}`
                     : ''
-                  : hud.form === 'SPRING'
-                    ? hud.formTier > 1
-                      ? ` x${hud.formTier}`
-                      : ''
-                    : hud.form === 'LEMBAS' && hud.sizeBonus > 0
-                      ? ` x${hud.sizeBonus + 1}`
-                      : ''}
+                  : hud.form === 'LEMBAS' && hud.sizeBonus > 0
+                    ? ` x${hud.sizeBonus + 1}`
+                    : ''}
               {hud.form !== 'HALFLING' && hud.form !== 'LEMBAS' && hud.sizeBonus > 0
                 ? ` · Size +${hud.sizeBonus}`
                 : ''}
@@ -985,12 +1164,19 @@ export default function App() {
                   : ' · Cooling'
                 : hud.form === 'EAGLE'
                   ? ` · ${hud.eagleFlaps} Flaps`
-                  : hud.form === 'MITHRIL' && hud.armorHits > 0
-                    ? ` · Ward +${hud.armorHits}`
+                  : hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
+                    ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
                     : ''}
             </span>
             <div className="flex items-center gap-3 font-mono-tabular font-semibold">
-              {hud.vingilotSeconds > 0 && <span className="text-sky-100">Vingilot {hud.vingilotSeconds}s</span>}
+              {hud.feverSeconds > 0 && <span className="text-amber-300">Fever 2x {hud.feverSeconds}s</span>}
+              {hud.mirrorSeconds > 0 && <span className="text-sky-200">Mirror {hud.mirrorSeconds}s</span>}
+              {hud.beornSeconds > 0 && <span className="text-amber-300">Beorn {hud.beornSeconds}s</span>}
+              {hud.radagastSeconds > 0 && <span className="text-sky-200">Flock {hud.radagastSeconds}s</span>}
+              {hud.elendilSeconds > 0 && <span className="text-sky-100">Elendil {hud.elendilSeconds}s</span>}
+              {hud.bombadilSeconds > 0 && <span className="text-yellow-200">Song {hud.bombadilSeconds}s</span>}
+              {hud.ereborSeconds > 0 && <span className="text-amber-300">Erebor {hud.ereborSeconds}s</span>}
+              {hud.manweSeconds > 0 && <span className="text-cyan-200">Gale {hud.manweSeconds}s</span>}
               {hud.nauglamirSeconds > 0 && (
                 <span className="text-amber-200">Nauglamír {hud.nauglamirSeconds}s</span>
               )}
@@ -1018,7 +1204,6 @@ export default function App() {
               )}
               {hud.phialSeconds > 0 && <span className="text-sky-200">Phial {hud.phialSeconds}s</span>}
               {hud.hasRing && <span className="text-amber-300">Star {hud.ringSeconds}s</span>}
-              {hud.hasMagnet && <span className="text-sky-300">Magnet {hud.magnetSeconds}s</span>}
               <span className="text-stone-400">T:{String(hud.timeLeft).padStart(3, '0')}</span>
             </div>
           </div>
@@ -1043,30 +1228,61 @@ export default function App() {
             }`}
           />
 
-          {hud.gameState === 'PLAYING' && hud.activeBoss && !guideOpen && (
+          {hud.gameState === 'PLAYING' && hud.activeBoss && !guideOpen && !settingsOpen && (
             <BossHealthBar boss={hud.activeBoss} />
           )}
 
-          {hud.gameState === 'PLAYING' && hud.comboCount >= 2 && !guideOpen && (
-            <div className="pointer-events-none absolute top-3 left-3 z-10 bg-stone-950/80 border border-stone-700/80 rounded-lg px-3 py-1.5 min-w-[118px]">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono-tabular text-sm font-extrabold text-amber-300">
-                  {hud.comboCount}x
-                </span>
-                <span className="text-[11px] font-semibold tracking-wide text-sky-300 uppercase">
-                  {hud.comboCount >= 6
-                    ? 'Fellowship'
-                    : hud.comboCount >= 4
-                      ? 'Rampage'
-                      : 'Chain'}
-                </span>
+          {hud.gameState === 'PLAYING' && !guideOpen && !settingsOpen && (
+            <div className="pointer-events-none absolute top-3 left-3 z-20 flex flex-col gap-2">
+              <div className="bg-stone-950/85 backdrop-blur-xs border border-stone-700/80 rounded-xl px-3 py-2 shadow-lg flex items-center gap-4">
+                <div>
+                  <div className="text-[10px] font-semibold text-stone-400 tracking-wider">SCORE</div>
+                  <div className="font-mono-tabular text-sm sm:text-base font-extrabold text-amber-300">
+                    {String(hud.score).padStart(6, '0')}
+                  </div>
+                </div>
+                <div className="border-l border-stone-800 pl-3">
+                  <div className="text-[10px] font-semibold text-stone-400 tracking-wider">MITHRIL</div>
+                  <div className="font-mono-tabular text-sm sm:text-base font-extrabold text-sky-300 flex items-baseline gap-1.5">
+                    <span>{String(hud.coins).padStart(2, '0')}</span>
+                    {hud.form === 'MITHRIL' && hud.mithrilMastery > 0 && (
+                      <span className="text-[11px] font-bold text-cyan-300">
+                        +{hud.mithrilMastery}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="border-l border-stone-800 pl-3">
+                  <div className="text-[10px] font-semibold text-stone-400 tracking-wider">LIVES</div>
+                  <div className="font-mono-tabular text-sm sm:text-base font-extrabold text-red-400 flex items-center gap-1">
+                    <Heart className="w-3.5 h-3.5 fill-red-400" />
+                    {hud.lives}
+                  </div>
+                </div>
               </div>
-              <div className="mt-1 h-1 w-full bg-stone-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-sky-400 to-amber-300 transition-[width] duration-75"
-                  style={{ width: `${Math.round(hud.comboProgress * 100)}%` }}
-                />
-              </div>
+
+              {hud.comboCount >= 2 && (
+                <div className="bg-stone-950/85 backdrop-blur-xs border border-stone-700/80 rounded-lg px-3 py-1.5 min-w-[118px]">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono-tabular text-sm font-extrabold text-amber-300">
+                      {hud.comboCount}x
+                    </span>
+                    <span className="text-[11px] font-semibold tracking-wide text-sky-300 uppercase">
+                      {hud.comboCount >= 6
+                        ? 'Fellowship'
+                        : hud.comboCount >= 4
+                          ? 'Rampage'
+                          : 'Chain'}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1 w-full bg-stone-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-sky-400 to-amber-300 transition-[width] duration-75"
+                      style={{ width: `${Math.round(hud.comboProgress * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1096,7 +1312,7 @@ export default function App() {
               {/* Interactive menu and codex */}
               <div className="relative z-10 p-4 sm:p-6 flex flex-col justify-between gap-4">
                 <div className="flex items-center justify-between text-xs font-medium text-stone-300 shrink-0">
-                  <span>Sixteen Realms · Sixteen Heroes · 30 Relics</span>
+                  <span>Twenty Realms · Twenty-Two Heroes · 37 Relics</span>
                   <span className="font-mono-tabular">
                     High Score: {String(hud.highScore).padStart(6, '0')}
                   </span>
@@ -1107,9 +1323,9 @@ export default function App() {
                     One Jump to Rule Them All
                   </h1>
                   <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
-                    Journey across sixteen realms from the Shire, Rivendell, and Mount Doom into
-                    Doriath, Gondolin, Dagor Bragollach, and Thangorodrim, facing Sauron, Gothmog,
-                    Glaurung, and Morgoth Bauglir.
+                    Journey across twenty realms from the Shire, Mirkwood, Weathertop, Lothlórien,
+                    Erebor, and Mount Doom into Doriath, Gondolin, Dagor Bragollach, and
+                    Thangorodrim — confronting the Necromancer, Sauron, Gothmog, Glaurung, and Morgoth.
                   </p>
 
                   {/* Hero Selector */}
@@ -1194,6 +1410,14 @@ export default function App() {
                     </button>
                     <button
                       type="button"
+                      onClick={handleToggleSettings}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
+                    >
+                      <Settings className="w-4 h-4 text-sky-300" />
+                      <span>Settings</span>
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleToggleGuide}
                       className="px-4 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 text-stone-200 border border-stone-700 font-semibold text-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer"
                     >
@@ -1261,6 +1485,14 @@ export default function App() {
                       <Volume2 className="w-4 h-4 text-emerald-400" />
                     )}
                     <span>{hud.muted ? 'Sound: Off (M)' : 'Sound: On (M)'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleSettings}
+                    className="w-full py-2.5 px-4 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium text-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4 text-sky-300" />
+                    <span>Settings</span>
                   </button>
                   <button
                     type="button"
@@ -1505,26 +1737,222 @@ export default function App() {
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-stone-300">
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Relics &amp; Power-Ups (30)
+                      Relics &amp; Power-Ups (37)
                     </div>
-                    <p><strong className="text-stone-100">Silmaril &amp; Ringil Blade:</strong> Fire hallowed piercing twin-rays that purge enemy bolts, or cleave in place with icy boss-slaying arcs.</p>
-                    <p><strong className="text-stone-100">Vingilot, Nauglamír &amp; Lúthien Cloak:</strong> Soar on 8 sky-flaps raining star-sparks, pull every coin &amp; star across the screen, or daze foes in star-song.</p>
-                    <p><strong className="text-stone-100">Aeglos, Narsil &amp; Elven Cloak:</strong> Hurl piercing frost spears, unleash brick-cracking golden waves, or air-dash cleanly past spikes and webs.</p>
-                    <p><strong className="text-stone-100">Palantír &amp; Rohan Standard:</strong> Zap nearby foes with lightning orbs, or knock enemies away with a 2x-score cavalry charge and ward.</p>
-                    <p><strong className="text-stone-100">Galadhrim Bow &amp; Durin Hammer:</strong> Loose rapid arrow volleys or hurl brick-crushing hammers &amp; seismic Ground Slams.</p>
-                    <p><strong className="text-stone-100">Shadowfax, Mallorn &amp; White Staff:</strong> Trample foes at sprint speed, transmute enemies into coins, or fire piercing lightning while hovering.</p>
-                    <p><strong className="text-stone-100">Gwaihir, Sting, Lembas &amp; Ent-draught:</strong> Glide &amp; flap, slash in place to parry bolts, or grow giant to smash stone.</p>
+                    <p><strong className="text-stone-100">Fever Rush (4x Combo / 10 Coins):</strong> Ignite 2x score multiplier, blistering sprint speed, and boosted leaps.</p>
+                    <p><strong className="text-stone-100">Hatchet, Frost Orb &amp; Grond:</strong> Hurl returning boomerangs, freeze foes into kickable ice-cubes, or smash brick walls with triple boss damage.</p>
+                    <p><strong className="text-stone-100">Mirror, Beorn, Radagast &amp; Elendil:</strong> Reflect shots, maul crowds in bear fury, summon bird guardians, or orbit twin star-comets.</p>
+                    <p><strong className="text-stone-100">Bombadil, Erebor &amp; Manwë:</strong> Shrug off thorns &amp; turn bolts into coins, double gold value with fountains, and launch gale jumps.</p>
+                    <p><strong className="text-stone-100">Silmaril, Ringil, Nauglamír &amp; Lúthien:</strong> Fire twin piercing rays, cleave bosses icy-cold, pull every coin &amp; star, or daze foes.</p>
+                    <p><strong className="text-stone-100">Aeglos, Narsil &amp; Elven Cloak:</strong> Hurl frost spears, unleash golden waves, or air-dash cleanly past spikes and webs.</p>
+                    <p><strong className="text-stone-100">Galadhrim Bow, Durin Hammer &amp; Gwaihir:</strong> Loose arrow volleys, seismic slams, and Eagle wing-flaps.</p>
                   </div>
 
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      16 Heroes &amp; 16 Realms
+                      22 Heroes &amp; 20 Realms
                     </div>
-                    <p><strong className="text-stone-100">Frodo · Samwise · Merry · Pippin:</strong> Small &amp; stealthy — enemies ignore Hobbits until close, balanced by lighter direct blows. Frodo extends the One Ring; Sam starts with 4 lives; Merry has an air-hop; Pippin finds extra coins.</p>
-                    <p><strong className="text-stone-100">Legolas · Gimli · Aragorn · Gandalf:</strong> Legolas sprints fastest and leaps highest; Gimli&apos;s jump &amp; landing throw nearby foes far away (or crush them in Mithril Mail); Aragorn deals 2x strength &amp; wider reach; Gandalf hovers far longer in mid-air.</p>
-                    <p><strong className="text-stone-100">Boromir · Éowyn · Galadriel:</strong> Boromir&apos;s shield blocks up to 5 thrown weapons; Éowyn slips past foes semi-stealthily while hitting Nazgûl &amp; bosses harder; Galadriel scatters lesser foes in terror unless hazards, water, or lava block their retreat.</p>
-                    <p><strong className="text-stone-100">Fëanor · Fingolfin · Lúthien · Túrin · Eärendil:</strong> Noldor kings wield innate blades and soak melee hits (not thrown missiles) while drawing crowds; Lúthien fades until close and walks through sleeping foes; Túrin holds 6 lives &amp; shockwave actions against unending hordes; Eärendil dazzles foes &amp; drops star-sparks while glowing like a beacon.</p>
-                    <p><strong className="text-stone-100">Realms 1-1 to 1-16:</strong> Shire → Mount Doom → Doriath → Fall of Gondolin → Dagor Bragollach → Thangorodrim.</p>
+                    <p><strong className="text-stone-100">Frodo · Samwise · Merry · Pippin · Tom Bombadil:</strong> Small &amp; stealthy — enemies ignore Hobbits until close, balanced by lighter direct blows. Frodo extends the One Ring; Sam starts with 4 lives; Merry has an air-hop; Pippin finds extra coins; Bombadil is immune to spikes, traps, and webs.</p>
+                    <p><strong className="text-stone-100">Legolas · Gimli · Aragorn · Gandalf · Thorin:</strong> Legolas sprints fastest and leaps highest; Gimli&apos;s jump &amp; landing throw foes far (or crush in Mithril); Aragorn deals 2x strength; Gandalf hovers longer; Thorin Oakenshield wields Orcrist hammers with 2x armor wards.</p>
+                    <p><strong className="text-stone-100">Boromir · Faramir · Éowyn · Bard · Elrond · Galadriel · Glorfindel:</strong> Boromir blocks up to 5 thrown weapons; Faramir pairs stealth with ranger arrows; Éowyn strikes Nazgûl &amp; bosses harder; Bard fires rapid dragonbane arrows; Elrond begins with Phial starlight &amp; Kingsfoil; Glorfindel dazzles wraiths; Galadriel scatters lesser foes in terror.</p>
+                    <p><strong className="text-stone-100">Fëanor · Fingolfin · Lúthien · Túrin · Eärendil:</strong> Noldor kings wield innate blades and soak melee hits while drawing crowds; Lúthien walks through sleeping foes; Túrin holds 6 lives &amp; shockwaves against hordes; Eärendil dazzles &amp; star-hops. In Moria, Mithril coins gradually empower your Mithril Coat across every attribute.</p>
+                    <p><strong className="text-stone-100">Realms 1-1 to 1-20:</strong> Shire → Mirkwood (Giant Spiders &amp; The Necromancer) → Lake-town → Moria → Mount Doom → Weathertop → Lothlórien → Erebor → Black Gate → Doriath → Gondolin → Bragollach → Thangorodrim.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SETTINGS MODAL OVERLAY */}
+          {settingsOpen && (
+            <div className="fixed inset-0 z-30 bg-stone-950/92 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Game Settings"
+                className="w-full max-w-md bg-stone-900 border border-sky-500/40 rounded-xl p-5 shadow-2xl"
+              >
+                <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Settings className="w-5 h-5 text-sky-300" />
+                    <div>
+                      <h2 className="font-display text-lg font-bold text-amber-300">
+                        Quest Settings
+                      </h2>
+                      <p className="text-xs text-stone-400">
+                        Gameplay clarity, audio, weather, and saved progress
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setConfirmResetRecords(false);
+                    }}
+                    aria-label="Close Settings"
+                    className="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-2.5 text-sm">
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">
+                        Power-Up Box Preview
+                      </div>
+                      <div className="text-xs text-stone-400">
+                        Peek at the relic inside mystery rune blocks before bumping them
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.showRunePreview}
+                      aria-label="Toggle Power-Up Box Preview"
+                      onClick={() =>
+                        handleUpdateSetting({ showRunePreview: !settings.showRunePreview })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        settings.showRunePreview
+                          ? 'bg-emerald-500 text-stone-950'
+                          : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                      }`}
+                    >
+                      {settings.showRunePreview ? 'On' : 'Off'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">Sound Effects</div>
+                      <div className="text-xs text-stone-400">
+                        Jumps, sword slashes, coins, and boss impacts
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.sfxEnabled}
+                      aria-label="Toggle Sound Effects"
+                      onClick={() => handleUpdateSetting({ sfxEnabled: !settings.sfxEnabled })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        settings.sfxEnabled
+                          ? 'bg-emerald-500 text-stone-950'
+                          : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                      }`}
+                    >
+                      {settings.sfxEnabled ? 'On' : 'Off'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">Realm Music</div>
+                      <div className="text-xs text-stone-400">
+                        8-bit orchestral melodies across each region
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.musicEnabled}
+                      aria-label="Toggle Realm Music"
+                      onClick={() => handleUpdateSetting({ musicEnabled: !settings.musicEnabled })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        settings.musicEnabled
+                          ? 'bg-emerald-500 text-stone-950'
+                          : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                      }`}
+                    >
+                      {settings.musicEnabled ? 'On' : 'Off'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">Dynamic Weather</div>
+                      <div className="text-xs text-stone-400">
+                        Rain, snow, ash storms, and mist effects
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.weatherEnabled}
+                      aria-label="Toggle Dynamic Weather"
+                      onClick={() =>
+                        handleUpdateSetting({ weatherEnabled: !settings.weatherEnabled })
+                      }
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        settings.weatherEnabled
+                          ? 'bg-emerald-500 text-stone-950'
+                          : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                      }`}
+                    >
+                      {settings.weatherEnabled ? 'On' : 'Off'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">Screen Shake</div>
+                      <div className="text-xs text-stone-400">
+                        Camera tremor on slams, explosions, and boss hits
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.screenShake}
+                      aria-label="Toggle Screen Shake"
+                      onClick={() => handleUpdateSetting({ screenShake: !settings.screenShake })}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        settings.screenShake
+                          ? 'bg-emerald-500 text-stone-950'
+                          : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                      }`}
+                    >
+                      {settings.screenShake ? 'On' : 'Off'}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-red-900/40 p-3">
+                    <div>
+                      <div className="font-semibold text-stone-100">Stage Ranks &amp; Clears</div>
+                      <div className="text-xs text-stone-400">
+                        Clear saved realm badges and rank records
+                      </div>
+                    </div>
+                    {!confirmResetRecords ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmResetRecords(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-red-950 text-red-300 border border-red-900/50 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleResetStageRecords}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetRecords(false)}
+                          className="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1604,37 +2032,50 @@ export default function App() {
                         ? 'Silmaril'
                         : hud.form === 'RINGIL'
                           ? 'Ringil'
-                          : hud.form === 'SPEAR'
-                            ? 'Spear'
-                            : hud.form === 'WIZARD_WHITE'
-                              ? 'Staff'
-                              : hud.form === 'BOW'
-                                ? 'Bow'
-                                : hud.form === 'HAMMER'
-                                  ? 'Hammer'
+                          : hud.form === 'BOOMERANG'
+                            ? 'Hatchet'
+                            : hud.form === 'FROST_ORB'
+                              ? 'Frost'
+                              : hud.form === 'GROND'
+                                ? 'Grond'
+                                : hud.form === 'SPEAR'
+                                  ? 'Spear'
+                                  : hud.form === 'WIZARD_WHITE'
+                                    ? 'Staff'
+                                    : hud.form === 'BOW'
+                                      ? 'Bow'
+                                      : hud.form === 'HAMMER'
+                                        ? 'Hammer'
                                   : hud.form === 'ISTARI'
-                                    ? hud.hero === 'LEGOLAS'
+                                    ? hud.hero === 'LEGOLAS' ||
+                                      hud.hero === 'FARAMIR' ||
+                                      hud.hero === 'BARD'
                                       ? 'Bow'
                                       : hud.hero === 'GIMLI'
                                         ? 'Axe'
-                                        : hud.hero === 'ARAGORN' ||
-                                            hud.hero === 'BOROMIR' ||
-                                            hud.hero === 'EOWYN' ||
-                                            hud.hero === 'MERRY' ||
-                                            hud.hero === 'PIPPIN' ||
-                                            hud.hero === 'FINGOLFIN' ||
-                                            hud.hero === 'TURIN'
-                                          ? 'Blade'
-                                          : hud.hero === 'GANDALF'
-                                            ? 'Staff'
-                                            : hud.hero === 'GALADRIEL' ||
-                                                hud.hero === 'FEANOR' ||
-                                                hud.hero === 'LUTHIEN' ||
-                                                hud.hero === 'EARENDIL'
-                                              ? 'Light'
-                                              : hud.hero === 'SAM'
-                                                ? 'Pan'
-                                                : 'Sting'
+                                        : hud.hero === 'THORIN'
+                                          ? 'Hammer'
+                                          : hud.hero === 'ARAGORN' ||
+                                              hud.hero === 'BOROMIR' ||
+                                              hud.hero === 'EOWYN' ||
+                                              hud.hero === 'MERRY' ||
+                                              hud.hero === 'PIPPIN' ||
+                                              hud.hero === 'FINGOLFIN' ||
+                                              hud.hero === 'TURIN' ||
+                                              hud.hero === 'GLORFINDEL'
+                                            ? 'Blade'
+                                            : hud.hero === 'GANDALF'
+                                              ? 'Staff'
+                                              : hud.hero === 'GALADRIEL' ||
+                                                  hud.hero === 'FEANOR' ||
+                                                  hud.hero === 'LUTHIEN' ||
+                                                  hud.hero === 'EARENDIL' ||
+                                                  hud.hero === 'ELROND' ||
+                                                  hud.hero === 'BOMBADIL'
+                                                ? 'Light'
+                                                : hud.hero === 'SAM'
+                                                  ? 'Pan'
+                                                  : 'Sting'
                                     : 'Action'}
               </button>
               <button

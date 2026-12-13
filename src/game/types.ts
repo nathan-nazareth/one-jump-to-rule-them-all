@@ -22,13 +22,18 @@ export type HeroId =
   | 'FINGOLFIN'
   | 'LUTHIEN'
   | 'TURIN'
-  | 'EARENDIL';
+  | 'EARENDIL'
+  | 'THORIN'
+  | 'ELROND'
+  | 'GLORFINDEL'
+  | 'FARAMIR'
+  | 'BARD'
+  | 'BOMBADIL';
 
 export type PowerUpForm =
   | 'HALFLING'
   | 'LEMBAS'
   | 'ISTARI'
-  | 'SPRING'
   | 'ROCKET'
   | 'MITHRIL'
   | 'EAGLE'
@@ -39,7 +44,10 @@ export type PowerUpForm =
   | 'SPEAR'
   | 'NARSIL'
   | 'SILMARIL'
-  | 'RINGIL';
+  | 'RINGIL'
+  | 'BOOMERANG'
+  | 'FROST_ORB'
+  | 'GROND';
 
 export type BiomeType =
   | 'SHIRE'
@@ -57,7 +65,11 @@ export type BiomeType =
   | 'DORIATH'
   | 'GONDOLIN'
   | 'BRAGOLLACH'
-  | 'THANGORODRIM';
+  | 'THANGORODRIM'
+  | 'WEATHERTOP'
+  | 'LOTHLORIEN'
+  | 'EREBOR'
+  | 'BLACK_GATE';
 
 export type WeatherType = 'CLEAR' | 'RAIN' | 'SNOW' | 'ASH_STORM' | 'MIST';
 
@@ -77,7 +89,11 @@ export type GoalKind =
   | 'MELIAN_GIRDLE'
   | 'GONDOLIN_FOUNTAIN'
   | 'FINGOLFIN_DUEL'
-  | 'SILMARIL_CROWN';
+  | 'SILMARIL_CROWN'
+  | 'WEATHERTOP_FLAME'
+  | 'MIRROR_FOUNTAIN'
+  | 'ARKENSTONE_THRONE'
+  | 'MORANNON_STAND';
 
 export enum TileType {
   EMPTY = 0,
@@ -103,10 +119,8 @@ export enum TileType {
   GOAL_POLE = 20,
   GOAL_TOP = 21,
   CASTLE_STONE = 22,
-  RUNE_SPRING = 23, // Spawns Spring of Rivendell
   RUNE_ROCKET = 24, // Spawns Gandalf's Firework Rocket
   RUNE_MITHRIL = 25, // Spawns Dwarven Mithril Mail
-  RUNE_MAGNET = 26, // Spawns Lothlorien Starlight Magnet
   RUNE_STAR = 27, // Spawns Star of Earendil (Mario Starman equivalent)
   CRUMBLE_BRIDGE = 28, // Crumbling timber/stone plank that drops & respawns
   FLOODGATE_LEVER = 29, // Isengard Ent-dam floodgate switch
@@ -133,9 +147,18 @@ export enum TileType {
   RUNE_ROHAN = 50, // Spawns Standard of Rohan (cavalry speed surge + hoofbeat blast + ward)
   RUNE_SILMARIL = 51, // Spawns Silmaril Jewel (piercing hallowed twin-rays + projectile purge)
   RUNE_RINGIL = 52, // Spawns Ringil Frost-Blade (ice cleave + frost-waves, 2x heavy/boss damage)
-  RUNE_VINGILOT = 53, // Spawns Wings of Vingilot (skyward wing-flaps + star-sparks below)
   RUNE_NAUGLAMIR = 54, // Spawns Nauglamir Necklace (full-screen coin pull + Mithril hit + 2x gold burst)
   RUNE_LUTHIEN = 55, // Spawns Cloak of Luthien (star-song aura dazes/slows nearby foes + safe contact)
+  RUNE_BOOMERANG = 56, // Spawns Returning War-Hatchet (boomerang axes that slice & return)
+  RUNE_FROST_ORB = 57, // Spawns Ered Mithrin Frost-Orb (freezes enemies solid for ice-bowling)
+  RUNE_GROND = 58, // Spawns Grond's Earth-Shaker (seismic shockwaves & heavy smash)
+  RUNE_MIRROR = 59, // Spawns Mirror of Galadriel (reflects incoming enemy shots as silver bolts)
+  RUNE_BEORN = 60, // Spawns Beorn's Bear Fury (berserk speed + contact maul + coin burst)
+  RUNE_RADAGAST = 61, // Spawns Flock of Radagast (circling woodland birds attack foes & fetch coins)
+  RUNE_ELENDIL = 62, // Spawns Star of Elendil (orbiting star-comets shred foes & shots)
+  RUNE_BOMBADIL = 63, // Spawns Song of Tom Bombadil (immune to thorns/webs, turns bolts to coins)
+  RUNE_THORIN_KEY = 64, // Spawns Key of Erebor (double coin value & treasure drops)
+  RUNE_MANWE = 65, // Spawns Wind of Manwe (soaring tailwinds + whirlwind launch on jumps)
 }
 
 export type HazardKind = 'TRAP_SPIKE' | 'FIRE_JET' | 'SAW_BLADE';
@@ -171,17 +194,24 @@ export type EnemyKind =
   | 'COLD_DRAKE'
   | 'GOTHMOG'
   | 'GLAURUNG'
-  | 'MORGOTH';
+  | 'MORGOTH'
+  | 'NECROMANCER'
+  | 'STONE_TROLL'
+  | 'OLOG_HAI'
+  | 'SNOW_TROLL'
+  | 'BARROW_WIGHT'
+  | 'CREBAIN'
+  | 'HARADRIM'
+  | 'HUORN'
+  | 'WATCHER_TENTACLE';
 
 export type ItemKind =
   | 'LEMBAS'
   | 'FLAME_OF_ANOR'
   | 'ONE_RING'
   | 'MIRUVOR_1UP'
-  | 'SPRING_BOOTS'
   | 'FIREWORK_ROCKET'
   | 'MITHRIL_MAIL'
-  | 'STARLIGHT_MAGNET'
   | 'STAR_EARENDIL'
   | 'FEATHER_GWAIHIR'
   | 'STING_BLADE'
@@ -201,9 +231,18 @@ export type ItemKind =
   | 'ROHAN_STANDARD'
   | 'SILMARIL_JEWEL'
   | 'RINGIL_BLADE'
-  | 'VINGILOT_WINGS'
   | 'NAUGLAMIR_NECKLACE'
-  | 'LUTHIEN_CLOAK';
+  | 'LUTHIEN_CLOAK'
+  | 'DWARVEN_HATCHET'
+  | 'MITHRIN_FROST_ORB'
+  | 'GROND_MACE'
+  | 'MIRROR_GALADRIEL'
+  | 'BEORNS_FURY'
+  | 'RADAGAST_FLOCK'
+  | 'ELENDIL_STARLIGHT'
+  | 'BOMBADIL_SONG'
+  | 'KEY_OF_EREBOR'
+  | 'WIND_OF_MANWE';
 
 export type ProjectileKind =
   | 'PLAYER_FIRE'
@@ -217,6 +256,9 @@ export type ProjectileKind =
   | 'PLAYER_NARSIL'
   | 'PLAYER_SILMARIL'
   | 'PLAYER_RINGIL'
+  | 'PLAYER_BOOMERANG'
+  | 'PLAYER_FROST_ORB'
+  | 'PLAYER_GROND'
   | 'ORC_AXE'
   | 'TROLL_BOULDER'
   | 'SHADOW_BOLT'
@@ -226,7 +268,10 @@ export type ProjectileKind =
   | 'SILVER_SPOON'
   | 'SPIDER_WEB'
   | 'SAURON_BOLT'
-  | 'FROST_BOLT';
+  | 'FROST_BOLT'
+  | 'NECRO_SKULL'
+  | 'WIGHT_CHILL'
+  | 'HARADRIM_DART';
 
 export interface PlayerState {
   x: number;
@@ -241,12 +286,10 @@ export interface PlayerState {
   form: PowerUpForm;
   sizeBonus: number;
   ringTimer: number;
-  magnetTimer: number;
-  magnetLevel: number;
   armorHits: number;
+  mithrilMastery: number;
   airSpringAvailable: boolean;
   airSpringsLeft: number;
-  maxAirSprings: number;
   rocketTimer: number;
   rocketCooldown: number;
   rocketAirAvailable: boolean;
@@ -281,9 +324,20 @@ export interface PlayerState {
   rohanTimer: number;
   silmarilLevel: number;
   ringilLevel: number;
-  vingilotTimer: number;
   nauglamirTimer: number;
   luthienTimer: number;
+  boomerangLevel: number;
+  frostLevel: number;
+  grondLevel: number;
+  mirrorTimer: number;
+  beornTimer: number;
+  radagastTimer: number;
+  radagastCooldown: number;
+  elendilTimer: number;
+  bombadilTimer: number;
+  ereborTimer: number;
+  manweTimer: number;
+  feverTimer: number;
   slamming: boolean;
   wasOnGround?: boolean;
   invulnTimer: number;
@@ -338,6 +392,7 @@ export interface EnemyEntity {
   fleeing?: boolean;
   cornered?: boolean;
   stunTimer?: number;
+  frozenTimer?: number;
   baseVx?: number;
 }
 
@@ -366,6 +421,7 @@ export interface ProjectileEntity {
   radius: number;
   life: number;
   bounces: number;
+  returnTimer?: number;
 }
 
 export interface CoinEntity {
@@ -547,9 +603,9 @@ export interface HudSnapshot {
   sizeBonus: number;
   hasRing: boolean;
   ringSeconds: number;
-  hasMagnet: boolean;
-  magnetSeconds: number;
   armorHits: number;
+  mithrilMastery: number;
+  showRunePreview: boolean;
   rocketReady: boolean;
   eagleFlaps: number;
   giantSeconds: number;
@@ -563,9 +619,16 @@ export interface HudSnapshot {
   cloakSeconds: number;
   palantirSeconds: number;
   rohanSeconds: number;
-  vingilotSeconds: number;
   nauglamirSeconds: number;
   luthienSeconds: number;
+  mirrorSeconds: number;
+  beornSeconds: number;
+  radagastSeconds: number;
+  elendilSeconds: number;
+  bombadilSeconds: number;
+  ereborSeconds: number;
+  manweSeconds: number;
+  feverSeconds: number;
   muted: boolean;
   inSubArea: boolean;
   defeatedEnemies: number;
@@ -580,6 +643,14 @@ export interface HudSnapshot {
   activeBoss: ActiveBossHud | null;
   weather: WeatherType;
   weatherSeconds: number;
+}
+
+export interface GameSettings {
+  showRunePreview: boolean;
+  sfxEnabled: boolean;
+  musicEnabled: boolean;
+  screenShake: boolean;
+  weatherEnabled: boolean;
 }
 
 export interface InputState {

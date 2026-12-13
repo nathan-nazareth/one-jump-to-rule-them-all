@@ -64,17 +64,6 @@ export function PowerUpSprite({ kind }: { kind: ItemKind }) {
         </>
       )}
 
-      {kind === 'SPRING_BOOTS' && (
-        <>
-          {/* Coiled Elven Spring-Boot */}
-          <rect x="6" y="22" width="16" height="4" rx="1" fill="#cbd5e1" />
-          <rect x="8" y="17" width="12" height="4" rx="1" fill="#94a3b8" />
-          <rect x="5" y="6" width="18" height="12" rx="2" fill="#059669" />
-          <rect x="7" y="8" width="14" height="4" rx="1" fill="#6ee7b7" />
-          <rect x="15" y="6" width="8" height="12" rx="1" fill="#047857" />
-        </>
-      )}
-
       {kind === 'FIREWORK_ROCKET' && (
         <>
           {/* Gandalf's Dragon-Firework Rocket */}
@@ -93,16 +82,6 @@ export function PowerUpSprite({ kind }: { kind: ItemKind }) {
           <rect x="6" y="8" width="16" height="14" rx="1" fill="#e2e8f0" />
           <rect x="11" y="11" width="6" height="6" fill="#38bdf8" />
           <circle cx="14" cy="14" r="1.5" fill="#ffffff" />
-        </>
-      )}
-
-      {kind === 'STARLIGHT_MAGNET' && (
-        <>
-          {/* Lothlórien Starlight Crystal Magnet */}
-          <polygon points="14,2 24,14 14,26 4,14" fill="#38bdf8" />
-          <polygon points="14,6 20,14 14,22 8,14" fill="#7dd3fc" />
-          <rect x="11" y="11" width="6" height="6" fill="#e0f2fe" />
-          <circle cx="14" cy="14" r="1.8" fill="#ffffff" />
         </>
       )}
 
@@ -311,15 +290,6 @@ export function PowerUpSprite({ kind }: { kind: ItemKind }) {
         </>
       )}
 
-      {kind === 'VINGILOT_WINGS' && (
-        <>
-          {/* Pinions of Vingilot · Eärendil's Sky-Ship Swan Wings */}
-          <ellipse cx="9" cy="14" rx="5.5" ry="9.5" transform="rotate(-20 9 14)" fill="#f8fafc" />
-          <ellipse cx="19" cy="14" rx="5.5" ry="9.5" transform="rotate(20 19 14)" fill="#f8fafc" />
-          <rect x="12" y="4" width="4" height="5" rx="1" fill="#fde047" />
-        </>
-      )}
-
       {kind === 'NAUGLAMIR_NECKLACE' && (
         <>
           {/* The Nauglamír · Dwarven Gold Torque & Sapphire Jewel */}
@@ -337,6 +307,105 @@ export function PowerUpSprite({ kind }: { kind: ItemKind }) {
           <rect x="10" y="13" width="2" height="2" fill="#e0f2fe" />
           <rect x="16" y="18" width="2" height="2" fill="#e0f2fe" />
           <rect x="13" y="21" width="2" height="2" fill="#e0f2fe" />
+        </>
+      )}
+
+      {kind === 'DWARVEN_HATCHET' && (
+        <>
+          {/* Returning Dwarven Hatchet */}
+          <rect x="12" y="8" width="3.5" height="17" rx="1" fill="#92400e" />
+          <path d="M 14 6 L 24 4 L 22 15 L 14 13 Z" fill="#cbd5e1" />
+          <path d="M 22 5 L 24 14" stroke="#f8fafc" strokeWidth="1.5" />
+          <circle cx="13.8" cy="10" r="1.8" fill="#fbbf24" />
+        </>
+      )}
+
+      {kind === 'MITHRIN_FROST_ORB' && (
+        <>
+          {/* Orb of Mithrim */}
+          <circle cx="14" cy="14" r="10" fill="#0284c7" />
+          <circle cx="14" cy="14" r="6.5" fill="#7dd3fc" />
+          <polygon points="14,7 18,14 14,21 10,14" fill="#ffffff" />
+        </>
+      )}
+
+      {kind === 'GROND_MACE' && (
+        <>
+          {/* Grond Siege Mace */}
+          <rect x="12" y="12" width="4" height="14" fill="#334155" />
+          <circle cx="14" cy="10" r="7.5" fill="#475569" />
+          <circle cx="14" cy="10" r="3.5" fill="#f97316" />
+          <polygon points="6,9 9,7 9,12" fill="#cbd5e1" />
+          <polygon points="22,9 19,7 19,12" fill="#cbd5e1" />
+        </>
+      )}
+
+      {kind === 'MIRROR_GALADRIEL' && (
+        <>
+          {/* Mirror of Galadriel */}
+          <rect x="7" y="21" width="14" height="5" rx="1" fill="#64748b" />
+          <ellipse cx="14" cy="13" rx="9" ry="7" fill="#cbd5e1" />
+          <ellipse cx="14" cy="13" rx="6.8" ry="4.8" fill="#0284c7" />
+          <circle cx="12" cy="12" r="2" fill="#e0f2fe" />
+        </>
+      )}
+
+      {kind === 'BEORNS_FURY' && (
+        <>
+          {/* Beorn's Bear Fury Paw */}
+          <circle cx="14" cy="17" r="6.5" fill="#92400e" />
+          <circle cx="7" cy="9" r="2.6" fill="#d97706" />
+          <circle cx="11.5" cy="6.5" r="2.6" fill="#d97706" />
+          <circle cx="16.5" cy="6.5" r="2.6" fill="#d97706" />
+          <circle cx="21" cy="9" r="2.6" fill="#d97706" />
+          <circle cx="14" cy="17" r="2.5" fill="#fde047" />
+        </>
+      )}
+
+      {kind === 'RADAGAST_FLOCK' && (
+        <>
+          {/* Radagast's Flock */}
+          <ellipse cx="13" cy="16" rx="7" ry="5" fill="#0284c7" />
+          <polygon points="8,11 16,13 10,20" fill="#f8fafc" />
+          <circle cx="19" cy="13" r="3.2" fill="#0ea5e9" />
+          <polygon points="22,12 26,13.5 22,15" fill="#fbbf24" />
+        </>
+      )}
+
+      {kind === 'ELENDIL_STARLIGHT' && (
+        <>
+          {/* Star of Elendil */}
+          <polygon points="14,2 16.5,11.5 26,14 16.5,16.5 14,26 11.5,16.5 2,14 11.5,11.5" fill="#e0f2fe" />
+          <circle cx="14" cy="14" r="3.2" fill="#ffffff" />
+        </>
+      )}
+
+      {kind === 'BOMBADIL_SONG' && (
+        <>
+          {/* Song of Tom Bombadil */}
+          <ellipse cx="14" cy="21" rx="9" ry="3.5" fill="#ca8a04" />
+          <rect x="8" y="11" width="12" height="10" rx="2" fill="#2563eb" />
+          <path d="M 18 13 L 24 4 L 21 15 Z" fill="#fef08a" />
+          <circle cx="14" cy="15" r="2" fill="#fde047" />
+        </>
+      )}
+
+      {kind === 'KEY_OF_EREBOR' && (
+        <>
+          {/* Key of Erebor */}
+          <circle cx="9" cy="14" r="5" stroke="#fbbf24" strokeWidth="2.5" fill="#451a03" />
+          <rect x="13" y="12.5" width="12" height="3" fill="#fbbf24" />
+          <rect x="19" y="15" width="2.2" height="4.5" fill="#fbbf24" />
+          <rect x="23" y="15" width="2.2" height="5.5" fill="#fbbf24" />
+        </>
+      )}
+
+      {kind === 'WIND_OF_MANWE' && (
+        <>
+          {/* Wind of Manwë */}
+          <path d="M 4 10 Q 14 5 23 10" stroke="#7dd3fc" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          <path d="M 3 16 Q 15 11 25 16" stroke="#e0f2fe" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+          <path d="M 6 22 Q 16 18 22 22" stroke="#38bdf8" strokeWidth="2.4" strokeLinecap="round" fill="none" />
         </>
       )}
     </svg>
@@ -383,13 +452,6 @@ const POWER_UPS: PowerUpInfo[] = [
     hint: 'auto · +1 life',
   },
   {
-    kind: 'SPRING_BOOTS',
-    name: 'Spring Boots',
-    effect: 'Stack up to 3 extra mid-air spring jumps to vault over towering cliffs.',
-    keys: ['Space', 'W', 'Z'],
-    hint: 'press mid-air to jump',
-  },
-  {
     kind: 'FIREWORK_ROCKET',
     name: 'Firework Rocket',
     effect: 'Surge forward in a blazing dash and blast through obstacles in mid-air.',
@@ -402,13 +464,6 @@ const POWER_UPS: PowerUpInfo[] = [
     effect: 'Grants stackable armor wards (1–6 hits) and unlocks mid-air Ground Slam.',
     keys: ['Down', 'S'],
     hint: 'mid-air slam · armor ward',
-  },
-  {
-    kind: 'STARLIGHT_MAGNET',
-    name: 'Starlight Magnet',
-    effect: 'Draw nearby silver coins, stars, and gems straight toward you.',
-    keys: null,
-    hint: 'auto · lasts ~15s',
   },
   {
     kind: 'STAR_EARENDIL',
@@ -544,13 +599,6 @@ const POWER_UPS: PowerUpInfo[] = [
     hint: 'press to cleave in place',
   },
   {
-    kind: 'VINGILOT_WINGS',
-    name: 'Wings of Vingilot',
-    effect: 'Grants up to 8 skyward star-flaps while raining glowing starlight sparks down on enemies below.',
-    keys: ['Space', 'W', 'Z'],
-    hint: 'tap mid-air to soar (~16s)',
-  },
-  {
     kind: 'NAUGLAMIR_NECKLACE',
     name: 'The Nauglamír',
     effect: 'Dwarven treasure necklace: pulls every coin & star on screen, adds +1 Mithril ward, and spawns 2x coins on hits.',
@@ -563,6 +611,76 @@ const POWER_UPS: PowerUpInfo[] = [
     effect: 'Star-song veil slows and dazes nearby enemies while shrugging off contact, spikes, and webs cleanly.',
     keys: null,
     hint: 'auto · slumber aura (~15s)',
+  },
+  {
+    kind: 'DWARVEN_HATCHET',
+    name: 'Dwarven Hatchet',
+    effect: 'Hurls spinning iron hatchets that carve through enemies and boomerang cleanly back into your hand.',
+    keys: ['Shift', 'X', 'J'],
+    hint: 'press to hurl & catch',
+  },
+  {
+    kind: 'MITHRIN_FROST_ORB',
+    name: 'Orb of Mithrim',
+    effect: 'Launches bouncing frost spheres that freeze enemies into solid ice cubes you can kick across platforms.',
+    keys: ['Shift', 'X', 'J'],
+    hint: 'press to freeze & kick',
+  },
+  {
+    kind: 'GROND_MACE',
+    name: 'Grond Siege Mace',
+    effect: 'Fires heavy iron siege shots that shatter stone bricks in their path and deal triple boss damage.',
+    keys: ['Shift', 'X', 'J'],
+    hint: 'press to smash stone',
+  },
+  {
+    kind: 'MIRROR_GALADRIEL',
+    name: 'Mirror of Galadriel',
+    effect: 'Surrounds you with a reflective basin barrier that turns incoming enemy bolts back into silver shots.',
+    keys: null,
+    hint: 'auto · reflects bolts (~15s)',
+  },
+  {
+    kind: 'BEORNS_FURY',
+    name: "Beorn's Fury",
+    effect: 'Unleashes Skin-changer bear ferocity: surge speed, maul foes on touch, and scatter bonus coins.',
+    keys: null,
+    hint: 'auto · bear maul (~12s)',
+  },
+  {
+    kind: 'RADAGAST_FLOCK',
+    name: "Radagast's Flock",
+    effect: 'Summons swift woodland birds that circle you, swoop down on nearby foes, and gather loose coins.',
+    keys: null,
+    hint: 'auto · bird guardians (~16s)',
+  },
+  {
+    kind: 'ELENDIL_STARLIGHT',
+    name: 'Star of Elendil',
+    effect: 'Calls two blazing star-comets into orbit around you that shred enemies and intercept incoming bolts.',
+    keys: null,
+    hint: 'auto · orbiting comets (~15s)',
+  },
+  {
+    kind: 'BOMBADIL_SONG',
+    name: "Tom Bombadil's Song",
+    effect: 'Merry golden melody makes spikes, traps, and webs harmless while turning enemy projectiles into coins.',
+    keys: null,
+    hint: 'auto · trap-proof (~15s)',
+  },
+  {
+    kind: 'KEY_OF_EREBOR',
+    name: 'Key of Erebor',
+    effect: 'Dwarven vault key doubles all coin value, scatters a treasure fountain, and triggers coin bursts on defeat.',
+    keys: null,
+    hint: 'auto · 2x gold & fountain (~18s)',
+  },
+  {
+    kind: 'WIND_OF_MANWE',
+    name: 'Wind of Manwë',
+    effect: 'Eagle-lord tailwinds boost jump height & air control while each leap releases a skyward gale wave.',
+    keys: ['Space', 'W', 'Z'],
+    hint: 'auto + jump gale (~15s)',
   },
 ];
 
@@ -608,12 +726,12 @@ export function PowerUpCodex() {
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-gradient-to-r from-transparent via-stone-700 to-amber-700/60" />
         <h2 className="font-display text-xs font-bold uppercase tracking-[0.25em] text-amber-300 sm:text-sm">
-          Relics &amp; Power-Up Codex (30)
+          Relics &amp; Power-Up Codex (37)
         </h2>
         <div className="h-px flex-1 bg-gradient-to-l from-transparent via-stone-700 to-amber-700/60" />
       </div>
       <p className="mt-1 text-center text-[11px] tracking-wide text-stone-300">
-        In-game relic appearances, magical effects, and activation controls across all 16 realms
+        In-game relic appearances, magical effects, and activation controls across all 20 realms
       </p>
       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {POWER_UPS.map((info) => (

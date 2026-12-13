@@ -12,8 +12,6 @@ export function formTierFor(form: PowerUpForm, player: PlayerState): number {
       return player.rocketLevel;
     case 'BLADE':
       return player.bladeLevel;
-    case 'SPRING':
-      return player.maxAirSprings;
     case 'EAGLE':
       return player.maxEagleFlaps;
     case 'MITHRIL':
@@ -34,6 +32,12 @@ export function formTierFor(form: PowerUpForm, player: PlayerState): number {
       return player.silmarilLevel || 1;
     case 'RINGIL':
       return player.ringilLevel || 1;
+    case 'BOOMERANG':
+      return player.boomerangLevel || 1;
+    case 'FROST_ORB':
+      return player.frostLevel || 1;
+    case 'GROND':
+      return player.grondLevel || 1;
     default:
       return 1;
   }

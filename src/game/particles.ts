@@ -128,28 +128,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'SPRING_BOOTS':
-      addRing('#34d399', 6, 34, 0.32);
-      addBurst(12, ['#34d399', '#6ee7b7', '#e2e8f0'], {
-        shape: 'SPARK',
-        minSpd: 100,
-        maxSpd: 215,
-        sizeMin: 4,
-        sizeMax: 7,
-        gravity: 340,
-        upwardBias: -110,
-      });
-      addBurst(5, ['#a7f3d0', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 70,
-        maxSpd: 135,
-        sizeMin: 5,
-        sizeMax: 8,
-        gravity: 60,
-        upwardBias: -70,
-      });
-      break;
-
     case 'FIREWORK_ROCKET':
       addRing('#ef4444', 6, 42, 0.35);
       addRing('#fbbf24', 4, 28, 0.25);
@@ -191,19 +169,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
         sizeMin: 3,
         sizeMax: 6,
         gravity: 220,
-      });
-      break;
-
-    case 'STARLIGHT_MAGNET':
-      addRing('#38bdf8', 8, 42, 0.38);
-      addBurst(14, ['#38bdf8', '#e0f2fe', '#818cf8', '#a5b4fc'], {
-        shape: 'STAR',
-        minSpd: 80,
-        maxSpd: 195,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: 0,
-        drag: 3.1,
       });
       break;
 
@@ -499,20 +464,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'VINGILOT_WINGS':
-      addRing('#e0f2fe', 8, 54, 0.4);
-      addBurst(16, ['#f8fafc', '#fde047', '#7dd3fc', '#ffffff'], {
-        shape: 'LEAF',
-        minSpd: 95,
-        maxSpd: 220,
-        sizeMin: 5,
-        sizeMax: 8.5,
-        gravity: -40,
-        drag: 2.2,
-        upwardBias: -95,
-      });
-      break;
-
     case 'NAUGLAMIR_NECKLACE':
       addRing('#fbbf24', 10, 58, 0.42);
       addBurst(18, ['#fbbf24', '#fef08a', '#38bdf8', '#ffffff'], {
@@ -536,6 +487,138 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
         sizeMax: 8.5,
         gravity: 20,
         drag: 2.6,
+      });
+      break;
+
+    case 'DWARVEN_HATCHET':
+      addRing('#fb923c', 8, 48, 0.36);
+      addBurst(15, ['#cbd5e1', '#f97316', '#fbbf24', '#e2e8f0'], {
+        shape: 'SPARK',
+        minSpd: 115,
+        maxSpd: 250,
+        sizeMin: 4,
+        sizeMax: 8,
+        gravity: 160,
+        drag: 2.4,
+      });
+      break;
+
+    case 'MITHRIN_FROST_ORB':
+      addRing('#38bdf8', 8, 52, 0.4);
+      addBurst(16, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff'], {
+        shape: 'STAR',
+        minSpd: 95,
+        maxSpd: 225,
+        sizeMin: 4,
+        sizeMax: 8.5,
+        gravity: 50,
+        drag: 2.6,
+      });
+      break;
+
+    case 'GROND_MACE':
+      addRing('#ef4444', 10, 58, 0.4);
+      addBurst(16, ['#dc2626', '#f97316', '#78716c', '#fbbf24'], {
+        shape: 'SQUARE',
+        minSpd: 110,
+        maxSpd: 250,
+        sizeMin: 5,
+        sizeMax: 9,
+        gravity: 360,
+        drag: 1.9,
+      });
+      break;
+
+    case 'MIRROR_GALADRIEL':
+      addRing('#bae6fd', 8, 54, 0.42);
+      addBurst(16, ['#ffffff', '#e0f2fe', '#7dd3fc', '#c7d2fe'], {
+        shape: 'STAR',
+        minSpd: 85,
+        maxSpd: 210,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: -20,
+        drag: 2.6,
+      });
+      break;
+
+    case 'BEORNS_FURY':
+      addRing('#b45309', 10, 60, 0.42);
+      addBurst(18, ['#d97706', '#f59e0b', '#fbbf24', '#78350f'], {
+        shape: 'SPARK',
+        minSpd: 130,
+        maxSpd: 270,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 160,
+        drag: 2.1,
+      });
+      break;
+
+    case 'RADAGAST_FLOCK':
+      addRing('#4ade80', 8, 50, 0.4);
+      addBurst(16, ['#4ade80', '#fde047', '#38bdf8', '#a3e635'], {
+        shape: 'LEAF',
+        minSpd: 90,
+        maxSpd: 215,
+        sizeMin: 5,
+        sizeMax: 8.5,
+        gravity: 40,
+        drag: 2.3,
+        upwardBias: -75,
+      });
+      break;
+
+    case 'ELENDIL_STARLIGHT':
+      addRing('#60a5fa', 10, 58, 0.42);
+      addBurst(18, ['#60a5fa', '#e0f2fe', '#fde047', '#ffffff'], {
+        shape: 'STAR',
+        minSpd: 110,
+        maxSpd: 245,
+        sizeMin: 4.5,
+        sizeMax: 9,
+        gravity: 20,
+        drag: 2.5,
+      });
+      break;
+
+    case 'BOMBADIL_SONG':
+      addRing('#fde047', 10, 56, 0.42);
+      addBurst(18, ['#fde047', '#38bdf8', '#4ade80', '#f97316'], {
+        shape: 'STAR',
+        minSpd: 95,
+        maxSpd: 225,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 50,
+        drag: 2.3,
+      });
+      break;
+
+    case 'KEY_OF_EREBOR':
+      addRing('#fbbf24', 8, 54, 0.4);
+      addBurst(18, ['#fbbf24', '#fef08a', '#f59e0b', '#cbd5e1'], {
+        shape: 'STAR',
+        minSpd: 105,
+        maxSpd: 235,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: 110,
+        drag: 2.4,
+      });
+      break;
+
+    case 'WIND_OF_MANWE':
+      addRing('#e0f2fe', 10, 62, 0.42);
+      addBurst(18, ['#f8fafc', '#bae6fd', '#7dd3fc', '#fde047'], {
+        shape: 'LEAF',
+        minSpd: 120,
+        maxSpd: 265,
+        sizeMin: 4.5,
+        sizeMax: 8.5,
+        gravity: -60,
+        drag: 2.0,
+        upwardBias: -105,
       });
       break;
   }
@@ -568,7 +651,7 @@ export function createEnemyDefeatParticles(
       e.kind === 'MASTER' ||
       e.kind === 'SARUMAN' ||
       e.kind === 'LOBELIA' ||
-      e.kind === 'GIANT_SPIDER' ||
+      e.kind === 'NECROMANCER' ||
       e.kind === 'WITCH_KING' ||
       e.kind === 'SAURON' ||
       e.kind === 'GOTHMOG' ||
@@ -582,8 +665,8 @@ export function createEnemyDefeatParticles(
         ? '#fbbf24'
         : e.kind === 'SARUMAN'
           ? '#38bdf8'
-          : e.kind === 'GIANT_SPIDER'
-            ? '#a855f7'
+          : e.kind === 'NECROMANCER'
+            ? '#9333ea'
             : e.kind === 'WITCH_KING'
               ? '#6366f1'
               : e.kind === 'SAURON' || e.kind === 'MORGOTH'
@@ -596,8 +679,8 @@ export function createEnemyDefeatParticles(
         ? '#fef08a'
         : e.kind === 'SARUMAN'
           ? '#f8fafc'
-          : e.kind === 'GIANT_SPIDER'
-            ? '#f87171'
+          : e.kind === 'NECROMANCER'
+            ? '#ef4444'
             : e.kind === 'WITCH_KING' || e.kind === 'MORGOTH'
               ? '#c4b5fd'
               : e.kind === 'GLAURUNG'
@@ -639,8 +722,8 @@ export function createEnemyDefeatParticles(
         ? ['#fbbf24', '#fef08a', '#991b1b', '#f5f5f4', '#f59e0b']
         : e.kind === 'LOBELIA'
           ? ['#fbbf24', '#e2e8f0', '#ec4899', '#94a3b8']
-          : e.kind === 'GIANT_SPIDER'
-            ? ['#a855f7', '#4c1d95', '#ef4444', '#cbd5e1']
+          : e.kind === 'NECROMANCER'
+            ? ['#9333ea', '#4c1d95', '#ef4444', '#c084fc', '#18181b']
             : e.kind === 'SARUMAN'
               ? ['#f8fafc', '#cbd5e1', '#38bdf8', '#7dd3fc', '#1c1917']
               : e.kind === 'WITCH_KING'
@@ -740,6 +823,33 @@ export function createEnemyDefeatParticles(
       break;
     case 'COLD_DRAKE':
       palette = ['#0284c7', '#7dd3fc', '#e0f2fe', '#94a3b8'];
+      break;
+    case 'GIANT_SPIDER':
+      palette = ['#312e81', '#581c87', '#ef4444', '#94a3b8'];
+      break;
+    case 'STONE_TROLL':
+      palette = ['#78716c', '#a8a29e', '#57534e', '#d6d3d1'];
+      break;
+    case 'OLOG_HAI':
+      palette = ['#334155', '#475569', '#dc2626', '#94a3b8'];
+      break;
+    case 'SNOW_TROLL':
+      palette = ['#e0f2fe', '#7dd3fc', '#cbd5e1', '#38bdf8'];
+      break;
+    case 'BARROW_WIGHT':
+      palette = ['#5eead4', '#0f766e', '#e2e8f0', '#312e81'];
+      break;
+    case 'CREBAIN':
+      palette = ['#18181b', '#27272a', '#52525b', '#71717a'];
+      break;
+    case 'HARADRIM':
+      palette = ['#dc2626', '#fbbf24', '#7f1d1d', '#f59e0b'];
+      break;
+    case 'HUORN':
+      palette = ['#3f6212', '#14532d', '#78350f', '#84cc16'];
+      break;
+    case 'WATCHER_TENTACLE':
+      palette = ['#0f766e', '#1e3a8a', '#38bdf8', '#475569'];
       break;
     default:
       palette = ['#f97316', '#fde047', '#cbd5e1'];
@@ -1170,7 +1280,7 @@ export function createAmbientParticle(
     };
   }
 
-  if (biome === 'BRAGOLLACH' || biome === 'THANGORODRIM') {
+  if (biome === 'BRAGOLLACH' || biome === 'THANGORODRIM' || biome === 'BLACK_GATE') {
     const life = randRange(1.2, 2.2);
     return {
       x,
@@ -1182,12 +1292,73 @@ export function createAmbientParticle(
       color:
         biome === 'THANGORODRIM'
           ? pick(['#ef4444', '#dc2626', '#fbbf24', '#94a3b8'])
-          : pick(['#f97316', '#fbbf24', '#ef4444', '#fef08a']),
+          : biome === 'BLACK_GATE'
+            ? pick(['#dc2626', '#78716c', '#f97316', '#a8a29e'])
+            : pick(['#f97316', '#fbbf24', '#ef4444', '#fef08a']),
       life,
       maxLife: life,
       gravity: -14,
       drag: 0.35,
       shape: 'EMBER',
+      glow: true,
+    };
+  }
+
+  if (biome === 'WEATHERTOP') {
+    const life = randRange(1.8, 3.0);
+    return {
+      x,
+      y: randRange(24, viewHeight - 90),
+      vx: randRange(-36, -12),
+      vy: randRange(-12, 16),
+      size: randRange(3, 5.5),
+      endSize: 1.5,
+      color: pick(['#94a3b8', '#cbd5e1', '#5eead4', '#e2e8f0']),
+      life,
+      maxLife: life,
+      gravity: 0,
+      drag: 0.5,
+      shape: 'EMBER',
+      glow: true,
+    };
+  }
+
+  if (biome === 'LOTHLORIEN') {
+    const life = randRange(2.2, 3.6);
+    return {
+      x,
+      y: randRange(14, 95),
+      vx: randRange(-12, 18),
+      vy: randRange(14, 34),
+      size: randRange(4.5, 7),
+      endSize: 1.5,
+      color: pick(['#fbbf24', '#fde047', '#fef08a', '#f59e0b']),
+      life,
+      maxLife: life,
+      gravity: 4,
+      drag: 0.5,
+      shape: Math.random() < 0.7 ? 'LEAF' : 'STAR',
+      glow: true,
+      rotation: randRange(0, Math.PI * 2),
+      spin: randRange(-4, 4),
+    };
+  }
+
+  if (biome === 'EREBOR') {
+    const life = randRange(1.4, 2.4);
+    return {
+      x,
+      y: viewHeight - randRange(8, 70),
+      vx: randRange(-18, 18),
+      vy: -randRange(24, 54),
+      size: randRange(2.5, 4.5),
+      endSize: 1,
+      color: pick(['#fbbf24', '#fde047', '#f97316', '#38bdf8']),
+      life,
+      maxLife: life,
+      gravity: -8,
+      drag: 0.4,
+      shape: Math.random() < 0.35 ? 'STAR' : 'EMBER',
       glow: true,
     };
   }
@@ -1271,9 +1442,9 @@ export function createRockBreakParticles(
   biome: BiomeType
 ): Particle[] {
   const palette: readonly string[] =
-    biome === 'MORIA' || biome === 'DORIATH'
+    biome === 'MORIA' || biome === 'DORIATH' || biome === 'WEATHERTOP'
       ? ['#64748b', '#475569', '#94a3b8']
-      : biome === 'MORDOR' || biome === 'BRAGOLLACH' || biome === 'THANGORODRIM'
+      : biome === 'MORDOR' || biome === 'BRAGOLLACH' || biome === 'THANGORODRIM' || biome === 'BLACK_GATE'
         ? ['#57534e', '#44403c', '#292524']
         : biome === 'ISENGARD'
           ? ['#3f3f46', '#52525b', '#27272a']
@@ -1281,13 +1452,17 @@ export function createRockBreakParticles(
             ? ['#334155', '#475569', '#1e293b']
             : biome === 'MINAS_TIRITH' || biome === 'RIVENDELL' || biome === 'GONDOLIN'
               ? ['#f1f5f9', '#e2e8f0', '#cbd5e1']
-              : biome === 'FANGORN' || biome === 'MIRKWOOD'
-                ? ['#57534e', '#44403c', '#78716c']
-                : biome === 'CIRITH_UNGOL'
-                  ? ['#334155', '#1e1b4b', '#4c1d95']
-                  : biome === 'LAKETOWN' || biome === 'ROHAN'
-                    ? ['#92400e', '#78350f', '#b45309']
-                    : ['#b45309', '#92400e', '#d97706'];
+              : biome === 'LOTHLORIEN'
+                ? ['#eab308', '#facc15', '#a16207']
+                : biome === 'EREBOR'
+                  ? ['#475569', '#fbbf24', '#94a3b8']
+                  : biome === 'FANGORN' || biome === 'MIRKWOOD'
+                    ? ['#57534e', '#44403c', '#78716c']
+                    : biome === 'CIRITH_UNGOL'
+                      ? ['#334155', '#1e1b4b', '#4c1d95']
+                      : biome === 'LAKETOWN' || biome === 'ROHAN'
+                        ? ['#92400e', '#78350f', '#b45309']
+                        : ['#b45309', '#92400e', '#d97706'];
 
   const out: Particle[] = [
     {

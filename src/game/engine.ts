@@ -1,6 +1,6 @@
 import { SoundEngine } from './audio';
-import { GRID_ROWS, LEVELS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './levels';
-import { loadStageRecords, saveStageRecords, type StageRecord } from './storage';
+import { ALL_POWERUP_RUNES, GRID_ROWS, LEVELS, TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from './levels';
+import { clearStageRecords, loadGameSettings, loadStageRecords, saveGameSettings, saveStageRecords, type StageRecord } from './storage';
 import { computeStageRank, mergeStageRecord } from './rank';
 import { formTierFor } from './hud';
 import {
@@ -23,6 +23,7 @@ import {
   CoinEntity,
   EnemyEntity,
   FloatingText,
+  GameSettings,
   GameState,
   HazardEntity,
   HeroId,
@@ -80,10 +81,8 @@ export function isSolidTile(t: TileType): boolean {
     t === TileType.MULTI_COIN_BRICK ||
     t === TileType.BOSS_BRIDGE ||
     t === TileType.CASTLE_STONE ||
-    t === TileType.RUNE_SPRING ||
     t === TileType.RUNE_ROCKET ||
     t === TileType.RUNE_MITHRIL ||
-    t === TileType.RUNE_MAGNET ||
     t === TileType.RUNE_STAR ||
     t === TileType.RUNE_EAGLE ||
     t === TileType.RUNE_BLADE ||
@@ -104,9 +103,18 @@ export function isSolidTile(t: TileType): boolean {
     t === TileType.RUNE_ROHAN ||
     t === TileType.RUNE_SILMARIL ||
     t === TileType.RUNE_RINGIL ||
-    t === TileType.RUNE_VINGILOT ||
     t === TileType.RUNE_NAUGLAMIR ||
     t === TileType.RUNE_LUTHIEN ||
+    t === TileType.RUNE_BOOMERANG ||
+    t === TileType.RUNE_FROST_ORB ||
+    t === TileType.RUNE_GROND ||
+    t === TileType.RUNE_MIRROR ||
+    t === TileType.RUNE_BEORN ||
+    t === TileType.RUNE_RADAGAST ||
+    t === TileType.RUNE_ELENDIL ||
+    t === TileType.RUNE_BOMBADIL ||
+    t === TileType.RUNE_THORIN_KEY ||
+    t === TileType.RUNE_MANWE ||
     t === TileType.ICE_PLANK ||
     t === TileType.VENT_BASE
   );
@@ -226,6 +234,7 @@ export class GameEngine {
   private ambientTimer = 0;
   private fireworkTimer = 0;
   private hordeSpawnTimer = 0;
+  private settings: GameSettings;
 
   constructor(canvas: HTMLCanvasElement, onHudChange: (hud: HudSnapshot) => void) {
     const context = canvas.getContext('2d');
@@ -234,6 +243,8 @@ export class GameEngine {
     }
     this.ctx = context;
     this.onHudChange = onHudChange;
+    this.settings = loadGameSettings();
+    this.sound.setAudioPrefs(this.settings.sfxEnabled, this.settings.musicEnabled, false);
 
     try {
       const saved = localStorage.getItem(HIGH_SCORE_KEY);
@@ -244,6 +255,44 @@ export class GameEngine {
     }
 
     this.loadStage(0, 'HALFLING', true);
+    this.emitHud(true);
+  }
+
+  public getSettings(): GameSettings {
+    return { ...this.settings };
+  }
+
+  public updateSettings(partial: Partial<GameSettings>): GameSettings {
+    this.settings = { ...this.settings, ...partial };
+    saveGameSettings(this.settings);
+    const activeBiome = this.player?.ringTimer > 0 ? 'RING' : this.level.biome;
+    this.sound.setAudioPrefs(
+      this.settings.sfxEnabled,
+      this.settings.musicEnabled,
+      this.gameState === 'PLAYING'
+    );
+    if (this.gameState === 'PLAYING' && this.settings.musicEnabled) {
+      this.sound.startMusic(activeBiome);
+    }
+    if (!this.settings.weatherEnabled) {
+      this.weather = 'CLEAR';
+      this.weatherSeconds = 0;
+    } else if (this.weather === 'CLEAR' && this.weatherTimer <= 0) {
+      this.weatherTimer = 45;
+      this.weatherSeconds = 45;
+    }
+    if (!this.settings.screenShake) {
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
+      this.shakeDuration = 0;
+    }
+    this.emitHud(true);
+    return { ...this.settings };
+  }
+
+  public resetStageRecords(): void {
+    clearStageRecords();
+    this.stageRecords = {};
     this.emitHud(true);
   }
 
@@ -288,7 +337,16 @@ export class GameEngine {
     }
     this.score = 0;
     this.coinsCount = 0;
-    this.lives = this.selectedHero === 'TURIN' ? 6 : this.selectedHero === 'SAM' ? 4 : 3;
+    this.lives =
+      this.selectedHero === 'TURIN'
+        ? 6
+        : this.selectedHero === 'SAM' ||
+            this.selectedHero === 'THORIN' ||
+            this.selectedHero === 'ELROND'
+          ? 4
+          : this.selectedHero === 'GLORFINDEL'
+            ? 2
+            : 3;
     this.defeatedEnemies = 0;
     this.stageBonus = 0;
     this.loadStage(startStageIndex, 'HALFLING', true);
@@ -322,11 +380,11 @@ export class GameEngine {
       const carryStacks = {
         sizeBonus: this.player.sizeBonus,
         istariLevel: this.player.istariLevel,
-        maxAirSprings: this.player.maxAirSprings,
         rocketLevel: this.player.rocketLevel,
         maxEagleFlaps: this.player.maxEagleFlaps,
         bladeLevel: this.player.bladeLevel,
         armorHits: this.player.armorHits,
+        mithrilMastery: this.player.mithrilMastery,
         wizardLevel: this.player.wizardLevel,
         bowLevel: this.player.bowLevel,
         hammerLevel: this.player.hammerLevel,
@@ -334,6 +392,9 @@ export class GameEngine {
         narsilLevel: this.player.narsilLevel,
         silmarilLevel: this.player.silmarilLevel,
         ringilLevel: this.player.ringilLevel,
+        boomerangLevel: this.player.boomerangLevel,
+        frostLevel: this.player.frostLevel,
+        grondLevel: this.player.grondLevel,
         athelasWard: this.player.athelasWard,
       };
       this.loadStage(this.stageIndex + 1, carryForm, true, carryStacks);
@@ -354,6 +415,38 @@ export class GameEngine {
     this.emitHud(true);
   }
 
+  private shuffleMysteryBlocks(grid: number[][], partitionThirds: boolean): void {
+    const mysterySet = new Set<TileType>([TileType.RUNE_COIN, ...ALL_POWERUP_RUNES]);
+    const cols = grid[0]?.length ?? 0;
+    if (cols === 0) return;
+    const third = cols / 3;
+    const buckets: Array<Array<{ r: number; c: number; tile: TileType }>> = partitionThirds
+      ? [[], [], []]
+      : [[]];
+
+    for (let r = 0; r < grid.length; r++) {
+      for (let c = 0; c < cols; c++) {
+        const t = grid[r][c] as TileType;
+        if (!mysterySet.has(t)) continue;
+        const idx = !partitionThirds ? 0 : c < third ? 0 : c < third * 2 ? 1 : 2;
+        buckets[idx].push({ r, c, tile: t });
+      }
+    }
+
+    for (const bucket of buckets) {
+      const tiles = bucket.map((b) => b.tile);
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = tiles[i];
+        tiles[i] = tiles[j];
+        tiles[j] = tmp;
+      }
+      for (let i = 0; i < bucket.length; i++) {
+        grid[bucket[i].r][bucket[i].c] = tiles[i];
+      }
+    }
+  }
+
   private loadStage(
     index: number,
     form: PowerUpForm,
@@ -361,11 +454,11 @@ export class GameEngine {
     carryStacks?: {
       sizeBonus: number;
       istariLevel: number;
-      maxAirSprings: number;
       rocketLevel: number;
       maxEagleFlaps: number;
       bladeLevel: number;
       armorHits: number;
+      mithrilMastery?: number;
       wizardLevel?: number;
       bowLevel?: number;
       hammerLevel?: number;
@@ -373,25 +466,48 @@ export class GameEngine {
       narsilLevel?: number;
       silmarilLevel?: number;
       ringilLevel?: number;
+      boomerangLevel?: number;
+      frostLevel?: number;
+      grondLevel?: number;
       athelasWard?: number;
     }
   ): void {
     this.stageIndex = index;
     this.level = LEVELS[index];
     const b = this.level.biome;
-    if (b === 'MORIA' || b === 'RIVENDELL' || b === 'LAKETOWN' || b === 'DORIATH') {
+    if (!this.settings.weatherEnabled) {
+      this.weather = 'CLEAR';
+    } else if (
+      b === 'MORIA' ||
+      b === 'RIVENDELL' ||
+      b === 'LAKETOWN' ||
+      b === 'DORIATH' ||
+      b === 'WEATHERTOP'
+    ) {
       this.weather = 'RAIN';
-    } else if (b === 'HELMS_DEEP') {
+    } else if (b === 'HELMS_DEEP' || b === 'EREBOR') {
       this.weather = 'SNOW';
-    } else if (b === 'MORDOR' || b === 'BRAGOLLACH' || b === 'THANGORODRIM' || b === 'ISENGARD') {
+    } else if (
+      b === 'MORDOR' ||
+      b === 'BRAGOLLACH' ||
+      b === 'THANGORODRIM' ||
+      b === 'ISENGARD' ||
+      b === 'BLACK_GATE'
+    ) {
       this.weather = 'ASH_STORM';
+    } else if (b === 'LOTHLORIEN') {
+      this.weather = 'CLEAR';
     } else {
       this.weather = 'MIST';
     }
     this.weatherSeconds = 45;
     this.weatherTimer = 45;
     this.tiles = cloneGrid(this.level.tiles);
+    this.shuffleMysteryBlocks(this.tiles, true);
     this.subTiles = this.level.subAreaTiles ? cloneGrid(this.level.subAreaTiles) : null;
+    if (this.subTiles) {
+      this.shuffleMysteryBlocks(this.subTiles, false);
+    }
     this.inSubArea = false;
     this.multiCoinCounts.clear();
     this.crumblingTiles.clear();
@@ -458,8 +574,6 @@ export class GameEngine {
     const spawnY = this.checkpoint.activated ? this.checkpoint.y : this.level.spawnY;
 
     const sizeBonus = form === 'HALFLING' ? 0 : carryStacks?.sizeBonus ?? 0;
-    const maxAirSprings =
-      carryStacks?.maxAirSprings ?? (this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL' ? 2 : 1);
     const rocketLevel = carryStacks?.rocketLevel ?? 1;
     const istariLevel = carryStacks?.istariLevel ?? 1;
     const maxEagleFlaps = carryStacks?.maxEagleFlaps ?? 3;
@@ -471,12 +585,16 @@ export class GameEngine {
     const narsilLevel = carryStacks?.narsilLevel ?? 1;
     const silmarilLevel = carryStacks?.silmarilLevel ?? 1;
     const ringilLevel = carryStacks?.ringilLevel ?? 1;
+    const boomerangLevel = carryStacks?.boomerangLevel ?? 1;
+    const frostLevel = carryStacks?.frostLevel ?? 1;
+    const grondLevel = carryStacks?.grondLevel ?? 1;
     const athelasWard =
       carryStacks?.athelasWard ??
       (this.selectedHero === 'ARAGORN' ||
       this.selectedHero === 'BOROMIR' ||
       this.selectedHero === 'FINGOLFIN' ||
-      this.selectedHero === 'TURIN'
+      this.selectedHero === 'TURIN' ||
+      this.selectedHero === 'ELROND'
         ? 1
         : 0);
     const initDims = this.getNormalDimensions(form, sizeBonus);
@@ -493,21 +611,18 @@ export class GameEngine {
       form,
       sizeBonus,
       ringTimer: 0,
-      magnetTimer: 0,
-      magnetLevel: 1,
       armorHits:
         form === 'MITHRIL'
-          ? Math.max(this.selectedHero === 'GIMLI' ? 2 : 1, carryStacks?.armorHits ?? 0)
+          ? Math.max(
+              this.selectedHero === 'GIMLI' || this.selectedHero === 'THORIN' ? 2 : 1,
+              carryStacks?.armorHits ?? 0
+            )
           : 0,
+      mithrilMastery: form === 'MITHRIL' ? (carryStacks?.mithrilMastery ?? 0) : 0,
       airSpringAvailable:
-        form === 'SPRING' || this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL',
+        this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL',
       airSpringsLeft:
-        form === 'SPRING'
-          ? maxAirSprings
-          : this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL'
-            ? 1
-            : 0,
-      maxAirSprings,
+        this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL' ? 1 : 0,
       rocketTimer: 0,
       rocketCooldown: 0,
       rocketAirAvailable: form === 'ROCKET',
@@ -524,7 +639,7 @@ export class GameEngine {
       phialTimer:
         this.selectedHero === 'GALADRIEL' || this.selectedHero === 'LUTHIEN'
           ? 8
-          : this.selectedHero === 'EARENDIL'
+          : this.selectedHero === 'EARENDIL' || this.selectedHero === 'ELROND'
             ? 6
             : 0,
       phialLevel: 1,
@@ -536,21 +651,36 @@ export class GameEngine {
       narsilLevel,
       silmarilLevel,
       ringilLevel,
+      boomerangLevel,
+      frostLevel,
+      grondLevel,
       hornTimer: 0,
       shadowfaxTimer: 0,
       athelasWard,
       shieldCharges: this.selectedHero === 'BOROMIR' ? 5 : 0,
       maxShieldCharges: this.selectedHero === 'BOROMIR' ? 5 : 0,
       meleeGuard:
-        this.selectedHero === 'FINGOLFIN' ? 3 : this.selectedHero === 'FEANOR' ? 2 : 0,
+        this.selectedHero === 'FINGOLFIN'
+          ? 3
+          : this.selectedHero === 'FEANOR' || this.selectedHero === 'THORIN'
+            ? 2
+            : 0,
       cloakTimer: 0,
       cloakDashReady: true,
       palantirTimer: 0,
       palantirZapCooldown: 0,
       rohanTimer: 0,
-      vingilotTimer: 0,
       nauglamirTimer: 0,
       luthienTimer: this.selectedHero === 'LUTHIEN' ? 6 : 0,
+      mirrorTimer: 0,
+      beornTimer: 0,
+      radagastTimer: 0,
+      radagastCooldown: 0,
+      elendilTimer: 0,
+      bombadilTimer: 0,
+      ereborTimer: 0,
+      manweTimer: 0,
+      feverTimer: 0,
       slamming: false,
       wasOnGround: false,
       invulnTimer: 0,
@@ -703,10 +833,55 @@ export class GameEngine {
         vx = -64;
         hp = 3;
       } else if (spec.kind === 'GIANT_SPIDER') {
-        width = 52;
+        width = 44;
+        height = 32;
+        vx = -78;
+        hp = 2;
+      } else if (spec.kind === 'NECROMANCER') {
+        width = 44;
+        height = 68;
+        vx = -68;
+        hp = 9;
+      } else if (spec.kind === 'STONE_TROLL') {
+        width = 40;
+        height = 52;
+        vx = -40;
+        hp = 3;
+      } else if (spec.kind === 'OLOG_HAI') {
+        width = 44;
+        height = 56;
+        vx = -52;
+        hp = 4;
+      } else if (spec.kind === 'SNOW_TROLL') {
+        width = 40;
+        height = 52;
+        vx = -54;
+        hp = 3;
+      } else if (spec.kind === 'BARROW_WIGHT') {
+        width = 30;
+        height = 44;
+        vx = -62;
+        hp = 2;
+      } else if (spec.kind === 'CREBAIN') {
+        width = 30;
+        height = 22;
+        vx = -108;
+        hp = 1;
+      } else if (spec.kind === 'HARADRIM') {
+        width = 28;
         height = 40;
         vx = -74;
-        hp = 4;
+        hp = 2;
+      } else if (spec.kind === 'HUORN') {
+        width = 38;
+        height = 54;
+        vx = -44;
+        hp = 3;
+      } else if (spec.kind === 'WATCHER_TENTACLE') {
+        width = 30;
+        height = 56;
+        vx = 0;
+        hp = 2;
       } else if (spec.kind === 'MASTER') {
         width = 46;
         height = 58;
@@ -771,6 +946,16 @@ export class GameEngine {
 
       const x = spec.col * TILE_SIZE + (spec.kind === 'SPIDER' ? 19 : 3);
       const y = spec.row * TILE_SIZE - (height - TILE_SIZE);
+      const isStaticHazardEnemy =
+        spec.kind === 'SPIDER' ||
+        spec.kind === 'LAVA_SPARK' ||
+        spec.kind === 'WATCHER_TENTACLE';
+      const defaultPatrolMin = isStaticHazardEnemy
+        ? undefined
+        : Math.max(TILE_SIZE * 2, x - 4.5 * TILE_SIZE);
+      const defaultPatrolMax = isStaticHazardEnemy
+        ? undefined
+        : Math.min((this.level.widthCols - 3) * TILE_SIZE - width, x + 4.5 * TILE_SIZE);
 
       return {
         id: this.nextEntityId++,
@@ -794,11 +979,12 @@ export class GameEngine {
         hp,
         maxHp: hp,
         phaseTwo: false,
-        patrolMin: spec.patrolCols ? spec.patrolCols[0] * TILE_SIZE : undefined,
-        patrolMax: spec.patrolCols ? spec.patrolCols[1] * TILE_SIZE : undefined,
+        patrolMin: spec.patrolCols ? spec.patrolCols[0] * TILE_SIZE : defaultPatrolMin,
+        patrolMax: spec.patrolCols ? spec.patrolCols[1] * TILE_SIZE : defaultPatrolMax,
         pipePauseTimer: 0,
         baseVx: vx,
         stunTimer: 0,
+        frozenTimer: 0,
       };
     });
   }
@@ -853,17 +1039,63 @@ export class GameEngine {
   }
 
   private addCoin(x: number, y: number): void {
-    this.coinsCount++;
+    const coinMult = this.player.ereborTimer > 0 ? 2 : 1;
+    this.coinsCount += coinMult;
     this.coinStreak++;
-    this.coinStreakTimer = 1.35;
+    this.coinStreakTimer = 1.45;
     this.sound.coin(this.coinStreak);
 
-    const coinPts =
-      this.selectedHero === 'MERRY' ? 250 : this.selectedHero === 'PIPPIN' ? 225 : 200;
+    const baseCoinPts =
+      this.selectedHero === 'MERRY' || this.selectedHero === 'THORIN'
+        ? 250
+        : this.selectedHero === 'PIPPIN'
+          ? 225
+          : 200;
+    const feverMult = this.player.feverTimer > 0 ? 2 : 1;
+    const coinPts = baseCoinPts * coinMult * feverMult;
     this.addScore(coinPts, x, y, '#fbbf24', String(coinPts));
+
+    // In Moria, mithril coins slightly strengthen Mithril Mail in every aspect!
+    if (this.level.biome === 'MORIA' && this.player.form === 'MITHRIL') {
+      const nextMastery = Math.min(25, (this.player.mithrilMastery || 0) + 1);
+      const gained = nextMastery > (this.player.mithrilMastery || 0);
+      this.player.mithrilMastery = nextMastery;
+      if (gained) {
+        if (nextMastery % 6 === 0 && this.player.armorHits < 8) {
+          this.player.armorHits = Math.min(8, this.player.armorHits + 1);
+          this.spawnFloatingLabel(
+            x,
+            y - 24,
+            `MITHRIL WARD +1 (${this.player.armorHits})`,
+            '#7dd3fc',
+            0.95
+          );
+        } else {
+          this.addScore(15 * nextMastery);
+          if (nextMastery % 3 === 1) {
+            this.spawnFloatingLabel(x, y - 22, `COAT TEMPERED +${nextMastery}`, '#bae6fd', 0.72);
+          }
+        }
+        this.spawnParticles(
+          this.player.x + this.player.width / 2,
+          this.player.y + this.player.height / 2,
+          '#7dd3fc',
+          5,
+          110,
+          false
+        );
+        this.emitHud(true);
+      }
+    }
+
     if (this.coinStreak >= 10 && this.coinStreak % 10 === 0) {
       this.sound.comboMilestone();
       this.spawnFloatingLabel(x, y - 16, `x${this.coinStreak} STREAK!`, '#fde047', 0.85);
+      if (this.player.feverTimer <= 0) {
+        this.player.feverTimer = 7.5;
+        this.sound.feverStart();
+        this.spawnFloatingLabel(x, y - 34, 'FEVER RUSH!', '#fde047', 1.15);
+      }
     }
 
     if (this.coinsCount >= 100) {
@@ -907,6 +1139,7 @@ export class GameEngine {
   }
 
   private triggerShake(intensity: number, duration: number): void {
+    if (!this.settings.screenShake) return;
     const remaining =
       this.shakeDuration > 0 ? this.shakeIntensity * (this.shakeTimer / this.shakeDuration) : 0;
     this.shakeIntensity = Math.max(remaining, intensity);
@@ -922,15 +1155,20 @@ export class GameEngine {
       return;
     }
     this.elapsedTime += dt;
-    this.weatherTimer -= dt;
-    if (this.weatherTimer <= 0) {
-      this.weatherTimer = 45;
-      const choices: WeatherType[] = ['CLEAR', 'RAIN', 'SNOW', 'ASH_STORM', 'MIST'];
-      const nextIdx = (choices.indexOf(this.weather) + 1) % choices.length;
-      this.weather = choices[nextIdx];
-      this.emitHud(true);
+    if (this.settings.weatherEnabled) {
+      this.weatherTimer -= dt;
+      if (this.weatherTimer <= 0) {
+        this.weatherTimer = 45;
+        const choices: WeatherType[] = ['CLEAR', 'RAIN', 'SNOW', 'ASH_STORM', 'MIST'];
+        const nextIdx = (choices.indexOf(this.weather) + 1) % choices.length;
+        this.weather = choices[nextIdx];
+        this.emitHud(true);
+      }
+      this.weatherSeconds = Math.ceil(this.weatherTimer);
+    } else {
+      this.weather = 'CLEAR';
+      this.weatherSeconds = 0;
     }
-    this.weatherSeconds = Math.ceil(this.weatherTimer);
 
     if (this.stageBannerTimer > 0 && !this.inSubArea) {
       this.stageBannerTimer = Math.max(0, this.stageBannerTimer - dt);
@@ -1026,11 +1264,11 @@ export class GameEngine {
           const carryStacks = {
             sizeBonus: this.player.sizeBonus,
             istariLevel: this.player.istariLevel,
-            maxAirSprings: this.player.maxAirSprings,
             rocketLevel: this.player.rocketLevel,
             maxEagleFlaps: this.player.maxEagleFlaps,
             bladeLevel: this.player.bladeLevel,
             armorHits: this.player.armorHits,
+            mithrilMastery: this.player.mithrilMastery,
             wizardLevel: this.player.wizardLevel,
             bowLevel: this.player.bowLevel,
             hammerLevel: this.player.hammerLevel,
@@ -1038,6 +1276,9 @@ export class GameEngine {
             narsilLevel: this.player.narsilLevel,
             silmarilLevel: this.player.silmarilLevel,
             ringilLevel: this.player.ringilLevel,
+            boomerangLevel: this.player.boomerangLevel,
+            frostLevel: this.player.frostLevel,
+            grondLevel: this.player.grondLevel,
             athelasWard: this.player.athelasWard,
           };
           this.loadStage(warpStage, carryForm, true, carryStacks);
@@ -1292,9 +1533,17 @@ export class GameEngine {
                                 ? 'GONDOLIN SAVED!'
                                 : gKind === 'FINGOLFIN_DUEL'
                                   ? 'RINGIL TRIUMPHS!'
-                                  : gKind === 'SILMARIL_CROWN'
-                                    ? 'SILMARIL RECLAIMED!'
-                                    : 'THE RING UNMADE!';
+                                  : gKind === 'WEATHERTOP_FLAME'
+                                    ? 'AMON SÛL FLAME!'
+                                    : gKind === 'MIRROR_FOUNTAIN'
+                                      ? 'MIRROR LIGHT!'
+                                      : gKind === 'ARKENSTONE_THRONE'
+                                        ? 'ARKENSTONE RECLAIMED!'
+                                        : gKind === 'MORANNON_STAND'
+                                          ? 'FOR FRODO!'
+                                          : gKind === 'SILMARIL_CROWN'
+                                            ? 'SILMARIL RECLAIMED!'
+                                            : 'THE RING UNMADE!';
 
     const pCenterY = this.player.y + this.player.height / 2;
     const heightTier =
@@ -1524,6 +1773,10 @@ export class GameEngine {
       gKind === 'MELIAN_GIRDLE' ||
       gKind === 'GONDOLIN_FOUNTAIN' ||
       gKind === 'FINGOLFIN_DUEL' ||
+      gKind === 'WEATHERTOP_FLAME' ||
+      gKind === 'MIRROR_FOUNTAIN' ||
+      gKind === 'ARKENSTONE_THRONE' ||
+      gKind === 'MORANNON_STAND' ||
       gKind === 'MORDOR_RING'
     ) {
       if (gKind === 'MORDOR_RING') {
@@ -1586,15 +1839,21 @@ export class GameEngine {
           this.beaconLit = true;
           this.triggerShake(7, 0.28);
           const colBurst =
-            gKind === 'RIVENDELL_SHARDS' || gKind === 'GONDOLIN_FOUNTAIN'
+            gKind === 'RIVENDELL_SHARDS' || gKind === 'GONDOLIN_FOUNTAIN' || gKind === 'MIRROR_FOUNTAIN'
               ? '#7dd3fc'
               : gKind === 'FANGORN_AWAKEN'
                 ? '#4ade80'
-                : gKind === 'ROHAN_BEACON' || gKind === 'HELMS_HORN' || gKind === 'FINGOLFIN_DUEL'
+                : gKind === 'ROHAN_BEACON' ||
+                    gKind === 'HELMS_HORN' ||
+                    gKind === 'FINGOLFIN_DUEL' ||
+                    gKind === 'WEATHERTOP_FLAME' ||
+                    gKind === 'MORANNON_STAND'
                   ? '#fbbf24'
                   : gKind === 'SHELOB_LAIR' || gKind === 'MELIAN_GIRDLE'
                     ? '#c084fc'
-                    : '#e0f2fe';
+                    : gKind === 'ARKENSTONE_THRONE'
+                      ? '#fef08a'
+                      : '#e0f2fe';
           this.spawnParticles(gx + 16, p.y + 8, colBurst, 18, 195, true);
           this.pushParticles([
             {
@@ -1903,15 +2162,164 @@ export class GameEngine {
       }
     }
     if (p.palantirZapCooldown > 0) p.palantirZapCooldown = Math.max(0, p.palantirZapCooldown - dt);
-    if (p.vingilotTimer > 0) {
-      p.vingilotTimer = Math.max(0, p.vingilotTimer - dt);
+    if (p.mirrorTimer > 0) {
+      p.mirrorTimer = Math.max(0, p.mirrorTimer - dt);
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height / 2;
+      for (const pr of this.projectiles) {
+        if (pr.kind.startsWith('PLAYER_')) continue;
+        if (Math.hypot(pr.x - px, pr.y - py) <= 125) {
+          this.sound.mirrorChime();
+          this.addScore(120, pr.x, pr.y, '#38bdf8', 'MIRROR PARRY!');
+          this.spawnParticles(pr.x, pr.y, '#7dd3fc', 8, 130, false);
+          pr.kind = 'PLAYER_STING';
+          pr.vx = (pr.x >= px ? 1 : -1) * 510;
+          pr.vy = -12;
+          pr.radius = 9;
+          pr.life = 1.6;
+          pr.bounces = 0;
+        }
+      }
+    }
+    if (p.beornTimer > 0) {
+      p.beornTimer = Math.max(0, p.beornTimer - dt);
       if (Math.random() < 0.35) {
         this.spawnParticles(
-          p.x + p.width / 2 + (Math.random() - 0.5) * 20,
-          p.y + p.height * 0.65,
-          Math.random() < 0.5 ? '#fde047' : '#bae6fd',
+          p.x + Math.random() * p.width,
+          p.y + Math.random() * p.height,
+          Math.random() < 0.5 ? '#f59e0b' : '#b45309',
           1,
-          45,
+          55,
+          false
+        );
+      }
+    }
+    if (p.radagastCooldown > 0) p.radagastCooldown = Math.max(0, p.radagastCooldown - dt);
+    if (p.radagastTimer > 0) {
+      p.radagastTimer = Math.max(0, p.radagastTimer - dt);
+      if (p.radagastCooldown <= 0 && !this.inSubArea) {
+        const px = p.x + p.width / 2;
+        const py = p.y + p.height / 2;
+        let target: EnemyEntity | null = null;
+        let bestDist = 310;
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (e.x + e.width < this.cameraX || e.x > this.cameraX + VIEW_WIDTH) continue;
+          const d = Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py);
+          if (d < bestDist) {
+            bestDist = d;
+            target = e;
+          }
+        }
+        if (target) {
+          p.radagastCooldown = 0.78;
+          const tx = target.x + target.width / 2;
+          const ty = target.y + target.height / 2;
+          this.sound.radagastChirp();
+          this.spawnParticles(tx, ty, '#fbbf24', 9, 135, false);
+          this.spawnFloatingLabel(tx, target.y - 12, 'FLOCK STRIKE!', '#fde047', 0.6);
+          const dir = tx >= px ? 1 : -1;
+          if (this.isBossKind(target.kind)) {
+            if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+              this.damageBoss(target, 1, dir, 'RADAGAST!');
+            }
+          } else if (target.hp > 1) {
+            this.damageHeavyEnemy(target, 1, dir, 'STAR');
+          } else {
+            this.defeatEnemyByImpact(target, dir, 'STAR');
+          }
+        }
+      }
+    }
+    if (p.elendilTimer > 0) {
+      p.elendilTimer = Math.max(0, p.elendilTimer - dt);
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height / 2;
+      const angleBase = this.elapsedTime * 6.2;
+      const orbRadius = 46;
+      const starPositions = [
+        { x: px + Math.cos(angleBase) * orbRadius, y: py + Math.sin(angleBase) * orbRadius },
+        { x: px + Math.cos(angleBase + Math.PI) * orbRadius, y: py + Math.sin(angleBase + Math.PI) * orbRadius },
+      ];
+      for (const orb of starPositions) {
+        for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
+          const pr = this.projectiles[pi];
+          if (pr.kind.startsWith('PLAYER_')) continue;
+          if (Math.hypot(pr.x - orb.x, pr.y - orb.y) <= pr.radius + 16) {
+            this.spawnParticles(pr.x, pr.y, '#fef08a', 6, 110, false);
+            this.projectiles.splice(pi, 1);
+          }
+        }
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (
+            orb.x + 14 > e.x &&
+            orb.x - 14 < e.x + e.width &&
+            orb.y + 14 > e.y &&
+            orb.y - 14 < e.y + e.height
+          ) {
+            const dir = e.x + e.width / 2 >= px ? 1 : -1;
+            if (this.isBossKind(e.kind)) {
+              if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+                this.damageBoss(e, 1, dir, 'ELENDIL!');
+              }
+            } else if (e.hp > 1) {
+              if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+                this.damageHeavyEnemy(e, 1, dir, 'STAR');
+              }
+            } else {
+              this.defeatEnemyByImpact(e, dir, 'STAR');
+            }
+          }
+        }
+      }
+    }
+    if (p.bombadilTimer > 0) {
+      p.bombadilTimer = Math.max(0, p.bombadilTimer - dt);
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height / 2;
+      for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
+        const pr = this.projectiles[pi];
+        if (pr.kind.startsWith('PLAYER_')) continue;
+        if (Math.hypot(pr.x - px, pr.y - py) <= 95) {
+          this.sound.bombadilTune();
+          const coinList = this.inSubArea ? this.subCoins : this.coins;
+          coinList.push({
+            id: this.nextEntityId++,
+            x: pr.x - 14,
+            y: pr.y - 14,
+            collected: false,
+            bobOffset: 0,
+            vx: 0,
+            vy: -160,
+            bouncing: true,
+          });
+          this.spawnFloatingLabel(pr.x, pr.y - 10, 'HEY DOL!', '#fbbf24', 0.55);
+          this.projectiles.splice(pi, 1);
+        }
+      }
+    }
+    if (p.ereborTimer > 0) {
+      p.ereborTimer = Math.max(0, p.ereborTimer - dt);
+      if (Math.random() < 0.28) {
+        this.spawnParticles(p.x + Math.random() * p.width, p.y + Math.random() * p.height, '#fbbf24', 1, 40, false);
+      }
+    }
+    if (p.manweTimer > 0) {
+      p.manweTimer = Math.max(0, p.manweTimer - dt);
+      if (Math.random() < 0.3) {
+        this.spawnParticles(p.x + Math.random() * p.width, p.y + p.height * 0.7, '#e0f2fe', 1, 50, false);
+      }
+    }
+    if (p.feverTimer > 0) {
+      p.feverTimer = Math.max(0, p.feverTimer - dt);
+      if (Math.random() < 0.5) {
+        this.spawnParticles(
+          p.x + p.width / 2 + (Math.random() - 0.5) * 18,
+          p.y + Math.random() * p.height,
+          Math.random() < 0.5 ? '#fde047' : '#f97316',
+          1,
+          75,
           false
         );
       }
@@ -1988,12 +2396,6 @@ export class GameEngine {
           75,
           false
         );
-      }
-    }
-    if (p.magnetTimer > 0) {
-      p.magnetTimer = Math.max(0, p.magnetTimer - dt);
-      if (p.magnetTimer === 0) {
-        p.magnetLevel = 1;
       }
     }
     if (p.phialTimer > 0) {
@@ -2173,21 +2575,26 @@ export class GameEngine {
             });
           }
         }
-      } else if (this.selectedHero === 'GIMLI') {
-        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_AXE').length < 2 * lvl) {
+      } else if (this.selectedHero === 'GIMLI' || this.selectedHero === 'THORIN') {
+        const projKind = this.selectedHero === 'THORIN' ? 'PLAYER_HAMMER' : 'PLAYER_AXE';
+        if (this.projectiles.filter((pr) => pr.kind === projKind).length < 2 * lvl) {
           p.fireCooldown = Math.max(0.24, 0.34 - (lvl - 1) * 0.04);
           p.throwAnimTimer = 0.2;
-          this.sound.axeThrow();
+          if (this.selectedHero === 'THORIN') {
+            this.sound.hammerThrow();
+          } else {
+            this.sound.axeThrow();
+          }
           const arcVys = lvl === 1 ? [-270] : lvl === 2 ? [-230, -335] : [-200, -280, -360];
           arcVys.forEach((vy, idx) => {
             this.projectiles.push({
               id: this.nextEntityId++,
-              kind: 'PLAYER_AXE',
+              kind: projKind,
               x: p.x + p.width / 2 + p.facing * 12,
               y: p.y + p.height * 0.38,
               vx: p.facing * (320 + idx * 24) + p.vx * 0.25,
               vy,
-              radius: 9,
+              radius: this.selectedHero === 'THORIN' ? 10 : 9,
               life: 2.0,
               bounces: 0,
             });
@@ -2216,7 +2623,8 @@ export class GameEngine {
       } else if (
         this.selectedHero === 'GANDALF' ||
         this.selectedHero === 'GALADRIEL' ||
-        this.selectedHero === 'LUTHIEN'
+        this.selectedHero === 'LUTHIEN' ||
+        this.selectedHero === 'ELROND'
       ) {
         if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_LIGHT').length < 3 * lvl) {
           p.fireCooldown = Math.max(0.18, 0.27 - (lvl - 1) * 0.04);
@@ -2237,7 +2645,11 @@ export class GameEngine {
             });
           }
         }
-      } else if (this.selectedHero === 'FEANOR' || this.selectedHero === 'EARENDIL') {
+      } else if (
+        this.selectedHero === 'FEANOR' ||
+        this.selectedHero === 'EARENDIL' ||
+        this.selectedHero === 'GLORFINDEL'
+      ) {
         if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_SILMARIL').length < 3 * lvl) {
           p.fireCooldown = Math.max(0.14, 0.23 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.17;
@@ -2346,6 +2758,26 @@ export class GameEngine {
               vy,
               radius: 8,
               life: 1.5,
+              bounces: 0,
+            });
+          }
+        }
+      } else if (this.selectedHero === 'FARAMIR' || this.selectedHero === 'BARD') {
+        if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_ARROW').length < 4 * lvl) {
+          p.fireCooldown = Math.max(0.13, 0.21 - (lvl - 1) * 0.03);
+          p.throwAnimTimer = 0.15;
+          this.sound.arrowShot();
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-52, 0, 52];
+          for (const vy of spreadVy) {
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'PLAYER_ARROW',
+              x: p.x + p.width / 2 + p.facing * 14,
+              y: p.y + p.height * 0.42,
+              vx: p.facing * (this.selectedHero === 'BARD' ? 580 : 540),
+              vy,
+              radius: 7,
+              life: 1.85,
               bounces: 0,
             });
           }
@@ -2565,6 +2997,80 @@ export class GameEngine {
       this.performBladeSlashCheck();
     }
 
+    // Dwarven Returning Boomerang Hatchet
+    if (runJustPressed && p.form === 'BOOMERANG' && p.fireCooldown <= 0) {
+      const lvl = Math.max(1, p.boomerangLevel);
+      if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_BOOMERANG').length < 2 * lvl) {
+        p.fireCooldown = Math.max(0.16, 0.26 - (lvl - 1) * 0.04);
+        p.throwAnimTimer = 0.18;
+        this.sound.boomerangThrow();
+        const vys = lvl === 1 ? [0] : lvl === 2 ? [-36, 36] : [-65, 0, 65];
+        for (const vy of vys) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            kind: 'PLAYER_BOOMERANG',
+            x: p.x + p.width / 2 + p.facing * 16,
+            y: p.y + p.height * 0.42,
+            vx: p.facing * 490,
+            vy,
+            radius: 10,
+            life: 1.5,
+            bounces: 0,
+            returnTimer: 0.42,
+          });
+        }
+      }
+    }
+
+    // Mithrin Frost-Orb: bouncing spheres that freeze enemies into sliding ice blocks!
+    if (runJustPressed && p.form === 'FROST_ORB' && p.fireCooldown <= 0) {
+      const lvl = Math.max(1, p.frostLevel);
+      if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_FROST_ORB').length < 3 * lvl) {
+        p.fireCooldown = Math.max(0.16, 0.25 - (lvl - 1) * 0.035);
+        p.throwAnimTimer = 0.17;
+        this.sound.frostCast();
+        const vys = lvl === 1 ? [75] : lvl === 2 ? [-10, 120] : [-70, 50, 150];
+        for (const vy of vys) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            kind: 'PLAYER_FROST_ORB',
+            x: p.x + p.width / 2 + p.facing * 14,
+            y: p.y + p.height * 0.42,
+            vx: p.facing * 410 + p.vx * 0.2,
+            vy,
+            radius: 9,
+            life: 2.3,
+            bounces: 0,
+          });
+        }
+      }
+    }
+
+    // Siege Mace of Grond: seismic shockwaves that crush bricks & armor!
+    if (runJustPressed && p.form === 'GROND' && p.fireCooldown <= 0) {
+      const lvl = Math.max(1, p.grondLevel);
+      if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_GROND').length < 2 * lvl) {
+        p.fireCooldown = Math.max(0.22, 0.34 - (lvl - 1) * 0.04);
+        p.throwAnimTimer = 0.22;
+        this.sound.groundSlam();
+        this.triggerShake(4.2, 0.14);
+        const vys = lvl === 1 ? [-195] : lvl === 2 ? [-165, -265] : [-140, -220, -305];
+        vys.forEach((vy, idx) => {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            kind: 'PLAYER_GROND',
+            x: p.x + p.width / 2 + p.facing * 16,
+            y: p.y + p.height * 0.4,
+            vx: p.facing * (385 + idx * 25),
+            vy,
+            radius: 12,
+            life: 1.9,
+            bounces: 0,
+          });
+        });
+      }
+    }
+
     // Gandalf's Firework Rocket Boost (stacks air dashes & trims cooldown per rocketLevel!)
     if (
       runJustPressed &&
@@ -2635,12 +3141,14 @@ export class GameEngine {
       this.spawnParticles(p.x + p.width / 2, p.y + p.height * 0.5, '#34d399', 10, 145, false);
     }
 
-    // Ground-Slam (Mithril form, Durin Hammer form, Ringil form, OR Gimli/Boromir/Turin in any grown form)
+    // Ground-Slam (Mithril, Durin Hammer, Ringil, Grond, OR Gimli/Thorin/Boromir/Turin in any grown form)
     const canSlam =
       p.form === 'MITHRIL' ||
       p.form === 'HAMMER' ||
       p.form === 'RINGIL' ||
+      p.form === 'GROND' ||
       ((this.selectedHero === 'GIMLI' ||
+        this.selectedHero === 'THORIN' ||
         this.selectedHero === 'BOROMIR' ||
         this.selectedHero === 'TURIN') &&
         p.form !== 'HALFLING');
@@ -2654,131 +3162,196 @@ export class GameEngine {
     const hornSpeedMult = p.hornTimer > 0 ? 1.18 : 1;
     const shadowfaxSpeedMult = p.shadowfaxTimer > 0 ? 1.36 : 1;
     const rohanSpeedMult = p.rohanTimer > 0 ? 1.24 : 1;
+    const beornSpeedMult = p.beornTimer > 0 ? 1.32 : 1;
+    const manweSpeedMult = p.manweTimer > 0 && !p.onGround ? 1.18 : 1;
+    const feverSpeedMult = p.feverTimer > 0 ? 1.2 : 1;
+    const mithrilSpeedMult = p.form === 'MITHRIL' ? 1 + (p.mithrilMastery || 0) * 0.008 : 1;
     const hornJumpBoost = p.hornTimer > 0 ? -32 : 0;
     const shadowfaxJumpBoost = p.shadowfaxTimer > 0 ? -36 : 0;
     const cloakJumpBoost = p.cloakTimer > 0 ? -55 : 0;
     const rohanJumpBoost = p.rohanTimer > 0 ? -32 : 0;
+    const bombadilJumpBoost = p.bombadilTimer > 0 ? -46 : 0;
+    const manweJumpBoost = p.manweTimer > 0 ? -38 : 0;
+    const mithrilJumpBoost = p.form === 'MITHRIL' ? -((p.mithrilMastery || 0) * 1.6) : 0;
     const walkSpeed =
       (this.selectedHero === 'LEGOLAS'
         ? 276
-        : this.selectedHero === 'FEANOR' || this.selectedHero === 'EOWYN'
-          ? 250
-          : this.selectedHero === 'EARENDIL'
-            ? 248
-            : this.selectedHero === 'MERRY' || this.selectedHero === 'LUTHIEN'
-              ? 242
-              : this.selectedHero === 'ARAGORN' ||
-                  this.selectedHero === 'FINGOLFIN' ||
-                  this.selectedHero === 'TURIN' ||
-                  this.selectedHero === 'PIPPIN'
-                ? 238
-                : this.selectedHero === 'GALADRIEL'
-                  ? 230
-                  : this.selectedHero === 'HOBBIT'
-                    ? 226
-                    : this.selectedHero === 'BOROMIR'
-                      ? 224
-                      : this.selectedHero === 'SAM'
-                        ? 218
-                        : this.selectedHero === 'GANDALF'
-                          ? 214
-                          : this.selectedHero === 'GIMLI'
-                            ? 210
-                            : MAX_WALK_SPEED) *
+        : this.selectedHero === 'GLORFINDEL'
+          ? 266
+          : this.selectedHero === 'FEANOR' || this.selectedHero === 'EOWYN'
+            ? 250
+            : this.selectedHero === 'EARENDIL'
+              ? 248
+              : this.selectedHero === 'FARAMIR'
+                ? 244
+                : this.selectedHero === 'MERRY' || this.selectedHero === 'LUTHIEN'
+                  ? 242
+                  : this.selectedHero === 'BARD'
+                    ? 240
+                    : this.selectedHero === 'ARAGORN' ||
+                        this.selectedHero === 'FINGOLFIN' ||
+                        this.selectedHero === 'TURIN' ||
+                        this.selectedHero === 'PIPPIN'
+                      ? 238
+                      : this.selectedHero === 'ELROND'
+                        ? 234
+                        : this.selectedHero === 'GALADRIEL'
+                          ? 230
+                          : this.selectedHero === 'HOBBIT'
+                            ? 226
+                            : this.selectedHero === 'BOROMIR'
+                              ? 224
+                              : this.selectedHero === 'THORIN'
+                                ? 220
+                                : this.selectedHero === 'SAM' || this.selectedHero === 'BOMBADIL'
+                                  ? 218
+                                  : this.selectedHero === 'GANDALF'
+                                    ? 214
+                                    : this.selectedHero === 'GIMLI'
+                                      ? 210
+                                      : MAX_WALK_SPEED) *
       hornSpeedMult *
       shadowfaxSpeedMult *
-      rohanSpeedMult;
+      rohanSpeedMult *
+      beornSpeedMult *
+      manweSpeedMult *
+      feverSpeedMult *
+      mithrilSpeedMult;
     const runSpeed =
       (this.selectedHero === 'LEGOLAS'
         ? 406
-        : this.selectedHero === 'FEANOR'
-          ? 365
-          : this.selectedHero === 'EOWYN'
-            ? 362
-            : this.selectedHero === 'EARENDIL'
-              ? 358
-              : this.selectedHero === 'MERRY' || this.selectedHero === 'LUTHIEN'
-                ? 346
-                : this.selectedHero === 'ARAGORN' ||
-                    this.selectedHero === 'FINGOLFIN' ||
-                    this.selectedHero === 'TURIN' ||
-                    this.selectedHero === 'PIPPIN'
-                  ? 342
-                  : this.selectedHero === 'GALADRIEL'
-                    ? 330
-                    : this.selectedHero === 'HOBBIT'
-                      ? 326
-                      : this.selectedHero === 'BOROMIR'
-                        ? 322
-                        : this.selectedHero === 'SAM'
-                          ? 315
-                          : this.selectedHero === 'GANDALF'
-                            ? 308
-                            : this.selectedHero === 'GIMLI'
-                              ? 306
-                              : MAX_RUN_SPEED) *
+        : this.selectedHero === 'GLORFINDEL'
+          ? 392
+          : this.selectedHero === 'FEANOR'
+            ? 365
+            : this.selectedHero === 'EOWYN'
+              ? 362
+              : this.selectedHero === 'EARENDIL'
+                ? 358
+                : this.selectedHero === 'FARAMIR'
+                  ? 354
+                  : this.selectedHero === 'BARD'
+                    ? 348
+                    : this.selectedHero === 'MERRY' || this.selectedHero === 'LUTHIEN'
+                      ? 346
+                      : this.selectedHero === 'ARAGORN' ||
+                          this.selectedHero === 'FINGOLFIN' ||
+                          this.selectedHero === 'TURIN' ||
+                          this.selectedHero === 'PIPPIN'
+                        ? 342
+                        : this.selectedHero === 'ELROND'
+                          ? 338
+                          : this.selectedHero === 'GALADRIEL'
+                            ? 330
+                            : this.selectedHero === 'HOBBIT'
+                              ? 326
+                              : this.selectedHero === 'BOROMIR'
+                                ? 322
+                                : this.selectedHero === 'THORIN'
+                                  ? 318
+                                  : this.selectedHero === 'SAM'
+                                    ? 315
+                                    : this.selectedHero === 'BOMBADIL'
+                                      ? 314
+                                      : this.selectedHero === 'GANDALF'
+                                        ? 308
+                                        : this.selectedHero === 'GIMLI'
+                                          ? 306
+                                          : MAX_RUN_SPEED) *
       hornSpeedMult *
       shadowfaxSpeedMult *
-      rohanSpeedMult;
+      rohanSpeedMult *
+      beornSpeedMult *
+      manweSpeedMult *
+      feverSpeedMult *
+      mithrilSpeedMult;
     const jumpVel =
       (this.selectedHero === 'LEGOLAS'
         ? -582
-        : this.selectedHero === 'EARENDIL'
-          ? -554
-          : this.selectedHero === 'EOWYN'
-            ? -550
-            : this.selectedHero === 'FEANOR'
-              ? -548
-              : this.selectedHero === 'PIPPIN' || this.selectedHero === 'LUTHIEN' || this.selectedHero === 'MERRY'
-                ? -544
-                : this.selectedHero === 'GIMLI'
-                  ? -540
-                  : this.selectedHero === 'ARAGORN' ||
-                      this.selectedHero === 'TURIN' ||
-                      this.selectedHero === 'FINGOLFIN' ||
-                      this.selectedHero === 'GALADRIEL'
-                    ? -536
-                    : this.selectedHero === 'BOROMIR' || this.selectedHero === 'HOBBIT'
-                      ? -530
-                      : this.selectedHero === 'SAM'
-                        ? -522
-                        : this.selectedHero === 'GANDALF'
-                          ? -518
-                          : JUMP_VELOCITY) +
+        : this.selectedHero === 'GLORFINDEL'
+          ? -564
+          : this.selectedHero === 'EARENDIL'
+            ? -554
+            : this.selectedHero === 'EOWYN'
+              ? -550
+              : this.selectedHero === 'FEANOR'
+                ? -548
+                : this.selectedHero === 'FARAMIR'
+                  ? -546
+                  : this.selectedHero === 'PIPPIN' ||
+                      this.selectedHero === 'LUTHIEN' ||
+                      this.selectedHero === 'MERRY' ||
+                      this.selectedHero === 'BARD'
+                    ? -544
+                    : this.selectedHero === 'BOMBADIL'
+                      ? -542
+                      : this.selectedHero === 'GIMLI'
+                        ? -540
+                        : this.selectedHero === 'ELROND'
+                          ? -538
+                          : this.selectedHero === 'ARAGORN' ||
+                              this.selectedHero === 'TURIN' ||
+                              this.selectedHero === 'FINGOLFIN' ||
+                              this.selectedHero === 'GALADRIEL'
+                            ? -536
+                            : this.selectedHero === 'THORIN'
+                              ? -534
+                              : this.selectedHero === 'BOROMIR' || this.selectedHero === 'HOBBIT'
+                                ? -530
+                                : this.selectedHero === 'SAM'
+                                  ? -522
+                                  : this.selectedHero === 'GANDALF'
+                                    ? -518
+                                    : JUMP_VELOCITY) +
       hornJumpBoost +
       shadowfaxJumpBoost +
       cloakJumpBoost +
-      rohanJumpBoost;
+      rohanJumpBoost +
+      bombadilJumpBoost +
+      manweJumpBoost +
+      mithrilJumpBoost;
     const runJumpVel =
       (this.selectedHero === 'LEGOLAS'
         ? -618
-        : this.selectedHero === 'EARENDIL'
-          ? -590
-          : this.selectedHero === 'EOWYN'
-            ? -584
-            : this.selectedHero === 'FEANOR'
-              ? -582
-              : this.selectedHero === 'PIPPIN' || this.selectedHero === 'LUTHIEN' || this.selectedHero === 'MERRY'
-                ? -576
-                : this.selectedHero === 'GIMLI'
-                  ? -572
-                  : this.selectedHero === 'ARAGORN' ||
-                      this.selectedHero === 'TURIN' ||
-                      this.selectedHero === 'FINGOLFIN'
-                    ? -570
-                    : this.selectedHero === 'GALADRIEL'
-                      ? -568
-                      : this.selectedHero === 'BOROMIR' || this.selectedHero === 'HOBBIT'
-                        ? -564
-                        : this.selectedHero === 'SAM'
-                          ? -556
-                          : this.selectedHero === 'GANDALF'
-                            ? -550
-                            : RUN_JUMP_VELOCITY) +
+        : this.selectedHero === 'GLORFINDEL'
+          ? -600
+          : this.selectedHero === 'EARENDIL'
+            ? -590
+            : this.selectedHero === 'EOWYN'
+              ? -584
+              : this.selectedHero === 'FEANOR'
+                ? -582
+                : this.selectedHero === 'FARAMIR'
+                  ? -580
+                  : this.selectedHero === 'BARD'
+                    ? -578
+                    : this.selectedHero === 'PIPPIN' ||
+                        this.selectedHero === 'LUTHIEN' ||
+                        this.selectedHero === 'MERRY' ||
+                        this.selectedHero === 'BOMBADIL'
+                      ? -576
+                      : this.selectedHero === 'GIMLI' || this.selectedHero === 'ELROND'
+                        ? -572
+                        : this.selectedHero === 'ARAGORN' ||
+                            this.selectedHero === 'TURIN' ||
+                            this.selectedHero === 'FINGOLFIN'
+                          ? -570
+                          : this.selectedHero === 'GALADRIEL' || this.selectedHero === 'THORIN'
+                            ? -568
+                            : this.selectedHero === 'BOROMIR' || this.selectedHero === 'HOBBIT'
+                              ? -564
+                              : this.selectedHero === 'SAM'
+                                ? -556
+                                : this.selectedHero === 'GANDALF'
+                                  ? -550
+                                  : RUN_JUMP_VELOCITY) +
       hornJumpBoost +
       shadowfaxJumpBoost +
       cloakJumpBoost +
-      rohanJumpBoost;
+      rohanJumpBoost +
+      bombadilJumpBoost +
+      manweJumpBoost +
+      mithrilJumpBoost;
 
     const grid = this.activeGrid();
     let inWebSnare = false;
@@ -2796,6 +3369,8 @@ export class GameEngine {
               p.giantTimer > 0 ||
               p.rocketTimer > 0 ||
               p.cloakTimer > 0 ||
+              p.bombadilTimer > 0 ||
+              this.selectedHero === 'BOMBADIL' ||
               p.form === 'BLADE' ||
               p.form === 'NARSIL' ||
               p.form === 'RINGIL' ||
@@ -2819,6 +3394,21 @@ export class GameEngine {
       }
     }
 
+    const inBarrowChill =
+      !this.inSubArea &&
+      this.selectedHero !== 'GLORFINDEL' &&
+      p.ringTimer <= 0 &&
+      p.phialTimer <= 0 &&
+      this.enemies.some(
+        (e) =>
+          e.alive &&
+          !e.squished &&
+          !e.asleep &&
+          !e.frozenTimer &&
+          e.kind === 'BARROW_WIGHT' &&
+          Math.hypot(e.x + e.width / 2 - (p.x + p.width / 2), e.y + e.height / 2 - (p.y + p.height / 2)) <= 95
+      );
+
     // Rocket active surge physics vs normal movement
     if (p.rocketTimer > 0) {
       p.rocketTimer = Math.max(0, p.rocketTimer - dt);
@@ -2836,10 +3426,10 @@ export class GameEngine {
         );
       }
     } else if (!p.slamming) {
-      // Horizontal Movement (with Mirkwood Web Snare slow & Lake-town Black-Ice slide!)
+      // Horizontal Movement (with Mirkwood Web Snare slow, Barrow-wight frost chill & Lake-town Black-Ice slide!)
       const baseMax = p.ringTimer > 0 ? Math.max(360, runSpeed) : this.input.run ? runSpeed : walkSpeed;
-      const maxSpeed = inWebSnare ? baseMax * 0.52 : baseMax;
-      const agilityMult = this.selectedHero === 'LEGOLAS' ? 1.38 : 1;
+      const maxSpeed = baseMax * (inWebSnare ? 0.52 : 1) * (inBarrowChill ? 0.72 : 1);
+      const agilityMult = this.selectedHero === 'LEGOLAS' ? 1.38 : this.selectedHero === 'GLORFINDEL' ? 1.22 : 1;
       const isSnowy = this.weather === 'SNOW';
       const isRainy = this.weather === 'RAIN';
       const friction = (onIce || isSnowy) ? FRICTION_GROUND * 0.24 : isRainy ? FRICTION_GROUND * 0.72 : FRICTION_GROUND;
@@ -2895,11 +3485,7 @@ export class GameEngine {
       p.wallCoyoteTimer = 0;
       p.cloakDashReady = true;
       p.airSpringsLeft =
-        p.form === 'SPRING'
-          ? p.maxAirSprings
-          : this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL'
-            ? 1
-            : 0;
+        this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL' ? 1 : 0;
       p.airSpringAvailable = p.airSpringsLeft > 0;
       p.rocketAirLeft = p.form === 'ROCKET' ? p.rocketLevel : 0;
       p.rocketAirAvailable = p.rocketAirLeft > 0;
@@ -2913,18 +3499,27 @@ export class GameEngine {
 
     if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0 && !p.slamming) {
       const fast = Math.abs(p.vx) > walkSpeed * 0.9;
-      const springBoost = p.form === 'SPRING' ? -52 - (p.maxAirSprings - 1) * 18 : 0;
       const webMult = inWebSnare ? 0.86 : 1;
-      p.vy = ((fast ? runJumpVel : jumpVel) + springBoost) * webMult;
+      p.vy = (fast ? runJumpVel : jumpVel) * webMult;
       p.onGround = false;
       p.coyoteTimer = 0;
       p.jumpBufferTimer = 0;
-      if (p.form === 'SPRING') {
-        this.sound.springJump();
-        this.spawnParticles(p.x + p.width / 2, p.y + p.height, '#34d399', 6, 90, false);
-      } else {
-        this.sound.jump(p.form !== 'HALFLING');
-        this.spawnParticles(p.x + p.width / 2, p.y + p.height, '#e7e5e4', 4, 70, false);
+      this.sound.jump(p.form !== 'HALFLING');
+      this.spawnParticles(p.x + p.width / 2, p.y + p.height, '#e7e5e4', 4, 70, false);
+      if (p.manweTimer > 0) {
+        this.sound.manweGale();
+        const cx = p.x + p.width / 2;
+        const cy = p.y + p.height;
+        this.spawnParticles(cx, cy, '#bae6fd', 10, 145, false);
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || this.isBossKind(e.kind)) continue;
+          if (Math.hypot(e.x + e.width / 2 - cx, e.y + e.height / 2 - cy) <= 135) {
+            e.onGround = false;
+            e.vy = -440;
+            e.vx = (e.x + e.width / 2 >= cx ? 1 : -1) * 260;
+            e.stunTimer = 0.75;
+          }
+        }
       }
       if (this.selectedHero === 'GIMLI') {
         this.triggerGimliTremor(160, 'TREMOR!');
@@ -2940,8 +3535,8 @@ export class GameEngine {
     ) {
       // Tactile Wall-Jump kick-off!
       const kickDir = (-activeWallDir) as 1 | -1;
-      p.vx = kickDir * 305;
-      p.vy = -495;
+      p.vx = kickDir * (this.selectedHero === 'FARAMIR' ? 335 : 305);
+      p.vy = this.selectedHero === 'FARAMIR' ? -525 : -495;
       p.facing = kickDir;
       p.wallSlideDir = 0;
       p.wallCoyoteTimer = 0;
@@ -2962,36 +3557,10 @@ export class GameEngine {
       jumpJustPressed &&
       !p.onGround &&
       p.coyoteTimer <= 0 &&
-      p.vingilotTimer > 0
-    ) {
-      // Wings of Vingilot: unlimited skyward star-flaps + sparks zap foes underneath!
-      p.jumpBufferTimer = 0;
-      p.vy = -425;
-      this.sound.vingilotFlight();
-      const cx = p.x + p.width / 2;
-      const cy = p.y + p.height;
-      this.spawnParticles(cx, cy, '#fef08a', 10, 130, false);
-      for (const e of this.enemies) {
-        if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
-        if (Math.abs(e.x + e.width / 2 - cx) <= 72 && e.y >= p.y && e.y <= cy + 90) {
-          const dir = e.x + e.width / 2 >= cx ? 1 : -1;
-          if (this.isBossKind(e.kind)) {
-            if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
-              this.damageBoss(e, 1, dir, 'STAR SPARK!');
-            }
-          } else {
-            this.defeatEnemyByImpact(e, dir, 'STAR');
-          }
-        }
-      }
-    } else if (
-      jumpJustPressed &&
-      !p.onGround &&
-      p.coyoteTimer <= 0 &&
-      (p.form === 'SPRING' || this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL') &&
+      (this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL') &&
       p.airSpringsLeft > 0
     ) {
-      // Stackable mid-air Elven Spring Double/Triple/Quad Jump (or Merry/Earendil mid-air hop)!
+      // Merry & Earendil innate mid-air hop!
       p.airSpringsLeft--;
       p.airSpringAvailable = p.airSpringsLeft > 0;
       p.jumpBufferTimer = 0;
@@ -3090,6 +3659,8 @@ export class GameEngine {
       p.ringTimer <= 0 &&
       p.giantTimer <= 0 &&
       p.cloakTimer <= 0 &&
+      p.bombadilTimer <= 0 &&
+      this.selectedHero !== 'BOMBADIL' &&
       p.slashTimer <= 0 &&
       p.invulnTimer <= 0
     ) {
@@ -3236,7 +3807,7 @@ export class GameEngine {
     const effectiveG =
       p.rocketTimer > 0
         ? GRAVITY * 0.14
-        : this.selectedHero === 'GANDALF' && this.input.jump && !p.slamming
+        : (this.selectedHero === 'GANDALF' || p.manweTimer > 0) && this.input.jump && !p.slamming
           ? p.vy < 0
             ? GRAVITY_HOLD * 0.64
             : GRAVITY * 0.66
@@ -3246,8 +3817,8 @@ export class GameEngine {
               ? GRAVITY_HOLD
               : GRAVITY;
     p.vy = Math.min(MAX_FALL_SPEED, p.vy + effectiveG * dt);
-    if (p.form === 'EAGLE' && this.input.jump && p.vy > 115 && !p.slamming) {
-      // Feather of Gwaihir smooth wing glide!
+    if ((p.form === 'EAGLE' || p.manweTimer > 0) && this.input.jump && p.vy > 115 && !p.slamming) {
+      // Feather of Gwaihir / Wind of Manwë smooth wing glide!
       p.vy = 115;
     } else if (this.selectedHero === 'GANDALF' && this.input.jump && p.vy > 118 && !p.slamming) {
       // Gandalf stays aloft far longer while holding Jump
@@ -3258,7 +3829,8 @@ export class GameEngine {
     } else if (
       (this.selectedHero === 'GALADRIEL' ||
         this.selectedHero === 'LUTHIEN' ||
-        this.selectedHero === 'EARENDIL') &&
+        this.selectedHero === 'EARENDIL' ||
+        this.selectedHero === 'ELROND') &&
       this.input.jump &&
       p.vy > 180 &&
       !p.slamming
@@ -3289,11 +3861,7 @@ export class GameEngine {
             p.onGround = false;
             p.cloakDashReady = true;
             p.airSpringsLeft =
-              p.form === 'SPRING'
-                ? p.maxAirSprings
-                : this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL'
-                  ? 1
-                  : 0;
+              this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL' ? 1 : 0;
             p.airSpringAvailable = p.airSpringsLeft > 0;
             p.rocketAirLeft = p.form === 'ROCKET' ? p.rocketLevel : 0;
             p.rocketAirAvailable = p.rocketAirLeft > 0;
@@ -3509,13 +4077,6 @@ export class GameEngine {
       return;
     }
 
-    if (tile === TileType.RUNE_SPRING) {
-      grid[row][col] = TileType.USED_BLOCK;
-      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
-      this.spawnItemFromBlock(bx + 2, by, 'SPRING_BOOTS');
-      return;
-    }
-
     if (tile === TileType.RUNE_ROCKET) {
       grid[row][col] = TileType.USED_BLOCK;
       this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
@@ -3527,13 +4088,6 @@ export class GameEngine {
       grid[row][col] = TileType.USED_BLOCK;
       this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
       this.spawnItemFromBlock(bx + 2, by, 'MITHRIL_MAIL');
-      return;
-    }
-
-    if (tile === TileType.RUNE_MAGNET) {
-      grid[row][col] = TileType.USED_BLOCK;
-      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
-      this.spawnItemFromBlock(bx + 2, by, 'STARLIGHT_MAGNET');
       return;
     }
 
@@ -3670,13 +4224,6 @@ export class GameEngine {
       return;
     }
 
-    if (tile === TileType.RUNE_VINGILOT) {
-      grid[row][col] = TileType.USED_BLOCK;
-      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
-      this.spawnItemFromBlock(bx + 2, by, 'VINGILOT_WINGS');
-      return;
-    }
-
     if (tile === TileType.RUNE_NAUGLAMIR) {
       grid[row][col] = TileType.USED_BLOCK;
       this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
@@ -3691,13 +4238,83 @@ export class GameEngine {
       return;
     }
 
+    if (tile === TileType.RUNE_BOOMERANG) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'DWARVEN_HATCHET');
+      return;
+    }
+
+    if (tile === TileType.RUNE_FROST_ORB) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'MITHRIN_FROST_ORB');
+      return;
+    }
+
+    if (tile === TileType.RUNE_GROND) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'GROND_MACE');
+      return;
+    }
+
+    if (tile === TileType.RUNE_MIRROR) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'MIRROR_GALADRIEL');
+      return;
+    }
+
+    if (tile === TileType.RUNE_BEORN) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'BEORNS_FURY');
+      return;
+    }
+
+    if (tile === TileType.RUNE_RADAGAST) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'RADAGAST_FLOCK');
+      return;
+    }
+
+    if (tile === TileType.RUNE_ELENDIL) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'ELENDIL_STARLIGHT');
+      return;
+    }
+
+    if (tile === TileType.RUNE_BOMBADIL) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'BOMBADIL_SONG');
+      return;
+    }
+
+    if (tile === TileType.RUNE_THORIN_KEY) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'KEY_OF_EREBOR');
+      return;
+    }
+
+    if (tile === TileType.RUNE_MANWE) {
+      grid[row][col] = TileType.USED_BLOCK;
+      this.bumpingTiles.push({ col, row, offsetY: -8, vy: -140 });
+      this.spawnItemFromBlock(bx + 2, by, 'WIND_OF_MANWE');
+      return;
+    }
+
     this.sound.bump();
   }
 
   private isBossKind(kind: EnemyEntity['kind']): boolean {
     return (
       kind === 'LOBELIA' ||
-      kind === 'GIANT_SPIDER' ||
+      kind === 'NECROMANCER' ||
       kind === 'MASTER' ||
       kind === 'SARUMAN' ||
       kind === 'BALROG' ||
@@ -3765,19 +4382,7 @@ export class GameEngine {
     // Reflect enemy projectiles back as glowing friendly bolts!
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
-      if (
-        pr.kind === 'PLAYER_FIRE' ||
-        pr.kind === 'PLAYER_ARROW' ||
-        pr.kind === 'PLAYER_AXE' ||
-        pr.kind === 'PLAYER_LIGHT' ||
-        pr.kind === 'PLAYER_STING' ||
-        pr.kind === 'PLAYER_PAN' ||
-        pr.kind === 'PLAYER_HAMMER' ||
-        pr.kind === 'PLAYER_SPEAR' ||
-        pr.kind === 'PLAYER_NARSIL' ||
-        pr.kind === 'PLAYER_SILMARIL' ||
-        pr.kind === 'PLAYER_RINGIL'
-      ) {
+      if (pr.kind.startsWith('PLAYER_')) {
         continue;
       }
       if (
@@ -3804,14 +4409,26 @@ export class GameEngine {
     for (const e of this.enemies) {
       if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
       if (sx < e.x + e.width && sx + sw > e.x && sy < e.y + e.height && sy + sh > e.y) {
+        const glorfindelUndeadBonus =
+          this.selectedHero === 'GLORFINDEL' &&
+          (e.kind === 'RINGWRAITH' ||
+            e.kind === 'WITCH_KING' ||
+            e.kind === 'NECROMANCER' ||
+            e.kind === 'BARROW_WIGHT' ||
+            e.kind === 'BALROG' ||
+            e.kind === 'GOTHMOG')
+            ? 2
+            : 1;
         const heavyBonus =
           this.selectedHero === 'ARAGORN' ||
           this.selectedHero === 'GIMLI' ||
+          this.selectedHero === 'THORIN' ||
           this.selectedHero === 'BOROMIR' ||
           this.selectedHero === 'TURIN' ||
           this.selectedHero === 'FINGOLFIN' ||
           p.form === 'NARSIL' ||
           p.form === 'RINGIL' ||
+          glorfindelUndeadBonus > 1 ||
           (this.selectedHero === 'EOWYN' &&
             (this.isBossKind(e.kind) ||
               e.kind === 'RINGWRAITH' ||
@@ -3842,17 +4459,24 @@ export class GameEngine {
   private executeGroundSlamImpact(botRow: number, leftCol: number, rightCol: number): void {
     const p = this.player;
     const grid = this.activeGrid();
+    const mithrilMastery = p.form === 'MITHRIL' ? p.mithrilMastery || 0 : 0;
     const isHeavySlam =
       p.form === 'HAMMER' ||
       p.form === 'RINGIL' ||
+      p.form === 'GROND' ||
       this.selectedHero === 'GIMLI' ||
+      this.selectedHero === 'THORIN' ||
       this.selectedHero === 'TURIN' ||
-      this.selectedHero === 'FINGOLFIN';
+      this.selectedHero === 'FINGOLFIN' ||
+      mithrilMastery >= 10;
     p.slamming = false;
     this.sound.groundSlam();
-    this.triggerShake(isHeavySlam ? 8.5 : 6, 0.24);
+    this.triggerShake(
+      p.form === 'GROND' ? 11 : isHeavySlam ? 8.5 : 6 + Math.min(3, mithrilMastery * 0.12),
+      0.24
+    );
     this.hitStopTimer = Math.max(this.hitStopTimer, 0.04);
-    const slamColor = p.form === 'RINGIL' ? '#7dd3fc' : isHeavySlam ? '#fb923c' : '#38bdf8';
+    const slamColor = p.form === 'RINGIL' ? '#7dd3fc' : p.form === 'GROND' ? '#f97316' : isHeavySlam ? '#fb923c' : '#38bdf8';
     this.spawnParticles(p.x + p.width / 2, botRow * TILE_SIZE, slamColor, 14, 175, false);
     this.pushParticles([
       {
@@ -3861,7 +4485,7 @@ export class GameEngine {
         vx: 0,
         vy: 0,
         size: 12,
-        endSize: isHeavySlam ? 115 : 88,
+        endSize: (p.form === 'GROND' ? 145 : isHeavySlam ? 115 : 88) + mithrilMastery * 3,
         color: slamColor,
         life: 0.34,
         maxLife: 0.34,
@@ -3871,9 +4495,10 @@ export class GameEngine {
       },
     ]);
 
-    // Smash bricks & rocks underneath feet (and adjacent bricks when using Durin Hammer / heavy!)
-    const startCol = Math.max(0, leftCol - (isHeavySlam ? 1 : 0));
-    const endCol = Math.min((grid[0]?.length ?? 1) - 1, rightCol + (isHeavySlam ? 1 : 0));
+    // Smash bricks & rocks underneath feet (and adjacent bricks when using Durin Hammer / Grond / heavy / tempered Mithril!)
+    const colReach = p.form === 'GROND' || mithrilMastery >= 16 ? 2 : isHeavySlam || mithrilMastery >= 8 ? 1 : 0;
+    const startCol = Math.max(0, leftCol - colReach);
+    const endCol = Math.min((grid[0]?.length ?? 1) - 1, rightCol + colReach);
     for (let c = startCol; c <= endCol; c++) {
       const bt = grid[botRow]?.[c] as TileType;
       if (this.isBreakableRockTile(c, botRow, bt)) {
@@ -3887,26 +4512,41 @@ export class GameEngine {
     const coinList = this.inSubArea ? this.subCoins : this.coins;
     for (const c of coinList) {
       if (c.collected) continue;
-      if (Math.hypot(c.x + 16 - cx, c.y + 16 - cy) <= 135) {
+      if (Math.hypot(c.x + 16 - cx, c.y + 16 - cy) <= 135 + mithrilMastery * 4) {
         c.vy = -210;
         c.bouncing = true;
       }
     }
 
-    // Shockwave knocks out nearby stomp-able enemies
-    const radius = isHeavySlam ? 124 : 92;
+    // Shockwave knocks out nearby stomp-able enemies (Mithril coat mastery empowers radius, reach & damage!)
+    const radius = (p.form === 'GROND' ? 160 : isHeavySlam ? 124 : 92) + mithrilMastery * 4;
+    const verticalReach = 68 + mithrilMastery * 1.5;
     for (const e of this.enemies) {
       if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
       const ex = e.x + e.width / 2;
       const ey = e.y + e.height;
-      if (Math.abs(ex - cx) <= radius && Math.abs(ey - cy) <= 56) {
+      if (Math.abs(ex - cx) <= radius && Math.abs(ey - cy) <= verticalReach) {
         if (this.isBossKind(e.kind)) {
-          if (isHeavySlam && !(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+          if ((isHeavySlam || mithrilMastery >= 6) && !(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+            const bossSlamDmg =
+              p.form === 'GROND'
+                ? 3
+                : p.form === 'HAMMER' || p.form === 'RINGIL' || mithrilMastery >= 14
+                  ? 2
+                  : 1;
             this.damageBoss(
               e,
-              p.form === 'HAMMER' || p.form === 'RINGIL' ? 2 : 1,
+              bossSlamDmg,
               ex < cx ? -1 : 1,
-              p.form === 'HAMMER' ? 'DURIN SLAM!' : p.form === 'RINGIL' ? 'FROST SLAM!' : 'SLAM HIT!'
+              p.form === 'GROND'
+                ? 'GROND QUAKE!'
+                : p.form === 'HAMMER'
+                  ? 'DURIN SLAM!'
+                  : p.form === 'RINGIL'
+                    ? 'FROST SLAM!'
+                    : mithrilMastery >= 6
+                      ? 'MITHRIL SLAM!'
+                      : 'SLAM HIT!'
             );
           }
         } else {
@@ -3921,7 +4561,6 @@ export class GameEngine {
     const stationary =
       kind === 'FLAME_OF_ANOR' ||
       kind === 'FIREWORK_ROCKET' ||
-      kind === 'STARLIGHT_MAGNET' ||
       kind === 'STING_BLADE' ||
       kind === 'PHIAL_GALADRIEL' ||
       kind === 'STAFF_WHITE' ||
@@ -3932,7 +4571,12 @@ export class GameEngine {
       kind === 'NARSIL_SHARD' ||
       kind === 'PALANTIR_ORB' ||
       kind === 'SILMARIL_JEWEL' ||
-      kind === 'RINGIL_BLADE';
+      kind === 'RINGIL_BLADE' ||
+      kind === 'DWARVEN_HATCHET' ||
+      kind === 'MITHRIN_FROST_ORB' ||
+      kind === 'GROND_MACE' ||
+      kind === 'MIRROR_GALADRIEL' ||
+      kind === 'ELENDIL_STARLIGHT';
     this.items.push({
       id: this.nextEntityId++,
       kind,
@@ -3942,13 +4586,16 @@ export class GameEngine {
         ? 0
         : kind === 'ONE_RING' || kind === 'STAR_EARENDIL'
           ? 125
-          : kind === 'SHADOWFAX_GRACE' || kind === 'VINGILOT_WINGS'
+          : kind === 'SHADOWFAX_GRACE' || kind === 'WIND_OF_MANWE'
             ? 105
-            : kind === 'SPRING_BOOTS' ||
-                kind === 'HORN_GONDOR' ||
+            : kind === 'HORN_GONDOR' ||
                 kind === 'ELVEN_CLOAK' ||
                 kind === 'ROHAN_STANDARD' ||
-                kind === 'LUTHIEN_CLOAK'
+                kind === 'LUTHIEN_CLOAK' ||
+                kind === 'BEORNS_FURY' ||
+                kind === 'RADAGAST_FLOCK' ||
+                kind === 'BOMBADIL_SONG' ||
+                kind === 'KEY_OF_EREBOR'
               ? 72
               : 85,
       vy: 0,
@@ -3976,13 +4623,16 @@ export class GameEngine {
           item.emerging = false;
           if (item.kind === 'ONE_RING' || item.kind === 'STAR_EARENDIL') item.vy = -260;
           if (
-            item.kind === 'SPRING_BOOTS' ||
             item.kind === 'HORN_GONDOR' ||
             item.kind === 'SHADOWFAX_GRACE' ||
             item.kind === 'ELVEN_CLOAK' ||
             item.kind === 'ROHAN_STANDARD' ||
-            item.kind === 'VINGILOT_WINGS' ||
-            item.kind === 'LUTHIEN_CLOAK'
+            item.kind === 'LUTHIEN_CLOAK' ||
+            item.kind === 'BEORNS_FURY' ||
+            item.kind === 'RADAGAST_FLOCK' ||
+            item.kind === 'BOMBADIL_SONG' ||
+            item.kind === 'KEY_OF_EREBOR' ||
+            item.kind === 'WIND_OF_MANWE'
           ) {
             item.vy = -170;
           }
@@ -3990,7 +4640,6 @@ export class GameEngine {
       } else if (
         item.kind !== 'FLAME_OF_ANOR' &&
         item.kind !== 'FIREWORK_ROCKET' &&
-        item.kind !== 'STARLIGHT_MAGNET' &&
         item.kind !== 'STING_BLADE' &&
         item.kind !== 'PHIAL_GALADRIEL' &&
         item.kind !== 'STAFF_WHITE' &&
@@ -4001,7 +4650,12 @@ export class GameEngine {
         item.kind !== 'NARSIL_SHARD' &&
         item.kind !== 'PALANTIR_ORB' &&
         item.kind !== 'SILMARIL_JEWEL' &&
-        item.kind !== 'RINGIL_BLADE'
+        item.kind !== 'RINGIL_BLADE' &&
+        item.kind !== 'DWARVEN_HATCHET' &&
+        item.kind !== 'MITHRIN_FROST_ORB' &&
+        item.kind !== 'GROND_MACE' &&
+        item.kind !== 'MIRROR_GALADRIEL' &&
+        item.kind !== 'ELENDIL_STARLIGHT'
       ) {
         item.vy = Math.min(MAX_FALL_SPEED, item.vy + GRAVITY * 0.75 * dt);
         item.x += item.vx * dt;
@@ -4043,13 +4697,16 @@ export class GameEngine {
               item.vy =
                 item.kind === 'ONE_RING' || item.kind === 'STAR_EARENDIL'
                   ? -330
-                  : item.kind === 'SPRING_BOOTS' ||
-                      item.kind === 'HORN_GONDOR' ||
+                  : item.kind === 'HORN_GONDOR' ||
                       item.kind === 'SHADOWFAX_GRACE' ||
                       item.kind === 'ELVEN_CLOAK' ||
                       item.kind === 'ROHAN_STANDARD' ||
-                      item.kind === 'VINGILOT_WINGS' ||
-                      item.kind === 'LUTHIEN_CLOAK'
+                      item.kind === 'LUTHIEN_CLOAK' ||
+                      item.kind === 'BEORNS_FURY' ||
+                      item.kind === 'RADAGAST_FLOCK' ||
+                      item.kind === 'BOMBADIL_SONG' ||
+                      item.kind === 'KEY_OF_EREBOR' ||
+                      item.kind === 'WIND_OF_MANWE'
                     ? -210
                     : 0;
               item.onGround = true;
@@ -4150,6 +4807,7 @@ export class GameEngine {
         p.form = 'ISTARI';
         p.istariLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('ISTARI');
       }
       const heroPowerTitle =
@@ -4157,17 +4815,27 @@ export class GameEngine {
           ? 'STING'
           : this.selectedHero === 'SAM'
             ? 'SHIRE PAN'
-            : this.selectedHero === 'LEGOLAS'
+            : this.selectedHero === 'LEGOLAS' ||
+                this.selectedHero === 'FARAMIR' ||
+                this.selectedHero === 'BARD'
               ? 'ELVEN BOW'
               : this.selectedHero === 'GIMLI'
                 ? 'AXE FURY'
-                : this.selectedHero === 'ARAGORN' || this.selectedHero === 'BOROMIR'
-                  ? 'GONDOR BLADE'
-                  : this.selectedHero === 'EOWYN'
-                    ? 'ROHAN SPEAR'
-                    : this.selectedHero === 'MERRY'
-                      ? 'BARROW BLADE'
-                      : 'ISTARI';
+                : this.selectedHero === 'THORIN'
+                  ? 'EREBOR HAMMER'
+                  : this.selectedHero === 'ARAGORN' || this.selectedHero === 'BOROMIR'
+                    ? 'GONDOR BLADE'
+                    : this.selectedHero === 'EOWYN'
+                      ? 'ROHAN SPEAR'
+                      : this.selectedHero === 'MERRY'
+                        ? 'BARROW BLADE'
+                        : this.selectedHero === 'GLORFINDEL'
+                          ? 'STAR RADIANCE'
+                          : this.selectedHero === 'ELROND'
+                            ? 'RIVENDELL LIGHT'
+                            : this.selectedHero === 'BOMBADIL'
+                              ? 'SUN-SONG'
+                              : 'ISTARI';
       const label =
         p.istariLevel === 1
           ? `${heroPowerTitle}!`
@@ -4177,27 +4845,11 @@ export class GameEngine {
       const popColor =
         this.selectedHero === 'HOBBIT' || this.selectedHero === 'ARAGORN'
           ? '#7dd3fc'
-          : this.selectedHero === 'LEGOLAS'
+          : this.selectedHero === 'LEGOLAS' || this.selectedHero === 'FARAMIR'
             ? '#6ee7b7'
             : '#fbbf24';
       this.addScore(1000, item.x + 14, item.y, popColor, '1000');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, label, popColor);
-    } else if (item.kind === 'SPRING_BOOTS') {
-      this.sound.powerupCollect();
-      if (p.form === 'SPRING') {
-        p.maxAirSprings = Math.min(3, p.maxAirSprings + 1);
-      } else {
-        p.form = 'SPRING';
-        p.maxAirSprings = 1;
-        p.armorHits = 0;
-        growForForm('SPRING');
-      }
-      p.airSpringsLeft = p.maxAirSprings;
-      p.airSpringAvailable = true;
-      const label =
-        p.maxAirSprings === 1 ? 'SPRING BOOTS!' : `SPRING x${p.maxAirSprings}! AIR JUMPS!`;
-      this.addScore(1000, item.x + 14, item.y, '#34d399', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#34d399');
     } else if (item.kind === 'FIREWORK_ROCKET') {
       this.sound.powerupCollect();
       if (p.form === 'ROCKET') {
@@ -4206,6 +4858,7 @@ export class GameEngine {
         p.form = 'ROCKET';
         p.rocketLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('ROCKET');
       }
       p.rocketAirLeft = p.rocketLevel;
@@ -4221,9 +4874,9 @@ export class GameEngine {
       this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#f97316');
     } else if (item.kind === 'MITHRIL_MAIL') {
       this.sound.powerupCollect();
-      const addHits = this.selectedHero === 'GIMLI' ? 2 : 1;
+      const addHits = this.selectedHero === 'GIMLI' || this.selectedHero === 'THORIN' ? 2 : 1;
       if (p.form === 'MITHRIL') {
-        p.armorHits = Math.min(6, p.armorHits + addHits);
+        p.armorHits = Math.min(8, p.armorHits + addHits);
       } else {
         p.form = 'MITHRIL';
         p.armorHits = addHits;
@@ -4233,8 +4886,10 @@ export class GameEngine {
         p.shieldCharges = Math.min(p.maxShieldCharges, p.shieldCharges + 2);
       } else if (this.selectedHero === 'FEANOR') {
         p.meleeGuard = Math.min(2, p.meleeGuard + 1);
-      } else if (this.selectedHero === 'FINGOLFIN') {
+      } else if (this.selectedHero === 'FINGOLFIN' || this.selectedHero === 'THORIN') {
         p.meleeGuard = Math.min(3, p.meleeGuard + 1);
+      } else if (this.selectedHero === 'ELROND') {
+        p.athelasWard = Math.min(4, p.athelasWard + 1);
       }
       const label =
         p.armorHits > addHits ? `MITHRIL WARD +${p.armorHits}!` : 'MITHRIL MAIL!';
@@ -4248,6 +4903,7 @@ export class GameEngine {
         p.form = 'EAGLE';
         p.maxEagleFlaps = 3;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('EAGLE');
       }
       p.eagleFlaps = p.maxEagleFlaps;
@@ -4263,6 +4919,7 @@ export class GameEngine {
         p.form = 'BLADE';
         p.bladeLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('BLADE');
       }
       p.slashCooldown = 0;
@@ -4306,13 +4963,6 @@ export class GameEngine {
       const label = p.phialLevel === 1 ? 'PHIAL OF LIGHT!' : `PHIAL x${p.phialLevel}! RADIANCE!`;
       this.addScore(1000, item.x + 14, item.y, '#e0f2fe', '1000');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#e0f2fe');
-    } else if (item.kind === 'STARLIGHT_MAGNET') {
-      this.sound.powerupCollect();
-      p.magnetLevel = p.magnetTimer > 0 ? Math.min(3, p.magnetLevel + 1) : 1;
-      p.magnetTimer = Math.min(36, (p.magnetTimer > 0 ? p.magnetTimer : 0) + (p.magnetTimer > 0 ? 12 : 15));
-      const label = p.magnetLevel === 1 ? 'STARLIGHT!' : `STARLIGHT x${p.magnetLevel}! WIDE PULL!`;
-      this.addScore(1000, item.x + 14, item.y, '#7dd3fc', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#7dd3fc');
     } else if (item.kind === 'ONE_RING') {
       this.sound.powerupCollect();
       this.sound.startMusic('RING');
@@ -4353,6 +5003,7 @@ export class GameEngine {
         p.form = 'WIZARD_WHITE';
         p.wizardLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('WIZARD_WHITE');
       }
       const label =
@@ -4376,18 +5027,7 @@ export class GameEngine {
       // Sonic blast clears enemy projectiles & knocks back/defeats nearby enemies!
       for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
         const pr = this.projectiles[pi];
-        if (pr.kind === 'PLAYER_FIRE' ||
-            pr.kind === 'PLAYER_ARROW' ||
-            pr.kind === 'PLAYER_AXE' ||
-            pr.kind === 'PLAYER_LIGHT' ||
-            pr.kind === 'PLAYER_STING' ||
-            pr.kind === 'PLAYER_PAN' ||
-            pr.kind === 'PLAYER_HAMMER' ||
-            pr.kind === 'PLAYER_SPEAR' ||
-            pr.kind === 'PLAYER_NARSIL' ||
-            pr.kind === 'PLAYER_SILMARIL' ||
-            pr.kind === 'PLAYER_RINGIL'
-        ) {
+        if (pr.kind.startsWith('PLAYER_')) {
           continue;
         }
         if (Math.hypot(pr.x - px, pr.y - py) <= 460) {
@@ -4440,6 +5080,7 @@ export class GameEngine {
         p.form = 'BOW';
         p.bowLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('BOW');
       }
       const label =
@@ -4458,6 +5099,7 @@ export class GameEngine {
         p.form = 'HAMMER';
         p.hammerLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('HAMMER');
       }
       const label =
@@ -4552,6 +5194,7 @@ export class GameEngine {
         p.form = 'SPEAR';
         p.spearLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('SPEAR');
       }
       const label =
@@ -4570,6 +5213,7 @@ export class GameEngine {
         p.form = 'NARSIL';
         p.narsilLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('NARSIL');
       }
       const label =
@@ -4623,6 +5267,7 @@ export class GameEngine {
         p.form = 'SILMARIL';
         p.silmarilLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('SILMARIL');
       }
       const label =
@@ -4641,6 +5286,7 @@ export class GameEngine {
         p.form = 'RINGIL';
         p.ringilLevel = 1;
         p.armorHits = 0;
+        p.mithrilMastery = 0;
         growForForm('RINGIL');
       }
       const label =
@@ -4651,21 +5297,6 @@ export class GameEngine {
             : 'FINGOLFIN III! FROST KING!';
       this.addScore(1200, item.x + 14, item.y, '#7dd3fc', '1200');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#7dd3fc');
-    } else if (item.kind === 'VINGILOT_WINGS') {
-      this.sound.vingilotFlight();
-      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
-      p.vingilotTimer = Math.min(
-        32,
-        (p.vingilotTimer > 0 ? p.vingilotTimer : 0) +
-          Math.round((p.vingilotTimer > 0 ? 11 : 14) * samMult)
-      );
-      if (p.form === 'HALFLING') {
-        p.form = 'LEMBAS';
-        p.sizeBonus = 0;
-        growForForm('LEMBAS');
-      }
-      this.addScore(1000, item.x + 14, item.y, '#bae6fd', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'VINGILOT! SKY FLIGHT!', '#bae6fd');
     } else if (item.kind === 'NAUGLAMIR_NECKLACE') {
       this.sound.nauglamirChime();
       const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
@@ -4675,7 +5306,7 @@ export class GameEngine {
           Math.round((p.nauglamirTimer > 0 ? 12 : 16) * samMult)
       );
       if (p.form === 'MITHRIL') {
-        p.armorHits = Math.min(6, p.armorHits + 1);
+        p.armorHits = Math.min(8, p.armorHits + 1);
       } else {
         p.form = 'MITHRIL';
         p.armorHits = Math.max(1, p.armorHits);
@@ -4698,6 +5329,150 @@ export class GameEngine {
       }
       this.addScore(1000, item.x + 14, item.y, '#a5b4fc', '1000');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, 'CLOAK OF LÚTHIEN! ENCHANTED!', '#a5b4fc');
+    } else if (item.kind === 'DWARVEN_HATCHET') {
+      this.sound.boomerangThrow();
+      if (p.form === 'BOOMERANG') {
+        p.boomerangLevel = Math.min(3, p.boomerangLevel + 1);
+      } else {
+        p.form = 'BOOMERANG';
+        p.boomerangLevel = 1;
+        p.armorHits = 0;
+        p.mithrilMastery = 0;
+        growForForm('BOOMERANG');
+      }
+      const label =
+        p.boomerangLevel === 1
+          ? 'DWARVEN BOOMERANG!'
+          : p.boomerangLevel === 2
+            ? 'BOOMERANG II! TWIN ARC!'
+            : 'DWARF LORD III! TRI-HATCHET!';
+      this.addScore(1000, item.x + 14, item.y, '#fb923c', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#fb923c');
+    } else if (item.kind === 'MITHRIN_FROST_ORB') {
+      this.sound.frostCast();
+      if (p.form === 'FROST_ORB') {
+        p.frostLevel = Math.min(3, p.frostLevel + 1);
+      } else {
+        p.form = 'FROST_ORB';
+        p.frostLevel = 1;
+        p.armorHits = 0;
+        p.mithrilMastery = 0;
+        growForForm('FROST_ORB');
+      }
+      const label =
+        p.frostLevel === 1
+          ? 'MITHRIN FROST ORB!'
+          : p.frostLevel === 2
+            ? 'FROST ORB II! TWIN FREEZE!'
+            : 'GLACIER LORD III! TRI-ORB!';
+      this.addScore(1000, item.x + 14, item.y, '#7dd3fc', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#7dd3fc');
+    } else if (item.kind === 'GROND_MACE') {
+      this.sound.groundSlam();
+      this.triggerShake(6.5, 0.2);
+      if (p.form === 'GROND') {
+        p.grondLevel = Math.min(3, p.grondLevel + 1);
+      } else {
+        p.form = 'GROND';
+        p.grondLevel = 1;
+        p.armorHits = 0;
+        p.mithrilMastery = 0;
+        growForForm('GROND');
+      }
+      const label =
+        p.grondLevel === 1
+          ? 'HAMMER OF GROND!'
+          : p.grondLevel === 2
+            ? 'GROND II! EARTHBREAKER!'
+            : 'GROND III! CATACLYSM!';
+      this.addScore(1200, item.x + 14, item.y, '#f97316', '1200');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, label, '#f97316');
+    } else if (item.kind === 'MIRROR_GALADRIEL') {
+      this.sound.mirrorChime();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.mirrorTimer = Math.min(
+        34,
+        (p.mirrorTimer > 0 ? p.mirrorTimer : 0) + Math.round((p.mirrorTimer > 0 ? 12 : 16) * samMult)
+      );
+      this.addScore(1000, item.x + 14, item.y, '#bae6fd', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'MIRROR WARD! AUTO-REFLECT!', '#bae6fd');
+    } else if (item.kind === 'BEORNS_FURY') {
+      this.sound.beornRoar();
+      this.triggerShake(7.5, 0.24);
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.beornTimer = Math.min(
+        28,
+        (p.beornTimer > 0 ? p.beornTimer : 0) + Math.round((p.beornTimer > 0 ? 10 : 13) * samMult)
+      );
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height / 2;
+      for (const e of this.enemies) {
+        if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+        if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 210) {
+          const dir = e.x + e.width / 2 >= px ? 1 : -1;
+          if (this.isBossKind(e.kind)) {
+            this.damageBoss(e, 2, dir, 'BEORN ROAR!');
+          } else {
+            this.defeatEnemyByImpact(e, dir, 'SLAM');
+          }
+        }
+      }
+      this.addScore(1000, item.x + 14, item.y, '#fb923c', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, "BEORN'S FURY! MAUL CHARGE!", '#fb923c');
+    } else if (item.kind === 'RADAGAST_FLOCK') {
+      this.sound.radagastChirp();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.radagastTimer = Math.min(
+        34,
+        (p.radagastTimer > 0 ? p.radagastTimer : 0) +
+          Math.round((p.radagastTimer > 0 ? 12 : 16) * samMult)
+      );
+      p.radagastCooldown = 0.2;
+      this.addScore(1000, item.x + 14, item.y, '#84cc16', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'RADAGAST FLOCK! WOODLAND AID!', '#84cc16');
+    } else if (item.kind === 'ELENDIL_STARLIGHT') {
+      this.sound.silmarilRay();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.elendilTimer = Math.min(
+        30,
+        (p.elendilTimer > 0 ? p.elendilTimer : 0) + Math.round((p.elendilTimer > 0 ? 10 : 14) * samMult)
+      );
+      this.addScore(1200, item.x + 14, item.y, '#fef08a', '1200');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'ELENDIL STAR-ORBIT! COMETS!', '#fef08a');
+    } else if (item.kind === 'BOMBADIL_SONG') {
+      this.sound.bombadilTune();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.bombadilTimer = Math.min(
+        32,
+        (p.bombadilTimer > 0 ? p.bombadilTimer : 0) +
+          Math.round((p.bombadilTimer > 0 ? 11 : 15) * samMult)
+      );
+      p.athelasWard = Math.min(4, p.athelasWard + 1);
+      this.addScore(1000, item.x + 14, item.y, '#fde047', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'BOMBADIL SONG! TRAP WARD!', '#fde047');
+    } else if (item.kind === 'KEY_OF_EREBOR') {
+      this.sound.jackpot();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.ereborTimer = Math.min(
+        36,
+        (p.ereborTimer > 0 ? p.ereborTimer : 0) + Math.round((p.ereborTimer > 0 ? 14 : 18) * samMult)
+      );
+      this.addScore(1200, item.x + 14, item.y, '#fbbf24', '1200');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'KEY OF EREBOR! 2x TREASURE!', '#fbbf24');
+    } else if (item.kind === 'WIND_OF_MANWE') {
+      this.sound.manweGale();
+      const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
+      p.manweTimer = Math.min(
+        32,
+        (p.manweTimer > 0 ? p.manweTimer : 0) + Math.round((p.manweTimer > 0 ? 11 : 15) * samMult)
+      );
+      if (p.form === 'HALFLING') {
+        p.form = 'LEMBAS';
+        p.sizeBonus = 0;
+        growForForm('LEMBAS');
+      }
+      this.addScore(1000, item.x + 14, item.y, '#bae6fd', '1000');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'WIND OF MANWË! SKY GALE!', '#bae6fd');
     }
     this.pushParticles(createItemCollectParticles(item));
     this.emitHud(true);
@@ -4747,16 +5522,14 @@ export class GameEngine {
       }
 
       let magnetized = false;
-      if (p.magnetTimer > 0 || p.nauglamirTimer > 0) {
+      if (p.nauglamirTimer > 0 || p.radagastTimer > 0) {
         const cx = c.x + 16;
         const cy = c.y + 16;
         const dist = Math.hypot(px - cx, py - cy);
-        const magnetRadius =
-          p.nauglamirTimer > 0 ? 950 : 165 + Math.max(0, p.magnetLevel - 1) * 85;
+        const magnetRadius = p.nauglamirTimer > 0 ? 950 : 240;
         if (dist > 4 && dist <= magnetRadius) {
           magnetized = true;
-          const pull =
-            (p.nauglamirTimer > 0 ? 520 : 360 + Math.max(0, p.magnetLevel - 1) * 110) * dt;
+          const pull = (p.nauglamirTimer > 0 ? 520 : 400) * dt;
           c.x += ((px - cx) / dist) * pull;
           c.y += ((py - cy) / dist) * pull;
         }
@@ -4803,17 +5576,47 @@ export class GameEngine {
         pr.kind === 'PLAYER_SPEAR' ||
         pr.kind === 'PLAYER_NARSIL' ||
         pr.kind === 'PLAYER_SILMARIL' ||
-        pr.kind === 'PLAYER_RINGIL'
+        pr.kind === 'PLAYER_RINGIL' ||
+        pr.kind === 'PLAYER_BOOMERANG' ||
+        pr.kind === 'PLAYER_FROST_ORB' ||
+        pr.kind === 'PLAYER_GROND'
       ) {
-        if (pr.kind === 'PLAYER_FIRE') {
-          pr.vy = Math.min(MAX_FALL_SPEED, pr.vy + GRAVITY * 0.75 * dt);
+        if (pr.kind === 'PLAYER_FIRE' || pr.kind === 'PLAYER_FROST_ORB') {
+          pr.vy = Math.min(MAX_FALL_SPEED, pr.vy + GRAVITY * 0.72 * dt);
         } else if (
           pr.kind === 'PLAYER_AXE' ||
           pr.kind === 'PLAYER_PAN' ||
-          pr.kind === 'PLAYER_HAMMER'
+          pr.kind === 'PLAYER_HAMMER' ||
+          pr.kind === 'PLAYER_GROND'
         ) {
-          pr.vy = Math.min(MAX_FALL_SPEED, pr.vy + GRAVITY * 0.58 * dt);
+          pr.vy = Math.min(
+            MAX_FALL_SPEED,
+            pr.vy + GRAVITY * (pr.kind === 'PLAYER_GROND' ? 0.65 : 0.58) * dt
+          );
         }
+
+        if (pr.kind === 'PLAYER_BOOMERANG' && pr.returnTimer !== undefined) {
+          pr.returnTimer -= dt;
+          if (pr.returnTimer <= 0) {
+            const targetX = p.x + p.width / 2;
+            const targetY = p.y + p.height / 2;
+            const dx = targetX - pr.x;
+            const dy = targetY - pr.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 26 && !p.dead) {
+              p.fireCooldown = 0;
+              this.addScore(50, pr.x, pr.y, '#fbbf24', 'CATCH!');
+              this.projectiles.splice(i, 1);
+              continue;
+            }
+            if (dist > 1) {
+              const speed = 475;
+              pr.vx = (dx / dist) * speed;
+              pr.vy = (dy / dist) * speed;
+            }
+          }
+        }
+
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
 
@@ -4822,50 +5625,60 @@ export class GameEngine {
         const hitCol = Math.floor((pr.x + Math.sign(pr.vx) * pr.radius) / TILE_SIZE);
         const midRow = Math.floor(pr.y / TILE_SIZE);
 
-        // Sting, Anduril, Ringil, Silmaril & Narsil slice right through cobwebs!
+        // Sting, Anduril, Ringil, Silmaril, Boomerang & Narsil slice right through cobwebs!
         if (
           (pr.kind === 'PLAYER_STING' ||
             pr.kind === 'PLAYER_NARSIL' ||
             pr.kind === 'PLAYER_RINGIL' ||
-            pr.kind === 'PLAYER_SILMARIL') &&
+            pr.kind === 'PLAYER_SILMARIL' ||
+            pr.kind === 'PLAYER_BOOMERANG') &&
           grid[midRow]?.[hitCol] === TileType.WEB_SNARE
         ) {
           grid[midRow][hitCol] = TileType.EMPTY;
           this.spawnParticles(hitCol * TILE_SIZE + 16, midRow * TILE_SIZE + 16, '#7dd3fc', 6, 95, false);
         }
 
-        // Wall impact (Heavy Dwarven Axe, Durin Hammer, Narsil Wave, Cast-iron Pan, Ringil & White Staff shatter bricks!)
+        // Wall impact
         const hitTile = grid[midRow]?.[hitCol] as TileType;
-        if (isSolidTile(hitTile)) {
+        const boomerangReturning = pr.kind === 'PLAYER_BOOMERANG' && (pr.returnTimer ?? 1) <= 0;
+        if (isSolidTile(hitTile) && !boomerangReturning) {
           if (
             (pr.kind === 'PLAYER_AXE' ||
               pr.kind === 'PLAYER_PAN' ||
               pr.kind === 'PLAYER_LIGHT' ||
               pr.kind === 'PLAYER_NARSIL' ||
-              pr.kind === 'PLAYER_RINGIL') &&
+              pr.kind === 'PLAYER_RINGIL' ||
+              pr.kind === 'PLAYER_BOOMERANG') &&
             hitTile === TileType.BRICK
           ) {
             this.breakRockTile(hitCol, midRow);
           } else if (
-            pr.kind === 'PLAYER_HAMMER' &&
+            (pr.kind === 'PLAYER_HAMMER' || pr.kind === 'PLAYER_GROND') &&
             this.isBreakableRockTile(hitCol, midRow, hitTile)
           ) {
             this.breakRockTile(hitCol, midRow);
+          } else if (pr.kind === 'PLAYER_BOOMERANG') {
+            pr.returnTimer = 0;
+            pr.vx = -pr.vx;
+            this.spawnParticles(pr.x, pr.y, '#fbbf24', 5, 95, false);
           } else if (
             pr.kind !== 'PLAYER_AXE' &&
             pr.kind !== 'PLAYER_PAN' &&
-            pr.kind !== 'PLAYER_HAMMER'
+            pr.kind !== 'PLAYER_HAMMER' &&
+            pr.kind !== 'PLAYER_GROND'
           ) {
             this.spawnParticles(
               pr.x,
               pr.y,
               pr.kind === 'PLAYER_LIGHT' || pr.kind === 'PLAYER_NARSIL' || pr.kind === 'PLAYER_SILMARIL'
                 ? '#fef08a'
-                : pr.kind === 'PLAYER_STING' || pr.kind === 'PLAYER_SPEAR' || pr.kind === 'PLAYER_RINGIL'
-                  ? '#7dd3fc'
-                  : pr.kind === 'PLAYER_ARROW'
-                    ? '#6ee7b7'
-                    : '#f97316',
+                : pr.kind === 'PLAYER_FROST_ORB'
+                  ? '#67e8f9'
+                  : pr.kind === 'PLAYER_STING' || pr.kind === 'PLAYER_SPEAR' || pr.kind === 'PLAYER_RINGIL'
+                    ? '#7dd3fc'
+                    : pr.kind === 'PLAYER_ARROW'
+                      ? '#6ee7b7'
+                      : '#f97316',
               6,
               100,
               false
@@ -4874,11 +5687,20 @@ export class GameEngine {
             continue;
           }
         }
-        // Floor bounce for Fireball (and single clang bounce for Shire Pan)
-        if (pr.kind === 'PLAYER_FIRE' && pr.vy > 0 && isSolidTile(grid[row]?.[col])) {
+        // Floor bounce for Fireball, Frost Orb, and single clang bounce for Shire Pan
+        if (
+          (pr.kind === 'PLAYER_FIRE' || pr.kind === 'PLAYER_FROST_ORB') &&
+          pr.vy > 0 &&
+          isSolidTile(grid[row]?.[col])
+        ) {
           pr.y = row * TILE_SIZE - pr.radius;
-          pr.vy = -290;
+          pr.vy = pr.kind === 'PLAYER_FROST_ORB' ? -255 : -290;
           pr.bounces++;
+          if (pr.kind === 'PLAYER_FROST_ORB' && pr.bounces > 3) {
+            this.spawnParticles(pr.x, pr.y, '#67e8f9', 7, 110, false);
+            this.projectiles.splice(i, 1);
+            continue;
+          }
         } else if (pr.kind === 'PLAYER_PAN' && pr.vy > 0 && isSolidTile(grid[row]?.[col])) {
           if (pr.bounces < 1) {
             pr.y = row * TILE_SIZE - pr.radius;
@@ -4891,7 +5713,7 @@ export class GameEngine {
           }
         }
 
-        // Enemy hit (PLAYER_LIGHT, PLAYER_NARSIL, PLAYER_SPEAR, PLAYER_SILMARIL & PLAYER_RINGIL pierce!)
+        // Enemy hit
         let hitEnemy = false;
         for (const e of this.enemies) {
           if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
@@ -4906,7 +5728,9 @@ export class GameEngine {
               pr.kind === 'PLAYER_NARSIL' ||
               pr.kind === 'PLAYER_SPEAR' ||
               pr.kind === 'PLAYER_SILMARIL' ||
-              pr.kind === 'PLAYER_RINGIL';
+              pr.kind === 'PLAYER_RINGIL' ||
+              pr.kind === 'PLAYER_BOOMERANG' ||
+              pr.kind === 'PLAYER_GROND';
             if (isPiercing && e.hitFlashTimer && e.hitFlashTimer > 0) {
               continue;
             }
@@ -4916,20 +5740,54 @@ export class GameEngine {
               pr.bounces++;
               if (pr.bounces >= p.spearLevel + 1) hitEnemy = true;
             }
+
+            // Frost Orb freezes non-boss foes into kickable ice blocks (or shatters already-frozen ones!)
+            if (pr.kind === 'PLAYER_FROST_ORB' && !this.isBossKind(e.kind)) {
+              this.spawnParticles(pr.x, pr.y, '#67e8f9', 9, 125, false);
+              if (!e.frozenTimer || e.frozenTimer <= 0) {
+                e.frozenTimer = 4.8;
+                e.vx = 0;
+                e.shellMoving = false;
+                e.hitFlashTimer = 0.25;
+                this.sound.iceFreeze();
+                this.addScore(100, e.x + e.width / 2, e.y - 8, '#67e8f9', 'FROZEN!');
+              } else {
+                this.defeatEnemyByImpact(e, Math.sign(pr.vx) || 1, 'SLAM');
+                this.coins.push({
+                  id: this.nextEntityId++,
+                  x: e.x + e.width / 2 - 12,
+                  y: e.y,
+                  collected: false,
+                  bobOffset: 0.2,
+                  vx: (Math.sign(pr.vx) || 1) * 75,
+                  vy: -245,
+                  bouncing: true,
+                });
+              }
+              hitEnemy = true;
+              break;
+            }
+
             this.spawnParticles(
               pr.x,
               pr.y,
               pr.kind === 'PLAYER_LIGHT' || pr.kind === 'PLAYER_NARSIL' || pr.kind === 'PLAYER_SILMARIL'
                 ? '#fef08a'
-                : pr.kind === 'PLAYER_STING' || pr.kind === 'PLAYER_SPEAR' || pr.kind === 'PLAYER_RINGIL'
-                  ? '#7dd3fc'
-                  : pr.kind === 'PLAYER_ARROW'
-                    ? '#6ee7b7'
-                    : pr.kind === 'PLAYER_AXE' ||
-                        pr.kind === 'PLAYER_PAN' ||
-                        pr.kind === 'PLAYER_HAMMER'
-                      ? '#e2e8f0'
-                      : '#fb923c',
+                : pr.kind === 'PLAYER_FROST_ORB'
+                  ? '#67e8f9'
+                  : pr.kind === 'PLAYER_GROND'
+                    ? '#f97316'
+                    : pr.kind === 'PLAYER_BOOMERANG'
+                      ? '#fbbf24'
+                      : pr.kind === 'PLAYER_STING' || pr.kind === 'PLAYER_SPEAR' || pr.kind === 'PLAYER_RINGIL'
+                        ? '#7dd3fc'
+                        : pr.kind === 'PLAYER_ARROW'
+                          ? '#6ee7b7'
+                          : pr.kind === 'PLAYER_AXE' ||
+                              pr.kind === 'PLAYER_PAN' ||
+                              pr.kind === 'PLAYER_HAMMER'
+                            ? '#e2e8f0'
+                            : '#fb923c',
               7,
               110,
               false
@@ -4943,35 +5801,64 @@ export class GameEngine {
                 e.kind === 'VAMPIRE_BAT')
                 ? 1
                 : 0;
+            const glorfindelBonus =
+              this.selectedHero === 'GLORFINDEL' &&
+              (e.kind === 'RINGWRAITH' ||
+                e.kind === 'WITCH_KING' ||
+                e.kind === 'NECROMANCER' ||
+                e.kind === 'BARROW_WIGHT' ||
+                e.kind === 'BALROG' ||
+                e.kind === 'GOTHMOG' ||
+                e.kind === 'SAURON' ||
+                e.kind === 'MORGOTH')
+                ? 1
+                : 0;
+            const bardBonus =
+              this.selectedHero === 'BARD' &&
+              (e.kind === 'FELL_BEAST' ||
+                e.kind === 'CAVE_DRAKE' ||
+                e.kind === 'COLD_DRAKE' ||
+                e.kind === 'GLAURUNG')
+                ? 1
+                : 0;
             const boromirBonus =
               (this.selectedHero === 'ARAGORN' ||
                 this.selectedHero === 'BOROMIR' ||
+                this.selectedHero === 'THORIN' ||
                 this.selectedHero === 'FINGOLFIN' ||
                 this.selectedHero === 'TURIN') &&
               this.isBossKind(e.kind)
                 ? 1
                 : 0;
-            const isHobbitHero =
+            const isGentleHero =
               this.selectedHero === 'HOBBIT' ||
               this.selectedHero === 'SAM' ||
               this.selectedHero === 'MERRY' ||
-              this.selectedHero === 'PIPPIN';
+              this.selectedHero === 'PIPPIN' ||
+              this.selectedHero === 'BOMBADIL';
             const rawProjDmg =
-              (pr.kind === 'PLAYER_AXE' ||
-              pr.kind === 'PLAYER_PAN' ||
-              pr.kind === 'PLAYER_HAMMER' ||
-              pr.kind === 'PLAYER_LIGHT' ||
-              pr.kind === 'PLAYER_NARSIL' ||
-              pr.kind === 'PLAYER_SILMARIL' ||
-              pr.kind === 'PLAYER_RINGIL'
-                ? 2
-                : 1) +
+              (pr.kind === 'PLAYER_GROND'
+                ? 3
+                : pr.kind === 'PLAYER_AXE' ||
+                    pr.kind === 'PLAYER_PAN' ||
+                    pr.kind === 'PLAYER_HAMMER' ||
+                    pr.kind === 'PLAYER_LIGHT' ||
+                    pr.kind === 'PLAYER_NARSIL' ||
+                    pr.kind === 'PLAYER_SILMARIL' ||
+                    pr.kind === 'PLAYER_RINGIL' ||
+                    pr.kind === 'PLAYER_BOOMERANG' ||
+                    pr.kind === 'PLAYER_FROST_ORB'
+                  ? 2
+                  : 1) +
               eowynBonus +
+              glorfindelBonus +
+              bardBonus +
               boromirBonus +
               (this.selectedHero === 'ARAGORN' && !this.isBossKind(e.kind) ? 1 : 0);
             const bossDmg =
-              isHobbitHero &&
+              isGentleHero &&
               pr.kind !== 'PLAYER_HAMMER' &&
+              pr.kind !== 'PLAYER_GROND' &&
               pr.kind !== 'PLAYER_NARSIL' &&
               pr.kind !== 'PLAYER_SILMARIL' &&
               pr.kind !== 'PLAYER_RINGIL'
@@ -4980,34 +5867,41 @@ export class GameEngine {
             const hitMethod: DefeatMethod =
               pr.kind === 'PLAYER_FIRE' || pr.kind === 'PLAYER_LIGHT' || pr.kind === 'PLAYER_SILMARIL'
                 ? 'FIRE'
-                : pr.kind === 'PLAYER_HAMMER'
+                : pr.kind === 'PLAYER_HAMMER' || pr.kind === 'PLAYER_GROND'
                   ? 'SLAM'
                   : 'SLASH';
             if (this.isBossKind(e.kind)) {
               if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+                if (pr.kind === 'PLAYER_GROND') this.triggerShake(6.5, 0.2);
                 this.damageBoss(
                   e,
                   bossDmg,
                   Math.sign(pr.vx) || 1,
-                  pr.kind === 'PLAYER_SILMARIL'
-                    ? 'SILMARIL!'
-                    : pr.kind === 'PLAYER_RINGIL'
-                      ? 'RINGIL!'
-                      : pr.kind === 'PLAYER_LIGHT'
-                        ? 'SMITE!'
-                        : pr.kind === 'PLAYER_NARSIL'
-                          ? 'NARSIL!'
-                          : pr.kind === 'PLAYER_SPEAR'
-                            ? 'AEGLOS!'
-                            : pr.kind === 'PLAYER_HAMMER'
-                              ? 'THUNDER!'
-                              : pr.kind === 'PLAYER_AXE'
-                                ? 'CLEAVE!'
-                                : pr.kind === 'PLAYER_PAN'
-                                  ? 'CLANG!'
-                                  : pr.kind === 'PLAYER_STING'
-                                    ? 'STING!'
-                                    : 'HIT!',
+                  pr.kind === 'PLAYER_GROND'
+                    ? 'GROND!'
+                    : pr.kind === 'PLAYER_BOOMERANG'
+                      ? 'THWACK!'
+                      : pr.kind === 'PLAYER_FROST_ORB'
+                        ? 'FROST!'
+                        : pr.kind === 'PLAYER_SILMARIL'
+                          ? 'SILMARIL!'
+                          : pr.kind === 'PLAYER_RINGIL'
+                            ? 'RINGIL!'
+                            : pr.kind === 'PLAYER_LIGHT'
+                              ? 'SMITE!'
+                              : pr.kind === 'PLAYER_NARSIL'
+                                ? 'NARSIL!'
+                                : pr.kind === 'PLAYER_SPEAR'
+                                  ? 'AEGLOS!'
+                                  : pr.kind === 'PLAYER_HAMMER'
+                                    ? 'THUNDER!'
+                                    : pr.kind === 'PLAYER_AXE'
+                                      ? 'CLEAVE!'
+                                      : pr.kind === 'PLAYER_PAN'
+                                        ? 'CLANG!'
+                                        : pr.kind === 'PLAYER_STING'
+                                          ? 'STING!'
+                                          : 'HIT!',
                   hitMethod
                 );
               }
@@ -5040,6 +5934,10 @@ export class GameEngine {
           pr.kind === 'TROLL_BOULDER'
         ) {
           pr.vy += GRAVITY * (pr.kind === 'TROLL_BOULDER' ? 0.65 : 0.58) * projDt;
+        } else if (pr.kind === 'NECRO_SKULL') {
+          const targetY = p.y + p.height * 0.5;
+          pr.vy += Math.sign(targetY - pr.y) * 95 * projDt;
+          pr.vy = Math.max(-115, Math.min(115, pr.vy));
         }
         pr.x += pr.vx * projDt;
         pr.y += pr.vy * projDt;
@@ -5128,27 +6026,32 @@ export class GameEngine {
       ? 115
       : this.selectedHero === 'LUTHIEN'
         ? 90
-        : this.selectedHero === 'EOWYN'
-          ? 215
-          : this.selectedHero === 'ARAGORN'
-            ? 370
-            : this.selectedHero === 'FEANOR' ||
-                this.selectedHero === 'FINGOLFIN' ||
-                this.selectedHero === 'TURIN' ||
-                this.selectedHero === 'EARENDIL'
-              ? 490
-              : 320;
+        : this.selectedHero === 'FARAMIR'
+          ? 205
+          : this.selectedHero === 'EOWYN'
+            ? 215
+            : this.selectedHero === 'ARAGORN'
+              ? 370
+              : this.selectedHero === 'FEANOR' ||
+                  this.selectedHero === 'FINGOLFIN' ||
+                  this.selectedHero === 'TURIN' ||
+                  this.selectedHero === 'EARENDIL' ||
+                  this.selectedHero === 'GLORFINDEL'
+                ? 485
+                : 320;
     const fireCadenceMult = isHobbitHero
       ? 1.45
       : this.selectedHero === 'LUTHIEN'
         ? 1.4
-        : this.selectedHero === 'EOWYN'
-          ? 1.2
-          : this.selectedHero === 'FEANOR' ||
-              this.selectedHero === 'FINGOLFIN' ||
-              this.selectedHero === 'TURIN'
-            ? 0.78
-            : 1.0;
+        : this.selectedHero === 'FARAMIR'
+          ? 1.25
+          : this.selectedHero === 'EOWYN'
+            ? 1.2
+            : this.selectedHero === 'FEANOR' ||
+                this.selectedHero === 'FINGOLFIN' ||
+                this.selectedHero === 'TURIN'
+              ? 0.78
+              : 1.0;
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
@@ -5160,13 +6063,26 @@ export class GameEngine {
         continue;
       }
 
-      // Only activate enemies near camera
-      if (Math.abs(e.x - this.cameraX - VIEW_WIDTH / 2) > VIEW_WIDTH * 0.85 && !this.bossCollapseActive) {
+      // Only activate enemies actually entering or inside the camera view (prevents sudden off-screen pop-in)
+      const offScreen =
+        (e.x + e.width < this.cameraX - 64 || e.x > this.cameraX + VIEW_WIDTH + 64) &&
+        !this.bossCollapseActive &&
+        !(e.shellMoving);
+      if (offScreen) {
         continue;
       }
+      const onVisibleScreen =
+        e.x + e.width > this.cameraX + 12 && e.x < this.cameraX + VIEW_WIDTH - 12;
 
       if (e.stunTimer && e.stunTimer > 0) {
         e.stunTimer = Math.max(0, e.stunTimer - dt);
+      }
+      if (e.frozenTimer && e.frozenTimer > 0) {
+        e.frozenTimer = Math.max(0, e.frozenTimer - dt);
+        if (e.frozenTimer <= 0 && e.shellMoving) {
+          e.shellMoving = false;
+          e.vx = (e.facing || 1) * Math.abs(e.baseVx ?? 58);
+        }
       }
 
       const px = p.x + p.width / 2;
@@ -5175,15 +6091,26 @@ export class GameEngine {
       const ey = e.y + e.height / 2;
       const distToPlayer = Math.hypot(ex - px, ey - py);
       const isBoss = this.isBossKind(e.kind);
+      const isFrozen = Boolean(e.frozenTimer && e.frozenTimer > 0);
       const isGiantBeast =
         e.kind === 'TROLL' ||
+        e.kind === 'STONE_TROLL' ||
+        e.kind === 'OLOG_HAI' ||
+        e.kind === 'SNOW_TROLL' ||
+        e.kind === 'GIANT_SPIDER' ||
+        e.kind === 'HUORN' ||
         e.kind === 'CAVE_DRAKE' ||
         e.kind === 'COLD_DRAKE' ||
         e.kind === 'FELL_BEAST';
-      const isSmallFoe = !isBoss && !isGiantBeast && e.kind !== 'LAVA_SPARK' && e.kind !== 'SPIDER';
+      const isSmallFoe =
+        !isBoss &&
+        !isGiantBeast &&
+        e.kind !== 'LAVA_SPARK' &&
+        e.kind !== 'SPIDER' &&
+        e.kind !== 'WATCHER_TENTACLE';
 
       // Lúthien puts smaller foes to sleep on approach!
-      if (this.selectedHero === 'LUTHIEN' && isSmallFoe) {
+      if (this.selectedHero === 'LUTHIEN' && isSmallFoe && !isFrozen) {
         if (distToPlayer <= 165) {
           if (!e.asleep) {
             e.asleep = true;
@@ -5198,7 +6125,13 @@ export class GameEngine {
       }
 
       // Galadriel terrifies smaller enemies away unless cornered by walls, hazards, water, or lava!
-      if (this.selectedHero === 'GALADRIEL' && isSmallFoe && !e.asleep && (!e.stunTimer || e.stunTimer <= 0)) {
+      if (
+        this.selectedHero === 'GALADRIEL' &&
+        isSmallFoe &&
+        !e.asleep &&
+        !isFrozen &&
+        (!e.stunTimer || e.stunTimer <= 0)
+      ) {
         if (distToPlayer <= 250) {
           const fleeDir: 1 | -1 = ex >= px ? 1 : -1;
           if (this.canEnemyFleeSafely(e, fleeDir, grid)) {
@@ -5222,10 +6155,74 @@ export class GameEngine {
         e.cornered = false;
       }
 
-      // Sleeping enemies rest peacefully in place until Lúthien walks through them
-      if (e.asleep) {
+      if (isFrozen) {
+        e.vy = Math.min(MAX_FALL_SPEED, e.vy + GRAVITY * dt);
+        e.x += (e.shellMoving ? e.vx : 0) * dt;
+        const topR = Math.max(0, Math.floor((e.y + 4) / TILE_SIZE));
+        const botR = Math.min(GRID_ROWS - 1, Math.floor((e.y + e.height - 4) / TILE_SIZE));
+        if (e.shellMoving) {
+          const edgeCol = e.vx >= 0 ? Math.floor((e.x + e.width) / TILE_SIZE) : Math.floor(e.x / TILE_SIZE);
+          let hitWall = false;
+          for (let r = topR; r <= botR; r++) {
+            if (isSolidTile(grid[r]?.[edgeCol])) {
+              hitWall = true;
+              break;
+            }
+          }
+          if (hitWall) {
+            this.defeatEnemyByImpact(e, Math.sign(e.vx) || 1, 'SLAM');
+            this.spawnParticles(e.x + e.width / 2, e.y + e.height / 2, '#67e8f9', 12, 160, true);
+            continue;
+          }
+          for (const other of this.enemies) {
+            if (other.id === e.id || !other.alive || other.squished || other.kind === 'LAVA_SPARK') continue;
+            if (
+              e.x < other.x + other.width &&
+              e.x + e.width > other.x &&
+              e.y < other.y + other.height &&
+              e.y + e.height > other.y
+            ) {
+              const iceDir = Math.sign(e.vx) || 1;
+              if (this.isBossKind(other.kind)) {
+                e.alive = false;
+                this.damageBoss(other, 2, iceDir, 'ICE CRASH!');
+                break;
+              } else {
+                this.defeatEnemyByImpact(other, iceDir, 'SLAM');
+                this.coins.push({
+                  id: this.nextEntityId++,
+                  x: other.x + other.width / 2 - 12,
+                  y: other.y,
+                  collected: false,
+                  bobOffset: 0.1,
+                  vx: iceDir * 60,
+                  vy: -240,
+                  bouncing: true,
+                });
+              }
+            }
+          }
+        }
+        const prevB = e.y + e.height;
+        e.y += e.vy * dt;
+        const lc = Math.max(0, Math.floor((e.x + 2) / TILE_SIZE));
+        const rc = Math.min(grid[0].length - 1, Math.floor((e.x + e.width - 2) / TILE_SIZE));
+        const br = Math.floor((e.y + e.height) / TILE_SIZE);
+        if (br >= 0 && br < GRID_ROWS) {
+          for (let c = lc; c <= rc; c++) {
+            const t = grid[br][c] as TileType;
+            if (isSolidTile(t) || (isOneWayBridge(t) && prevB <= br * TILE_SIZE + 6)) {
+              e.y = br * TILE_SIZE - e.height;
+              e.vy = 0;
+              e.onGround = true;
+              break;
+            }
+          }
+        }
+        if (e.y > VIEW_HEIGHT + 40) e.alive = false;
+      } else if (e.asleep) {
+        // Sleeping enemies rest peacefully in place until Lúthien walks through them
         e.animTime += dt * 0.5;
-        // Keep collision check active below so walking through defeats them!
       } else {
         const luthienDaze = p.luthienTimer > 0 && !isBoss && distToPlayer <= 230;
         const earendilDazzle = this.selectedHero === 'EARENDIL' && !isBoss && distToPlayer <= 155;
@@ -5251,6 +6248,16 @@ export class GameEngine {
         } else {
           e.y = e.homeY + offset;
         }
+      } else if (e.kind === 'WATCHER_TENTACLE') {
+        const cycle = (e.animTime * 0.95) % 3.2;
+        let offset = 34;
+        if (cycle < 0.7) offset = 34 - (cycle / 0.7) * 76;
+        else if (cycle < 1.9) offset = -42;
+        else offset = -42 + ((cycle - 1.9) / 1.3) * 76;
+        if (cycle < 0.16 && Math.random() < 0.35) {
+          this.pushParticles(createWaterSplashParticles(e.x + e.width / 2, e.homeY + 18));
+        }
+        e.y = e.homeY + offset;
       } else if (e.kind === 'LAVA_SPARK') {
         const cycle = (e.animTime * 0.9) % 2.6;
         if (cycle < 1.4) {
@@ -5259,15 +6266,16 @@ export class GameEngine {
         } else {
           e.y = e.homeY + 40;
         }
-      } else if (e.kind === 'NAZGUL_BAT' || e.kind === 'VAMPIRE_BAT') {
+      } else if (e.kind === 'NAZGUL_BAT' || e.kind === 'VAMPIRE_BAT' || e.kind === 'CREBAIN') {
         const isVamp = e.kind === 'VAMPIRE_BAT';
+        const isCrebain = e.kind === 'CREBAIN';
         e.x += e.vx * eLocalDt;
         const dive =
-          isVamp && Math.abs(p.x - e.x) < aggroDist
-            ? Math.sin(e.animTime * 5.2) * 42
+          (isVamp || isCrebain) && onVisibleScreen && Math.abs(p.x - e.x) < aggroDist
+            ? Math.sin(e.animTime * (isCrebain ? 6.4 : 5.2)) * (isCrebain ? 48 : 42)
             : Math.sin(e.animTime * 4) * 26;
         const earendilAttract =
-          this.selectedHero === 'EARENDIL' && distToPlayer <= aggroDist
+          this.selectedHero === 'EARENDIL' && onVisibleScreen && distToPlayer <= aggroDist
             ? Math.max(-32, Math.min(32, (p.y - e.y) * 0.28))
             : 0;
         e.y = e.homeY + dive + earendilAttract;
@@ -5279,9 +6287,9 @@ export class GameEngine {
           e.vx = -Math.abs(e.vx);
         }
         e.facing = e.vx >= 0 ? 1 : -1;
-      } else if (e.kind === 'RINGWRAITH') {
+      } else if (e.kind === 'RINGWRAITH' || e.kind === 'BARROW_WIGHT') {
         e.x += e.vx * eLocalDt;
-        e.y = e.homeY + Math.sin(e.animTime * 3.0) * 20;
+        e.y = e.homeY + Math.sin(e.animTime * (e.kind === 'BARROW_WIGHT' ? 3.6 : 3.0)) * 20;
         if (e.patrolMin !== undefined && e.x < e.patrolMin) {
           e.x = e.patrolMin;
           e.vx = Math.abs(e.vx);
@@ -5289,28 +6297,84 @@ export class GameEngine {
           e.x = e.patrolMax;
           e.vx = -Math.abs(e.vx);
         }
-        e.facing = distToPlayer <= aggroDist ? (p.x < e.x ? -1 : 1) : e.vx >= 0 ? 1 : -1;
+        e.facing = onVisibleScreen && distToPlayer <= aggroDist ? (p.x < e.x ? -1 : 1) : e.vx >= 0 ? 1 : -1;
         e.actionTimer -= eLocalDt;
-        if (e.actionTimer <= 0 && !e.fleeing && distToPlayer <= Math.max(aggroDist, 240)) {
-          e.actionTimer = (2.4 + Math.random() * 0.8) * fireCadenceMult;
+        if (onVisibleScreen && e.actionTimer <= 0 && !e.fleeing && distToPlayer <= Math.max(aggroDist, 240)) {
+          e.actionTimer = (e.kind === 'BARROW_WIGHT' ? 2.1 + Math.random() * 0.7 : 2.4 + Math.random() * 0.8) * fireCadenceMult;
+          if (e.kind === 'BARROW_WIGHT') {
+            this.sound.wightChill();
+          }
           this.projectiles.push({
             id: this.nextEntityId++,
-            kind: 'SHADOW_BOLT',
+            kind: e.kind === 'BARROW_WIGHT' ? 'WIGHT_CHILL' : 'SHADOW_BOLT',
             x: e.x + (e.facing > 0 ? e.width : 0),
             y: e.y + 18,
-            vx: e.facing * 235,
+            vx: e.facing * (e.kind === 'BARROW_WIGHT' ? 215 : 235),
             vy: Math.max(-75, Math.min(75, (p.y - e.y) * 0.4)),
             radius: 7,
             life: 2.4,
             bounces: 0,
           });
         }
+      } else if (e.kind === 'NECROMANCER') {
+        e.x += e.vx * (e.phaseTwo ? 1.32 : 1) * eLocalDt;
+        e.y = e.homeY + Math.sin(e.animTime * 2.5) * 28 + Math.max(-36, Math.min(36, (p.y - e.homeY) * 0.2));
+        if (e.patrolMin !== undefined && e.x < e.patrolMin) {
+          e.x = e.patrolMin;
+          e.vx = Math.abs(e.vx);
+        } else if (e.patrolMax !== undefined && e.x + e.width > e.patrolMax) {
+          e.x = e.patrolMax - e.width;
+          e.vx = -Math.abs(e.vx);
+        }
+        e.facing = p.x < e.x ? -1 : 1;
+        e.actionTimer -= eLocalDt;
+        if (e.actionTimer <= 0) {
+          e.actionTimer = e.phaseTwo ? 1.05 + Math.random() * 0.45 : 1.5 + Math.random() * 0.55;
+          if (e.phaseTwo && Math.random() < 0.34 && e.patrolMin !== undefined && e.patrolMax !== undefined) {
+            // Dol Guldur Shadow Blink teleport across arena!
+            this.spawnParticles(e.x + e.width / 2, e.y + e.height / 2, '#c084fc', 12, 165, false);
+            const blinkToLeft = p.x > (e.patrolMin + e.patrolMax) / 2;
+            e.x = blinkToLeft ? e.patrolMin + 24 : Math.max(e.patrolMin, e.patrolMax - e.width - 24);
+            this.sound.necromancerCast();
+            this.spawnParticles(e.x + e.width / 2, e.y + e.height / 2, '#a855f7', 12, 165, false);
+            this.spawnFloatingLabel(e.x + e.width / 2, e.y - 12, 'SHADOW BLINK!', '#c084fc', 0.7);
+          } else {
+            this.sound.necromancerCast();
+            if (e.phaseTwo) {
+              for (const vy of [-64, 0, 64]) {
+                this.projectiles.push({
+                  id: this.nextEntityId++,
+                  kind: vy === 0 ? 'NECRO_SKULL' : 'SHADOW_BOLT',
+                  x: e.x + (e.facing > 0 ? e.width : 0),
+                  y: e.y + 24,
+                  vx: e.facing * 260,
+                  vy,
+                  radius: vy === 0 ? 9 : 7,
+                  life: 2.8,
+                  bounces: 0,
+                });
+              }
+            } else {
+              this.projectiles.push({
+                id: this.nextEntityId++,
+                kind: 'NECRO_SKULL',
+                x: e.x + (e.facing > 0 ? e.width : 0),
+                y: e.y + 24,
+                vx: e.facing * 230,
+                vy: Math.max(-75, Math.min(75, (p.y - e.y) * 0.35)),
+                radius: 9,
+                life: 2.7,
+                bounces: 0,
+              });
+            }
+          }
+        }
       } else if (e.kind === 'FELL_BEAST') {
         const distX = Math.abs(p.x - e.x);
-        const speedMult = distX < aggroDist ? 1.45 : 1;
+        const speedMult = onVisibleScreen && distX < aggroDist ? 1.45 : 1;
         e.x += e.vx * speedMult * eLocalDt;
         const swoop = Math.sin(e.animTime * 2.8) * 32;
-        const dive = distX < aggroDist && p.y > e.y ? Math.min(58, (p.y - e.y) * 0.35) : 0;
+        const dive = onVisibleScreen && distX < aggroDist && p.y > e.y ? Math.min(58, (p.y - e.y) * 0.35) : 0;
         e.y = e.homeY + swoop + dive;
         if (e.patrolMin !== undefined && e.x < e.patrolMin) {
           e.x = e.patrolMin;
@@ -5410,9 +6474,7 @@ export class GameEngine {
             } else {
               const projKind = isDarkLord
                 ? 'SAURON_BOLT'
-                : e.kind === 'GLAURUNG'
-                  ? 'BALROG_FIRE'
-                  : 'BALROG_FIRE';
+                : 'BALROG_FIRE';
               const projSpeed = isDarkLord ? 285 : e.kind === 'GLAURUNG' ? 270 : 245;
               if (e.phaseTwo) {
                 for (const vy of [-80, 0, 80]) {
@@ -5513,6 +6575,30 @@ export class GameEngine {
           }
         }
 
+        // Patrolling ground walkers turn gently at platform ledges and spike/lava edges
+        if (
+          e.onGround &&
+          !isBoss &&
+          !e.shellMoving &&
+          !e.fleeing &&
+          (!e.stunTimer || e.stunTimer <= 0) &&
+          e.vx !== 0
+        ) {
+          const lookX = e.vx > 0 ? e.x + e.width + 6 : e.x - 6;
+          const lookCol = Math.max(0, Math.min((grid[0]?.length ?? 1) - 1, Math.floor(lookX / TILE_SIZE)));
+          const footRow = Math.min(GRID_ROWS - 1, Math.floor((e.y + e.height + 6) / TILE_SIZE));
+          const aheadFloor = (grid[footRow]?.[lookCol] ?? TileType.EMPTY) as TileType;
+          if (
+            (!isSolidTile(aheadFloor) && !isOneWayBridge(aheadFloor)) ||
+            aheadFloor === TileType.SPIKE_TRAP ||
+            aheadFloor === TileType.LAVA_TOP ||
+            aheadFloor === TileType.LAVA_FILL
+          ) {
+            e.vx = -e.vx;
+            e.facing = e.vx >= 0 ? 1 : -1;
+          }
+        }
+
         // Static Biome Spike & Lava hazards affect enemies too
         if (e.alive && !e.squished) {
           const hCMin = Math.max(0, Math.floor((e.x + 4) / TILE_SIZE));
@@ -5544,13 +6630,13 @@ export class GameEngine {
           }
         }
 
-        // Boss, Ranged & Special Enemy Patterns
-        if (e.fleeing || e.stunTimer && e.stunTimer > 0) {
+        // Boss, Ranged & Special Enemy Patterns (non-boss attacks require foe to be visible on screen!)
+        if (e.fleeing || (e.stunTimer && e.stunTimer > 0)) {
           // Fleeing or recently thrown enemies refrain from special charges & shots while fleeing/airborne
         } else if (e.kind === 'WARG_RIDER') {
           const distX = Math.abs(p.x - e.x);
           e.actionTimer -= eLocalDt;
-          if (e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 110) {
+          if (onVisibleScreen && e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 110) {
             const leapDir = p.x < e.x ? -1 : 1;
             e.vy = -315;
             e.vx = leapDir * 175;
@@ -5558,12 +6644,30 @@ export class GameEngine {
             e.onGround = false;
             e.actionTimer = 1.9 * fireCadenceMult;
           }
-        } else if (e.kind === 'TROLL') {
-          if (distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+        } else if (e.kind === 'TROLL' || e.kind === 'STONE_TROLL' || e.kind === 'OLOG_HAI' || e.kind === 'SNOW_TROLL') {
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
           e.actionTimer -= eLocalDt;
-          if (e.actionTimer <= 0 && distToPlayer <= Math.max(aggroDist, 280)) {
-            e.actionTimer = (2.6 + Math.random() * 0.9) * fireCadenceMult;
-            if (e.onGround && Math.random() < 0.45) {
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= Math.max(aggroDist, 280)) {
+            e.actionTimer = (e.kind === 'OLOG_HAI' ? 2.1 + Math.random() * 0.7 : 2.5 + Math.random() * 0.85) * fireCadenceMult;
+            if (e.kind === 'OLOG_HAI' && e.onGround && Math.random() < 0.52) {
+              e.vy = -295;
+              e.vx = e.facing * 125;
+              e.onGround = false;
+              this.sound.trollSlam();
+              this.triggerShake(4.8, 0.16);
+            } else if (e.kind === 'SNOW_TROLL' && Math.random() < 0.65) {
+              this.projectiles.push({
+                id: this.nextEntityId++,
+                kind: 'FROST_BOLT',
+                x: e.x + (e.facing > 0 ? e.width : 0),
+                y: e.y + 14,
+                vx: e.facing * 230,
+                vy: -20,
+                radius: 8,
+                life: 2.4,
+                bounces: 0,
+              });
+            } else if (e.onGround && Math.random() < 0.42) {
               e.vy = -270;
               e.onGround = false;
               this.sound.trollSlam();
@@ -5574,7 +6678,7 @@ export class GameEngine {
                 kind: 'TROLL_BOULDER',
                 x: e.x + (e.facing > 0 ? e.width : 0),
                 y: e.y + 12,
-                vx: e.facing * 205,
+                vx: e.facing * (e.kind === 'STONE_TROLL' ? 190 : 210),
                 vy: -315,
                 radius: 10,
                 life: 2.8,
@@ -5582,10 +6686,44 @@ export class GameEngine {
               });
             }
           }
-        } else if (e.kind === 'ARCHER') {
-          if (distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+        } else if (e.kind === 'HARADRIM') {
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
           e.actionTimer -= eLocalDt;
-          if (e.actionTimer <= 0 && distToPlayer <= aggroDist) {
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= aggroDist) {
+            e.actionTimer = (1.9 + Math.random() * 0.7) * fireCadenceMult;
+            if (e.onGround && Math.random() < 0.35) {
+              e.vy = -275;
+              e.onGround = false;
+            }
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              kind: 'HARADRIM_DART',
+              x: e.x + (e.facing > 0 ? e.width : 0),
+              y: e.y + 14,
+              vx: e.facing * 290,
+              vy: Math.max(-45, Math.min(45, (p.y - e.y) * 0.25)),
+              radius: 6,
+              life: 2.0,
+              bounces: 0,
+            });
+          }
+        } else if (e.kind === 'HUORN') {
+          if (!e.phaseTwo) {
+            // Ambush! Camouflaged motionless until player comes near
+            e.vx = 0;
+            if (onVisibleScreen && distToPlayer <= 165) {
+              e.phaseTwo = true;
+              const awakeDir: 1 | -1 = p.x < e.x ? -1 : 1;
+              e.facing = awakeDir;
+              e.vx = awakeDir * 86;
+              this.spawnParticles(e.x + e.width / 2, e.y + 16, '#4ade80', 10, 130, false);
+              this.spawnFloatingLabel(e.x + e.width / 2, e.y - 12, 'HUORN AWAKENS!', '#86efac', 0.75);
+            }
+          }
+        } else if (e.kind === 'ARCHER') {
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+          e.actionTimer -= eLocalDt;
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= aggroDist) {
             e.actionTimer = (2.2 + Math.random() * 0.8) * fireCadenceMult;
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -5636,38 +6774,24 @@ export class GameEngine {
             }
           }
         } else if (e.kind === 'GIANT_SPIDER') {
-          e.facing = p.x < e.x ? -1 : 1;
-          e.actionTimer -= eDt;
-          if (e.actionTimer <= 0) {
-            e.actionTimer = e.phaseTwo ? 0.95 + Math.random() * 0.5 : 1.55 + Math.random() * 0.7;
-            if (e.onGround && Math.random() < (e.phaseTwo ? 0.6 : 0.5)) {
-              e.vy = e.phaseTwo ? -460 : -390;
-              e.vx = e.facing * (e.phaseTwo ? 135 : 95);
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+          e.actionTimer -= eLocalDt;
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= Math.max(aggroDist, 260)) {
+            e.actionTimer = (1.75 + Math.random() * 0.75) * fireCadenceMult;
+            if (e.onGround && Math.random() < 0.52) {
+              e.vy = -380;
+              e.vx = e.facing * 120;
               e.onGround = false;
-            } else if (e.phaseTwo) {
-              for (const vy of [-48, 48]) {
-                this.projectiles.push({
-                  id: this.nextEntityId++,
-                  kind: 'SPIDER_WEB',
-                  x: e.x + (e.facing > 0 ? e.width : 0),
-                  y: e.y + 18,
-                  vx: e.facing * 255,
-                  vy,
-                  radius: 8,
-                  life: 2.6,
-                  bounces: 0,
-                });
-              }
             } else {
               this.projectiles.push({
                 id: this.nextEntityId++,
                 kind: 'SPIDER_WEB',
                 x: e.x + (e.facing > 0 ? e.width : 0),
-                y: e.y + 18,
+                y: e.y + 16,
                 vx: e.facing * 235,
                 vy: (Math.random() - 0.5) * 28,
                 radius: 8,
-                life: 2.6,
+                life: 2.4,
                 bounces: 0,
               });
             }
@@ -5743,7 +6867,7 @@ export class GameEngine {
           }
         } else if (e.kind === 'CORSAIR') {
           const distX = Math.abs(p.x - e.x);
-          if (distX < aggroDist && Math.abs(p.y - e.y) < 90) {
+          if (onVisibleScreen && distX < aggroDist && Math.abs(p.y - e.y) < 90) {
             const chargeDir = p.x < e.x ? -1 : 1;
             e.vx = chargeDir * 105;
             e.facing = chargeDir as 1 | -1;
@@ -5751,7 +6875,7 @@ export class GameEngine {
         } else if (e.kind === 'URUK_BERSERKER') {
           const distX = Math.abs(p.x - e.x);
           e.actionTimer -= eLocalDt;
-          if (e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 110) {
+          if (onVisibleScreen && e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 110) {
             const leapDir = p.x < e.x ? -1 : 1;
             e.vy = -305;
             e.vx = leapDir * 150;
@@ -5760,9 +6884,9 @@ export class GameEngine {
             e.actionTimer = 1.8 * fireCadenceMult;
           }
         } else if (e.kind === 'CAVE_DRAKE' || e.kind === 'COLD_DRAKE') {
-          if (distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
           e.actionTimer -= eLocalDt;
-          if (e.actionTimer <= 0 && distToPlayer <= Math.max(aggroDist, 280)) {
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= Math.max(aggroDist, 280)) {
             e.actionTimer = (2.25 + Math.random() * 0.8) * fireCadenceMult;
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -5779,7 +6903,7 @@ export class GameEngine {
         } else if (e.kind === 'WEREWOLF') {
           const distX = Math.abs(p.x - e.x);
           e.actionTimer -= eLocalDt;
-          if (e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 115) {
+          if (onVisibleScreen && e.onGround && e.actionTimer <= 0 && distX < aggroDist && Math.abs(p.y - e.y) < 115) {
             const leapDir = p.x < e.x ? -1 : 1;
             e.vy = -335;
             e.vx = leapDir * 195;
@@ -5788,9 +6912,9 @@ export class GameEngine {
             e.actionTimer = 1.65 * fireCadenceMult;
           }
         } else if (e.kind === 'UNGOLIANT_SPAWN') {
-          if (distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
+          if (onVisibleScreen && distToPlayer <= aggroDist) e.facing = p.x < e.x ? -1 : 1;
           e.actionTimer -= eLocalDt;
-          if (e.actionTimer <= 0 && distToPlayer <= aggroDist) {
+          if (onVisibleScreen && e.actionTimer <= 0 && distToPlayer <= aggroDist) {
             e.actionTimer = (2.1 + Math.random() * 0.7) * fireCadenceMult;
             if (e.onGround && Math.random() < 0.45) {
               e.vy = -350;
@@ -5846,7 +6970,7 @@ export class GameEngine {
           e.alive = false;
         }
       }
-      } // end !e.asleep
+      } // end !e.asleep && !isFrozen
 
       // Player <-> Enemy collision
       if (!p.dead && e.alive && !e.squished) {
@@ -5855,10 +6979,30 @@ export class GameEngine {
         if (stompRangeX && stompRangeY) {
           const isBoss = this.isBossKind(e.kind);
 
+          // Frozen non-boss enemy can be kicked as a bowling ice block!
+          if (isFrozen && !isBoss) {
+            if (!e.shellMoving) {
+              const kickDir = p.x + p.width / 2 < e.x + e.width / 2 ? 1 : -1;
+              e.shellMoving = true;
+              e.vx = kickDir * 460;
+              e.x += kickDir * 14;
+              this.sound.kick();
+              this.addScore(300, e.x + 14, e.y, '#67e8f9', 'ICE BOWL!');
+            }
+            continue;
+          }
+
           // Walking through an enemy Lúthien lulled to sleep defeats it peacefully!
           if (e.asleep && !isBoss) {
             this.defeatEnemyByImpact(e, p.facing || 1, 'STAR');
             this.spawnFloatingLabel(e.x + e.width / 2, e.y - 14, 'SLUMBER!', '#c4b5fd', 0.65);
+            continue;
+          }
+
+          // Beorn's Fury mauls enemies on contact!
+          if (p.beornTimer > 0 && !isBoss && e.kind !== 'LAVA_SPARK') {
+            this.defeatEnemyByImpact(e, p.facing || 1, 'SLAM');
+            this.spawnFloatingLabel(e.x + e.width / 2, e.y - 14, 'BEAR MAUL!', '#fdba74', 0.65);
             continue;
           }
 
@@ -5954,6 +7098,7 @@ export class GameEngine {
             e.kind === 'ARCHER' ||
             e.kind === 'NAZGUL_BAT' ||
             e.kind === 'VAMPIRE_BAT' ||
+            e.kind === 'CREBAIN' ||
             e.kind === 'WEREWOLF' ||
             e.kind === 'UNGOLIANT_SPAWN' ||
             e.kind === 'COLD_DRAKE' ||
@@ -5961,6 +7106,13 @@ export class GameEngine {
             e.kind === 'WARG_RIDER' ||
             e.kind === 'BOMBER_ORC' ||
             e.kind === 'TROLL' ||
+            e.kind === 'STONE_TROLL' ||
+            e.kind === 'OLOG_HAI' ||
+            e.kind === 'SNOW_TROLL' ||
+            e.kind === 'BARROW_WIGHT' ||
+            e.kind === 'HARADRIM' ||
+            e.kind === 'HUORN' ||
+            e.kind === 'WATCHER_TENTACLE' ||
             e.kind === 'RINGWRAITH' ||
             e.kind === 'CORSAIR' ||
             e.kind === 'EASTERLING' ||
@@ -5969,6 +7121,7 @@ export class GameEngine {
             e.kind === 'CAVE_DRAKE' ||
             e.kind === 'LOBELIA' ||
             e.kind === 'GIANT_SPIDER' ||
+            e.kind === 'NECROMANCER' ||
             e.kind === 'MASTER' ||
             e.kind === 'SARUMAN' ||
             e.kind === 'WITCH_KING' ||
@@ -5985,21 +7138,14 @@ export class GameEngine {
           if (isStomping) {
             p.stompCombo++;
             p.cloakDashReady = true;
-            if (p.form === 'SPRING') {
-              this.sound.springJump();
-              p.vy = this.input.jump ? -535 : -390;
-              p.airSpringsLeft = p.maxAirSprings;
+            this.sound.stomp(p.stompCombo);
+            p.vy = this.input.jump ? (p.feverTimer > 0 ? -520 : -470) : p.feverTimer > 0 ? -365 : -330;
+            if (this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL') {
+              p.airSpringsLeft = 1;
               p.airSpringAvailable = true;
-            } else {
-              this.sound.stomp(p.stompCombo);
-              p.vy = this.input.jump ? -470 : -330;
-              if (this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL') {
-                p.airSpringsLeft = 1;
-                p.airSpringAvailable = true;
-              }
-              if (p.form === 'EAGLE') {
-                p.eagleFlaps = Math.max(p.eagleFlaps, 1);
-              }
+            }
+            if (p.form === 'EAGLE') {
+              p.eagleFlaps = Math.max(p.eagleFlaps, 1);
             }
             p.slamming = false;
             if (p.stompCombo > SMB_STOMP_CHAIN.length) {
@@ -6010,7 +7156,9 @@ export class GameEngine {
             } else {
               const comboPts =
                 SMB_STOMP_CHAIN[p.stompCombo - 1] *
-                (p.rohanTimer > 0 || p.nauglamirTimer > 0 ? 2 : 1);
+                (p.rohanTimer > 0 || p.nauglamirTimer > 0 || p.ereborTimer > 0 || p.feverTimer > 0
+                  ? 2
+                  : 1);
               this.addScore(comboPts, e.x + e.width / 2, e.y, '#fef08a', String(comboPts));
             }
 
@@ -6038,6 +7186,14 @@ export class GameEngine {
               this.pushParticles(createEnemyDefeatParticles(e, 'CRACK'));
             } else if (
               e.kind === 'TROLL' ||
+              e.kind === 'STONE_TROLL' ||
+              e.kind === 'OLOG_HAI' ||
+              e.kind === 'SNOW_TROLL' ||
+              e.kind === 'GIANT_SPIDER' ||
+              e.kind === 'BARROW_WIGHT' ||
+              e.kind === 'HARADRIM' ||
+              e.kind === 'HUORN' ||
+              e.kind === 'WATCHER_TENTACLE' ||
               e.kind === 'EASTERLING' ||
               e.kind === 'URUK_BERSERKER' ||
               e.kind === 'FELL_BEAST' ||
@@ -6045,27 +7201,32 @@ export class GameEngine {
               e.kind === 'UNGOLIANT_SPAWN' ||
               e.kind === 'COLD_DRAKE'
             ) {
+              const mithrilStompBonus = p.form === 'MITHRIL' && (p.mithrilMastery || 0) >= 8 ? 1 : 0;
               const stompDmg =
-                this.selectedHero === 'ARAGORN' ||
+                (this.selectedHero === 'ARAGORN' ||
                 this.selectedHero === 'EOWYN' ||
                 this.selectedHero === 'GIMLI' ||
+                this.selectedHero === 'THORIN' ||
+                this.selectedHero === 'GLORFINDEL' ||
                 this.selectedHero === 'BOROMIR' ||
                 this.selectedHero === 'TURIN' ||
                 this.selectedHero === 'FINGOLFIN' ||
                 this.selectedHero === 'FEANOR'
                   ? 2
-                  : 1;
+                  : 1) + mithrilStompBonus;
               this.damageHeavyEnemy(e, stompDmg, p.facing, 'STOMP');
             } else if (e.kind === 'BOMBER_ORC') {
               this.defeatEnemyByImpact(e, p.facing, 'STOMP', 0);
             } else if (this.isBossKind(e.kind)) {
               if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
+                const mithrilStompBonus = p.form === 'MITHRIL' && (p.mithrilMastery || 0) >= 12 ? 1 : 0;
                 const bossStompDmg =
-                  this.selectedHero === 'ARAGORN' ||
+                  (this.selectedHero === 'ARAGORN' ||
                   this.selectedHero === 'TURIN' ||
-                  this.selectedHero === 'FINGOLFIN'
+                  this.selectedHero === 'FINGOLFIN' ||
+                  this.selectedHero === 'GLORFINDEL'
                     ? 2
-                    : 1;
+                    : 1) + mithrilStompBonus;
                 this.damageBoss(e, bossStompDmg, p.facing, 'STOMP!');
               }
             } else {
@@ -6124,6 +7285,8 @@ export class GameEngine {
             p.giantTimer <= 0 &&
             p.cloakTimer <= 0 &&
             p.slashTimer <= 0 &&
+            p.bombadilTimer <= 0 &&
+            this.selectedHero !== 'BOMBADIL' &&
             p.invulnTimer <= 0 &&
             p.x + p.width > h.x + 5 &&
             p.x < h.x + h.width - 5 &&
@@ -6205,6 +7368,8 @@ export class GameEngine {
           p.giantTimer <= 0 &&
           p.cloakTimer <= 0 &&
           p.slashTimer <= 0 &&
+          p.bombadilTimer <= 0 &&
+          this.selectedHero !== 'BOMBADIL' &&
           p.invulnTimer <= 0
         ) {
           if (
@@ -6302,7 +7467,11 @@ export class GameEngine {
   private registerEnemyDefeatCombo(x: number, y: number): void {
     this.killCombo++;
     this.killComboTimer = 2.8;
-    if (this.killCombo >= 3) {
+    if (this.killCombo >= 4 && this.killCombo % 4 === 0) {
+      this.player.feverTimer = Math.max(this.player.feverTimer, 7.5);
+      this.sound.feverStart();
+      this.spawnFloatingLabel(x, y - 22, 'FEVER RUSH! 2x', '#f472b6', 1.0);
+    } else if (this.killCombo >= 3) {
       const label =
         this.killCombo >= 6
           ? `${this.killCombo}x FELLOWSHIP!`
@@ -6414,6 +7583,33 @@ export class GameEngine {
           maxHp: 1,
           phaseTwo: false,
         });
+      } else if (e.kind === 'NECROMANCER') {
+        for (const offset of [-56, 56]) {
+          this.enemies.push({
+            id: this.nextEntityId++,
+            kind: 'GIANT_SPIDER',
+            x: e.x + offset,
+            y: 11 * TILE_SIZE,
+            vx: (offset < 0 ? -1 : 1) * 76,
+            vy: -150,
+            width: 44,
+            height: 32,
+            facing: offset < 0 ? -1 : 1,
+            alive: true,
+            squished: false,
+            squishTimer: 0,
+            shellMoving: false,
+            onGround: false,
+            animTime: 0,
+            homeX: e.x + offset,
+            homeY: 11 * TILE_SIZE,
+            actionTimer: 1.2,
+            hp: 2,
+            maxHp: 2,
+            phaseTwo: false,
+            baseVx: 76,
+          });
+        }
       }
     }
 
@@ -6433,6 +7629,8 @@ export class GameEngine {
       this.level.biome === 'RIVENDELL' ||
       this.level.biome === 'FANGORN' ||
       this.level.biome === 'ROHAN' ||
+      this.level.biome === 'WEATHERTOP' ||
+      this.level.biome === 'LOTHLORIEN' ||
       this.level.biome === 'DORIATH' ||
       this.level.biome === 'GONDOLIN'
     );
@@ -6587,17 +7785,27 @@ export class GameEngine {
     switch (kind) {
       case 'GOBLIN':
         return 100;
+      case 'CREBAIN':
+        return 200;
       case 'CORSAIR':
         return 250;
+      case 'HARADRIM':
+        return 350;
       case 'BOMBER_ORC':
         return 400;
       case 'EASTERLING':
         return 450;
       case 'ALFRID':
       case 'URUK_BERSERKER':
+      case 'WATCHER_TENTACLE':
         return 500;
+      case 'BARROW_WIGHT':
+        return 550;
       case 'FELL_BEAST':
+      case 'GIANT_SPIDER':
         return 650;
+      case 'HUORN':
+        return 750;
       case 'RINGWRAITH':
         return 800;
       case 'CAVE_DRAKE':
@@ -6611,9 +7819,13 @@ export class GameEngine {
       case 'COLD_DRAKE':
         return 950;
       case 'TROLL':
+      case 'STONE_TROLL':
+      case 'SNOW_TROLL':
         return 1000;
+      case 'OLOG_HAI':
+        return 1250;
       case 'LOBELIA':
-      case 'GIANT_SPIDER':
+      case 'NECROMANCER':
       case 'MASTER':
       case 'SARUMAN':
       case 'WITCH_KING':
@@ -6644,8 +7856,10 @@ export class GameEngine {
       this.sound.kick();
     }
     const basePts = customPoints !== undefined ? customPoints : this.enemyImpactScore(e.kind);
-    const pts = basePts * (this.player.nauglamirTimer > 0 ? 2 : 1);
-    if (this.player.nauglamirTimer > 0 && !isBoss) {
+    const hasTreasureBoost =
+      this.player.nauglamirTimer > 0 || this.player.ereborTimer > 0 || this.player.feverTimer > 0;
+    const pts = basePts * (hasTreasureBoost ? 2 : 1);
+    if ((this.player.nauglamirTimer > 0 || this.player.ereborTimer > 0) && !isBoss) {
       const targetCoins = this.inSubArea ? this.subCoins : this.coins;
       targetCoins.push({
         id: this.nextEntityId++,
@@ -6675,13 +7889,23 @@ export class GameEngine {
       this.pushParticles(createEnemyDefeatParticles(e, method, dir));
       this.registerEnemyDefeatCombo(e.x + e.width / 2, e.y - 14);
       this.triggerBomberExplosion(e);
-    } else if (e.kind === 'TROLL') {
+    } else if (
+      e.kind === 'TROLL' ||
+      e.kind === 'STONE_TROLL' ||
+      e.kind === 'OLOG_HAI' ||
+      e.kind === 'SNOW_TROLL'
+    ) {
       this.sound.trollSlam();
       this.triggerShake(7.5, 0.24);
       if (pts > 0) {
         this.addScore(pts, e.x + e.width / 2, e.y, '#fbbf24', String(pts));
       }
-      this.spawnFloatingLabel(e.x + e.width / 2, e.y - 16, 'TROLL SLAIN!', '#fbbf24');
+      this.spawnFloatingLabel(
+        e.x + e.width / 2,
+        e.y - 16,
+        e.kind === 'OLOG_HAI' ? 'OLOG-HAI SLAIN!' : e.kind === 'SNOW_TROLL' ? 'SNOW-TROLL SLAIN!' : 'TROLL SLAIN!',
+        '#fbbf24'
+      );
       this.pushParticles(createEnemyDefeatParticles(e, method, dir));
       for (const vx of [-110, 0, 110]) {
         this.coins.push({
@@ -6723,15 +7947,16 @@ export class GameEngine {
     const cx = p.x + p.width / 2;
     const cy = p.y + p.height;
     const hasMithril = p.form === 'MITHRIL';
+    const effectiveRadius = radius + (hasMithril ? (p.mithrilMastery || 0) * 4 : 0);
     let affected = 0;
 
     for (const e of this.enemies) {
-      if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || e.kind === 'SPIDER') continue;
+      if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || e.kind === 'SPIDER' || e.kind === 'WATCHER_TENTACLE') continue;
       if (this.isBossKind(e.kind)) continue;
       const ex = e.x + e.width / 2;
       const ey = e.y + e.height / 2;
       const dist = Math.hypot(ex - cx, ey - cy);
-      if (dist <= radius && Math.abs(ey - cy) <= 95) {
+      if (dist <= effectiveRadius && Math.abs(ey - cy) <= 95) {
         const dir: 1 | -1 = ex >= cx ? 1 : -1;
         affected++;
         if (hasMithril) {
@@ -6845,11 +8070,8 @@ export class GameEngine {
 
   private updateHeroHordeSpawning(dt: number): void {
     if (this.inSubArea || this.goalSequenceActive || this.bossCollapseActive) return;
-    if (
-      this.selectedHero !== 'TURIN' &&
-      this.selectedHero !== 'FEANOR' &&
-      this.selectedHero !== 'FINGOLFIN'
-    ) {
+    // Only Túrin Turambar's curse draws unending waves — strictly spawned off-screen ahead
+    if (this.selectedHero !== 'TURIN') {
       return;
     }
     if (this.player.x >= this.level.goalX - TILE_SIZE * 5) return;
@@ -6857,26 +8079,25 @@ export class GameEngine {
     this.hordeSpawnTimer -= dt;
     if (this.hordeSpawnTimer > 0) return;
 
-    const isTurin = this.selectedHero === 'TURIN';
-    const maxActiveFoes = isTurin ? 26 : 20;
     const activeNear = this.enemies.filter(
       (e) =>
         e.alive &&
         !e.squished &&
-        Math.abs(e.x - this.player.x) < VIEW_WIDTH * 0.9
+        Math.abs(e.x - this.player.x) < VIEW_WIDTH * 1.15
     ).length;
 
-    this.hordeSpawnTimer = isTurin ? 3.2 : 5.4;
-    if (activeNear >= maxActiveFoes) return;
+    this.hordeSpawnTimer = 3.6;
+    if (activeNear >= 24) return;
 
     const grid = this.activeGrid();
     const gridCols = grid[0]?.length ?? 1;
-    const pCol = Math.floor(this.player.x / TILE_SIZE);
-    const tryOffsets = [10, 12, -9, 14];
+    const minOffscreenCol = Math.ceil((this.cameraX + VIEW_WIDTH + 40) / TILE_SIZE);
+    const tryOffsets = [0, 2, 4, 6];
     let spawnCol = -1;
     let spawnRow = -1;
     for (const offset of tryOffsets) {
-      const col = Math.max(2, Math.min(gridCols - 4, pCol + offset));
+      const col = Math.max(2, Math.min(gridCols - 4, minOffscreenCol + offset));
+      if (col * TILE_SIZE <= this.cameraX + VIEW_WIDTH + 24) continue;
       if (col * TILE_SIZE >= this.level.goalX - TILE_SIZE * 3) continue;
       for (let r = 6; r < GRID_ROWS - 1; r++) {
         if (
@@ -6895,17 +8116,30 @@ export class GameEngine {
     }
     if (spawnCol < 0 || spawnRow < 0) return;
 
-    const hordeKinds: EnemyEntity['kind'][] = isTurin
-      ? ['GOBLIN', 'WARG_RIDER', 'ARCHER', 'WEREWOLF', 'URUK_BERSERKER', 'BOMBER_ORC', 'NAZGUL_BAT']
-      : ['GOBLIN', 'URUK', 'CORSAIR', 'WARG_RIDER'];
+    const hordeKinds: EnemyEntity['kind'][] = [
+      'GOBLIN',
+      'WARG_RIDER',
+      'ARCHER',
+      'WEREWOLF',
+      'URUK_BERSERKER',
+      'BOMBER_ORC',
+      'NAZGUL_BAT',
+    ];
     const kind = hordeKinds[Math.floor(Math.random() * hordeKinds.length)];
     const isFlyer = kind === 'NAZGUL_BAT';
     const width = kind === 'WARG_RIDER' ? 38 : kind === 'NAZGUL_BAT' ? 36 : 26;
     const height = kind === 'NAZGUL_BAT' ? 24 : kind === 'URUK_BERSERKER' ? 42 : 34;
-    const baseSpeed = kind === 'WEREWOLF' ? 102 : kind === 'WARG_RIDER' ? 96 : kind === 'URUK_BERSERKER' ? 92 : 70;
+    const baseSpeed =
+      kind === 'WEREWOLF'
+        ? 98
+        : kind === 'WARG_RIDER'
+          ? 92
+          : kind === 'URUK_BERSERKER'
+            ? 88
+            : 68;
     const x = spawnCol * TILE_SIZE;
     const y = (isFlyer ? Math.max(4, spawnRow - 3) : spawnRow) * TILE_SIZE - (height - TILE_SIZE);
-    const dir: 1 | -1 = x >= this.player.x ? -1 : 1;
+    const dir: 1 | -1 = -1;
 
     this.enemies.push({
       id: this.nextEntityId++,
@@ -6929,12 +8163,12 @@ export class GameEngine {
       hp: kind === 'URUK_BERSERKER' ? 2 : 1,
       maxHp: kind === 'URUK_BERSERKER' ? 2 : 1,
       phaseTwo: false,
-      patrolMin: Math.max(TILE_SIZE * 2, x - 9 * TILE_SIZE),
-      patrolMax: Math.min((gridCols - 3) * TILE_SIZE, x + 9 * TILE_SIZE),
+      patrolMin: Math.max(TILE_SIZE * 2, x - 5 * TILE_SIZE),
+      patrolMax: Math.min((gridCols - 3) * TILE_SIZE - width, x + 5 * TILE_SIZE),
       baseVx: baseSpeed,
       stunTimer: 0,
+      frozenTimer: 0,
     });
-    this.spawnParticles(x + width / 2, y + height / 2, isTurin ? '#7e22ce' : '#ef4444', 7, 115, false);
   }
 
   private hurtPlayer(source: 'MELEE' | 'PROJECTILE' | 'HAZARD' = 'HAZARD'): void {
@@ -7033,8 +8267,8 @@ export class GameEngine {
 
     if (p.form !== 'HALFLING') {
       p.form = 'HALFLING';
+      p.mithrilMastery = 0;
       p.istariLevel = 1;
-      p.maxAirSprings = 1;
       p.airSpringsLeft = 0;
       p.rocketLevel = 1;
       p.rocketAirLeft = 0;
@@ -7047,6 +8281,9 @@ export class GameEngine {
       p.narsilLevel = 1;
       p.silmarilLevel = 1;
       p.ringilLevel = 1;
+      p.boomerangLevel = 1;
+      p.frostLevel = 1;
+      p.grondLevel = 1;
       if (p.giantTimer <= 0) {
         this.applyPlayerDimensions(24, 28);
       }
@@ -7232,6 +8469,7 @@ export class GameEngine {
       shakeY,
       damageFlash: this.damageFlashTimer,
       weather: this.weather,
+      showRunePreview: this.settings.showRunePreview,
     });
   }
 
@@ -7245,23 +8483,23 @@ export class GameEngine {
         const meta =
           e.kind === 'LOBELIA'
             ? { name: 'Lobelia Sackville-Baggins', title: 'Shire Boss' }
-            : e.kind === 'GIANT_SPIDER'
-              ? { name: 'Giant Mirkwood Spider', title: 'Mirkwood Boss' }
+            : e.kind === 'NECROMANCER'
+              ? { name: 'The Necromancer of Dol Guldur', title: 'Mirkwood Boss' }
               : e.kind === 'MASTER'
                 ? { name: 'The Master of Lake-town', title: 'Lake-town Boss' }
-                  : e.kind === 'SARUMAN'
-                    ? { name: 'Saruman the White', title: 'Isengard Boss' }
-                    : e.kind === 'WITCH_KING'
-                      ? { name: 'Witch-king of Angmar', title: 'Cirith Ungol Boss' }
-                      : e.kind === 'SAURON'
-                        ? { name: 'Sauron · The Dark Lord', title: 'Mount Doom Boss' }
-                        : e.kind === 'GOTHMOG'
-                          ? { name: 'Gothmog · Lord of Balrogs', title: 'Gondolin Boss' }
-                          : e.kind === 'GLAURUNG'
-                            ? { name: 'Glaurung · Father of Dragons', title: 'Bragollach Boss' }
-                            : e.kind === 'MORGOTH'
-                              ? { name: 'Morgoth Bauglir · Dark Enemy', title: 'Thangorodrim Final Boss' }
-                              : { name: "Durin's Bane · Balrog", title: 'Moria Boss' };
+                : e.kind === 'SARUMAN'
+                  ? { name: 'Saruman the White', title: 'Isengard Boss' }
+                  : e.kind === 'WITCH_KING'
+                    ? { name: 'Witch-king of Angmar', title: 'Cirith Ungol Boss' }
+                    : e.kind === 'SAURON'
+                      ? { name: 'Sauron · The Dark Lord', title: 'Mount Doom Boss' }
+                      : e.kind === 'GOTHMOG'
+                        ? { name: 'Gothmog · Lord of Balrogs', title: 'Gondolin Boss' }
+                        : e.kind === 'GLAURUNG'
+                          ? { name: 'Glaurung · Father of Dragons', title: 'Bragollach Boss' }
+                          : e.kind === 'MORGOTH'
+                            ? { name: 'Morgoth Bauglir · Dark Enemy', title: 'Thangorodrim Final Boss' }
+                            : { name: "Durin's Bane · Balrog", title: 'Moria Boss' };
         return {
           kind: e.kind,
           name: meta.name,
@@ -7307,9 +8545,8 @@ export class GameEngine {
       sizeBonus: this.player.sizeBonus,
       hasRing: this.player.ringTimer > 0,
       ringSeconds: Math.ceil(this.player.ringTimer),
-      hasMagnet: this.player.magnetTimer > 0,
-      magnetSeconds: Math.ceil(this.player.magnetTimer),
       armorHits: this.player.armorHits,
+      mithrilMastery: this.player.mithrilMastery || 0,
       rocketReady: this.player.form === 'ROCKET' && this.player.rocketCooldown <= 0,
       eagleFlaps: this.player.eagleFlaps,
       giantSeconds: Math.ceil(this.player.giantTimer),
@@ -7320,13 +8557,21 @@ export class GameEngine {
       cloakSeconds: Math.ceil(this.player.cloakTimer),
       palantirSeconds: Math.ceil(this.player.palantirTimer),
       rohanSeconds: Math.ceil(this.player.rohanTimer),
-      vingilotSeconds: Math.ceil(this.player.vingilotTimer),
       nauglamirSeconds: Math.ceil(this.player.nauglamirTimer),
       luthienSeconds: Math.ceil(this.player.luthienTimer),
+      mirrorSeconds: Math.ceil(this.player.mirrorTimer),
+      beornSeconds: Math.ceil(this.player.beornTimer),
+      radagastSeconds: Math.ceil(this.player.radagastTimer),
+      elendilSeconds: Math.ceil(this.player.elendilTimer),
+      bombadilSeconds: Math.ceil(this.player.bombadilTimer),
+      ereborSeconds: Math.ceil(this.player.ereborTimer),
+      manweSeconds: Math.ceil(this.player.manweTimer),
+      feverSeconds: Math.ceil(this.player.feverTimer),
       athelasWard: this.player.athelasWard,
       shieldCharges: this.player.shieldCharges,
       meleeGuard: this.player.meleeGuard,
       muted: this.sound.isMuted(),
+      showRunePreview: this.settings.showRunePreview,
       inSubArea: this.inSubArea,
       defeatedEnemies: this.defeatedEnemies,
       stageBonus: this.stageBonus,

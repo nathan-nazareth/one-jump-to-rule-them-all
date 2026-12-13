@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {GameEngine} from './engine';
-import {LEVELS, TILE_SIZE} from './levels';
+import {LEVELS, TILE_SIZE, VIEW_WIDTH, ALL_POWERUP_RUNES} from './levels';
+import {isMysteryRuneTile} from './renderer';
 import {TileType, HeroId} from './types';
 import {makeCanvasStub, makeHudCapture, FrameStepper} from './engine.test-helpers';
 
@@ -1213,9 +1214,9 @@ describe('GameEngine simulation (canvas stubbed)', () => {
       expect(eng.player.x).toBe(xBeforeRingil);
       expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_RINGIL')).toBe(true);
 
-      // Wings of Vingilot -> HUD timer & extra flaps
-      eng.collectItem(itemStub(9973, 'VINGILOT_WINGS'));
-      expect(capture.get()?.vingilotSeconds).toBeGreaterThan(0);
+      // Key of Erebor -> HUD timer & double gold coins
+      eng.collectItem(itemStub(9973, 'KEY_OF_EREBOR'));
+      expect(capture.get()?.ereborSeconds).toBeGreaterThan(0);
 
       // Nauglamir Necklace -> HUD timer & Mithril armor boost
       const armorBefore = eng.player.armorHits;
@@ -1229,11 +1230,11 @@ describe('GameEngine simulation (canvas stubbed)', () => {
       engine.destroy();
     }
 
-    // Verify Gothmog (1-14, stage 13), Glaurung (1-15, stage 14), and Morgoth (1-16, stage 15) bosses
+    // Verify Gothmog (1-18, stage 17), Glaurung (1-19, stage 18), and Morgoth (1-20, stage 19) bosses
     const bossExpectations: Array<[number, string, string]> = [
-      [13, 'GOTHMOG', 'Gothmog'],
-      [14, 'GLAURUNG', 'Glaurung'],
-      [15, 'MORGOTH', 'Morgoth'],
+      [17, 'GOTHMOG', 'Gothmog'],
+      [18, 'GLAURUNG', 'Glaurung'],
+      [19, 'MORGOTH', 'Morgoth'],
     ];
     for (const [stageIdx, bossKind, bossNamePart] of bossExpectations) {
       const run = boot(stageIdx);
@@ -1699,7 +1700,353 @@ describe('GameEngine simulation (canvas stubbed)', () => {
       earendil.engine.destroy();
     }
   });
+
+  it('prevents sudden off-screen enemy pop-in or charging across heroes and spawns Turin hordes strictly off-screen', () => {
+    for (const hero of ['HOBBIT', 'ARAGORN', 'LEGOLAS', 'FEANOR', 'TURIN'] as HeroId[]) {
+      const canvas = makeCanvasStub();
+      const capture = makeHudCapture();
+      const engine = new GameEngine(canvas, capture.onHudChange);
+      engine.startNewGame(0, hero);
+      engine.startLoop();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+
+      const farEnemy = {
+        id: 9701,
+        kind: 'WARG_RIDER',
+        x: eng.cameraX + VIEW_WIDTH + 220,
+        y: eng.player.y,
+        vx: -80,
+        vy: 0,
+        width: 30,
+        height: 28,
+        facing: -1,
+        alive: true,
+        squished: false,
+        squishTimer: 0,
+        shellMoving: false,
+        onGround: true,
+        animTime: 0,
+        homeX: eng.cameraX + VIEW_WIDTH + 220,
+        homeY: eng.player.y,
+        actionTimer: 0.01,
+        hp: 1,
+        maxHp: 1,
+        baseVx: -80,
+      };
+      eng.enemies = [farEnemy];
+      const startX = farEnemy.x;
+      stepper.run(10);
+      // Must not wake up and blitz onto screen while completely outside the camera margin
+      expect(farEnemy.x).toBe(startX);
+      expect(eng.projectiles.length).toBe(0);
+
+      if (hero === 'TURIN') {
+        const beforeLen = eng.enemies.length;
+        eng.hordeSpawnTimer = 0.01;
+        stepper.run(4);
+        const added = eng.enemies.slice(beforeLen);
+        expect(added.length).toBeGreaterThan(0);
+        for (const foe of added) {
+          expect(foe.x).toBeGreaterThanOrEqual(eng.cameraX + VIEW_WIDTH + 32);
+        }
+      }
+      engine.destroy();
+    }
+  });
+
+  it('treats all power-up and coin rune blocks as mystery ? surprises and shuffles them while keeping balanced distribution', () => {
+    expect(isMysteryRuneTile(TileType.RUNE_COIN)).toBe(true);
+    expect(isMysteryRuneTile(TileType.BRICK)).toBe(false);
+    expect(isMysteryRuneTile(TileType.GROUND)).toBe(false);
+    for (const rune of ALL_POWERUP_RUNES) {
+      expect(isMysteryRuneTile(rune)).toBe(true);
+    }
+
+    const {engine} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const found = new Set<TileType>();
+    for (const row of eng.tiles as number[][]) {
+      for (const cell of row) {
+        if (ALL_POWERUP_RUNES.includes(cell as TileType)) {
+          found.add(cell as TileType);
+        }
+      }
+    }
+    for (const rune of ALL_POWERUP_RUNES) {
+      expect(found.has(rune)).toBe(true);
+    }
+    engine.destroy();
+  });
+
+  it('supports all 10 new relics (boomerang hatchet, frost-orb ice bowling, Grond smash, buffs) and Fever Rush', () => {
+    const {engine, capture} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const itemStub = (id: number, kind: string) => ({
+      id,
+      kind,
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+
+    // Dwarven Hatchet -> BOOMERANG form & returning PLAYER_BOOMERANG
+    eng.collectItem(itemStub(9901, 'DWARVEN_HATCHET'));
+    expect(capture.get()?.form).toBe('BOOMERANG');
+    eng.player.fireCooldown = 0;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_BOOMERANG')).toBe(true);
+
+    // Orb of Mithrim -> FROST_ORB form & freezes goblin into frozen state
+    stepper.run(25);
+    eng.collectItem(itemStub(9902, 'MITHRIN_FROST_ORB'));
+    expect(capture.get()?.form).toBe('FROST_ORB');
+    const targetGoblin = {
+      id: 9910,
+      kind: 'GOBLIN',
+      x: eng.player.x + 36,
+      y: eng.player.y + eng.player.height - 28,
+      vx: 0,
+      vy: 0,
+      width: 26,
+      height: 28,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: eng.player.x + 36,
+      homeY: eng.player.y,
+      actionTimer: 1,
+      hp: 1,
+      maxHp: 1,
+      frozenTimer: 0,
+    };
+    eng.enemies = [targetGoblin];
+    eng.player.fireCooldown = 0;
+    eng.player.facing = 1;
+    engine.setInputKey('run', true);
+    stepper.run(6);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(targetGoblin.frozenTimer).toBeGreaterThan(0);
+
+    // Grond Siege Mace -> GROND form & PLAYER_GROND projectile
+    eng.collectItem(itemStub(9903, 'GROND_MACE'));
+    expect(capture.get()?.form).toBe('GROND');
+    eng.player.fireCooldown = 0;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_GROND')).toBe(true);
+
+    // Passive relics -> HUD timers active
+    eng.collectItem(itemStub(9904, 'MIRROR_GALADRIEL'));
+    eng.collectItem(itemStub(9905, 'BEORNS_FURY'));
+    eng.collectItem(itemStub(9906, 'RADAGAST_FLOCK'));
+    eng.collectItem(itemStub(9907, 'ELENDIL_STARLIGHT'));
+    eng.collectItem(itemStub(9908, 'BOMBADIL_SONG'));
+    eng.collectItem(itemStub(9909, 'KEY_OF_EREBOR'));
+    eng.collectItem(itemStub(9911, 'WIND_OF_MANWE'));
+    stepper.run(1);
+    const snap = capture.get();
+    expect(snap?.mirrorSeconds).toBeGreaterThan(0);
+    expect(snap?.beornSeconds).toBeGreaterThan(0);
+    expect(snap?.radagastSeconds).toBeGreaterThan(0);
+    expect(snap?.elendilSeconds).toBeGreaterThan(0);
+    expect(snap?.bombadilSeconds).toBeGreaterThan(0);
+    expect(snap?.ereborSeconds).toBeGreaterThan(0);
+    expect(snap?.manweSeconds).toBeGreaterThan(0);
+
+    // Fever Rush triggers at 4x enemy combo
+    eng.comboCount = 0;
+    eng.player.feverTimer = 0;
+    eng.registerEnemyDefeatCombo();
+    eng.registerEnemyDefeatCombo();
+    eng.registerEnemyDefeatCombo();
+    eng.registerEnemyDefeatCombo();
+    expect(eng.player.feverTimer).toBeGreaterThan(0);
+    eng.emitHud(true);
+    expect(capture.get()?.feverSeconds).toBeGreaterThan(0);
+
+    engine.destroy();
+  });
+
+  it('defaults power-up box preview to OFF, toggles via settings, and supports resetting stage records', () => {
+    const {engine, capture} = boot(0);
+    expect(engine.getSettings().showRunePreview).toBe(false);
+    expect(capture.get()?.showRunePreview).toBe(false);
+
+    engine.updateSettings({showRunePreview: true, screenShake: false});
+    expect(engine.getSettings().showRunePreview).toBe(true);
+    expect(capture.get()?.showRunePreview).toBe(true);
+
+    // Resetting stage records clears saved stage records without crashing
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    eng.stageRecords = {0: {rank: 'S', score: 12000}};
+    engine.resetStageRecords();
+    expect(eng.stageRecords).toEqual({});
+    engine.destroy();
+  });
+
+  it('empowers Mithril Mail gradually when collecting coins in Moria and nowhere else', () => {
+    const itemMithril = {
+      id: 9991,
+      kind: 'MITHRIL_MAIL' as const,
+      x: 100,
+      y: 100,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: 100,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    };
+
+    // Outside Moria (Shire = 0): collecting coins does NOT empower Mithril Mail
+    const shireRun = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const shireEng = shireRun.engine as any;
+    shireEng.collectItem(itemMithril);
+    expect(shireRun.capture.get()?.form).toBe('MITHRIL');
+    shireEng.addCoin(shireEng.player.x, shireEng.player.y);
+    expect(shireEng.player.mithrilMastery).toBe(0);
+    expect(shireRun.capture.get()?.mithrilMastery).toBe(0);
+    shireRun.engine.destroy();
+
+    // Inside Moria (stage 3): collecting coins gradually empowers Mithril Mail up to +25 and grants bonus armor every 6
+    const moriaRun = boot(3);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const moriaEng = moriaRun.engine as any;
+    moriaEng.collectItem({...itemMithril, x: moriaEng.player.x, y: moriaEng.player.y});
+    const baseArmor = moriaEng.player.armorHits;
+    for (let i = 0; i < 6; i++) {
+      moriaEng.addCoin(moriaEng.player.x, moriaEng.player.y);
+    }
+    expect(moriaEng.player.mithrilMastery).toBe(6);
+    expect(moriaEng.player.armorHits).toBe(baseArmor + 1);
+    moriaEng.emitHud(true);
+    expect(moriaRun.capture.get()?.mithrilMastery).toBe(6);
+
+    for (let i = 0; i < 30; i++) {
+      moriaEng.addCoin(moriaEng.player.x, moriaEng.player.y);
+    }
+    expect(moriaEng.player.mithrilMastery).toBe(25);
+    moriaRun.engine.destroy();
+  });
+
+  it('populates Mirkwood with a Giant Spider swarm and the Necromancer boss', () => {
+    const {engine, capture} = boot(1);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const spiders = eng.enemies.filter((e: {kind: string}) => e.kind === 'GIANT_SPIDER');
+    const necromancer = eng.enemies.find((e: {kind: string}) => e.kind === 'NECROMANCER');
+    expect(spiders.length).toBeGreaterThanOrEqual(6);
+    expect(necromancer).toBeDefined();
+
+    eng.player.x = necromancer.x - 160;
+    stepper.run(4);
+    eng.render();
+    expect(capture.get()?.activeBoss?.name).toContain('Necromancer');
+    engine.destroy();
+  });
+
+  it('supports all six new heroes (Thorin, Elrond, Glorfindel, Faramir, Bard, Tom Bombadil)', () => {
+    const startHero = (hero: HeroId, stageIdx = 0) => {
+      const canvas = makeCanvasStub();
+      const capture = makeHudCapture();
+      const engine = new GameEngine(canvas, capture.onHudChange);
+      engine.startNewGame(stageIdx, hero);
+      engine.startLoop();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const eng = engine as any;
+      return {engine, capture, eng};
+    };
+
+    const newHeroes: HeroId[] = ['THORIN', 'ELROND', 'GLORFINDEL', 'FARAMIR', 'BARD', 'BOMBADIL'];
+    for (const hero of newHeroes) {
+      const run = startHero(hero);
+      stepper.run(5);
+      run.eng.render();
+      expect(run.capture.get()?.hero).toBe(hero);
+      expect(run.eng.player.dead).toBe(false);
+      run.engine.destroy();
+    }
+
+    // Thorin starts with meleeGuard = 2 and throws PLAYER_HAMMER
+    const thorin = startHero('THORIN');
+    expect(thorin.eng.player.meleeGuard).toBe(2);
+    thorin.eng.collectItem({
+      id: 9992,
+      kind: 'FLAME_OF_ANOR',
+      x: thorin.eng.player.x,
+      y: thorin.eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: thorin.eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+    thorin.eng.player.fireCooldown = 0;
+    thorin.engine.setInputKey('run', true);
+    stepper.run(2);
+    thorin.engine.setInputKey('run', false);
+    expect(thorin.eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_HAMMER')).toBe(true);
+    thorin.engine.destroy();
+
+    // Elrond starts with an Athelas ward and Phial glow
+    const elrond = startHero('ELROND');
+    expect(elrond.eng.player.athelasWard).toBeGreaterThanOrEqual(1);
+    expect(elrond.eng.player.phialTimer).toBeGreaterThan(0);
+    elrond.engine.destroy();
+
+    // Faramir & Bard shoot PLAYER_ARROW when wielding Flame of Anor
+    for (const archerHero of ['FARAMIR', 'BARD'] as HeroId[]) {
+      const run = startHero(archerHero);
+      run.eng.collectItem({
+        id: 9993,
+        kind: 'FLAME_OF_ANOR',
+        x: run.eng.player.x,
+        y: run.eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 24,
+        height: 24,
+        emergeY: run.eng.player.y,
+        emerging: false,
+        onGround: true,
+        animTime: 0,
+      });
+      run.eng.player.fireCooldown = 0;
+      run.engine.setInputKey('run', true);
+      stepper.run(2);
+      run.engine.setInputKey('run', false);
+      expect(run.eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_ARROW')).toBe(true);
+      run.engine.destroy();
+    }
+  });
 });
+
 
 
 

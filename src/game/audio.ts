@@ -213,6 +213,48 @@ const THANGORODRIM_MELODY: NoteStep[] = [
   { freq: 196.0, dur: 0.42, bass: 98.0 },
 ];
 
+const WEATHERTOP_MELODY: NoteStep[] = [
+  { freq: 329.63, dur: 0.26, bass: 82.41 }, // E4
+  { freq: 392.0, dur: 0.26 }, // G4
+  { freq: 440.0, dur: 0.38, bass: 110.0 }, // A4
+  { freq: 415.3, dur: 0.26 }, // G#4
+  { freq: 329.63, dur: 0.36, bass: 82.41 }, // E4
+  { freq: 293.66, dur: 0.26, bass: 73.42 }, // D4
+  { freq: 329.63, dur: 0.48, bass: 82.41 }, // E4
+];
+
+const LOTHLORIEN_MELODY: NoteStep[] = [
+  { freq: 587.33, dur: 0.24, bass: 146.83 }, // D5
+  { freq: 659.25, dur: 0.24 }, // E5
+  { freq: 880.0, dur: 0.38, bass: 220.0 }, // A5
+  { freq: 783.99, dur: 0.26 }, // G5
+  { freq: 659.25, dur: 0.36, bass: 164.81 }, // E5
+  { freq: 587.33, dur: 0.24, bass: 146.83 }, // D5
+  { freq: 523.25, dur: 0.46, bass: 130.81 }, // C5
+];
+
+const EREBOR_MELODY: NoteStep[] = [
+  { freq: 293.66, dur: 0.24, bass: 73.42 }, // D4
+  { freq: 349.23, dur: 0.22 }, // F4
+  { freq: 440.0, dur: 0.34, bass: 110.0 }, // A4
+  { freq: 523.25, dur: 0.28, bass: 130.81 }, // C5
+  { freq: 493.88, dur: 0.24 }, // B4
+  { freq: 440.0, dur: 0.34, bass: 110.0 }, // A4
+  { freq: 392.0, dur: 0.24, bass: 98.0 }, // G4
+  { freq: 440.0, dur: 0.46, bass: 110.0 }, // A4
+];
+
+const BLACK_GATE_MELODY: NoteStep[] = [
+  { freq: 207.65, dur: 0.2, bass: 103.83 }, // G#3
+  { freq: 220.0, dur: 0.18 }, // A3
+  { freq: 261.63, dur: 0.3, bass: 130.81 }, // C4
+  { freq: 246.94, dur: 0.2 }, // B3
+  { freq: 207.65, dur: 0.28, bass: 103.83 }, // G#3
+  { freq: 196.0, dur: 0.24, bass: 98.0 }, // G3
+  { freq: 233.08, dur: 0.36, bass: 116.54 }, // Bb3
+  { freq: 207.65, dur: 0.42, bass: 103.83 }, // G#3
+];
+
 /** Every biome theme plus the Ring invincibility theme. */
 const THEME_MELODIES: Record<BiomeType | 'RING', NoteStep[]> = {
   SHIRE: SHIRE_MELODY,
@@ -231,6 +273,10 @@ const THEME_MELODIES: Record<BiomeType | 'RING', NoteStep[]> = {
   GONDOLIN: GONDOLIN_MELODY,
   BRAGOLLACH: BRAGOLLACH_MELODY,
   THANGORODRIM: THANGORODRIM_MELODY,
+  WEATHERTOP: WEATHERTOP_MELODY,
+  LOTHLORIEN: LOTHLORIEN_MELODY,
+  EREBOR: EREBOR_MELODY,
+  BLACK_GATE: BLACK_GATE_MELODY,
   RING: RING_MELODY,
 };
 
@@ -239,6 +285,8 @@ const SOUND_MUTED_KEY = 'fellowship_bros_muted';
 export class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private sfxEnabled = true;
+  private musicEnabled = true;
   private musicTimer: number | null = null;
   private stepIndex = 0;
   private currentTheme: BiomeType | 'RING' | null = null;
@@ -252,7 +300,19 @@ export class SoundEngine {
   }
 
   public isMuted(): boolean {
-    return this.muted;
+    return this.muted || (!this.sfxEnabled && !this.musicEnabled);
+  }
+
+  public setAudioPrefs(sfxEnabled: boolean, musicEnabled: boolean, resumeMusic = true): void {
+    this.sfxEnabled = sfxEnabled;
+    this.musicEnabled = musicEnabled;
+    if (!musicEnabled) {
+      this.stopMusic();
+    } else if (resumeMusic && !this.muted && this.currentTheme) {
+      const theme = this.currentTheme;
+      this.currentTheme = null;
+      this.startMusic(theme);
+    }
   }
 
   public setMuted(muted: boolean, resumeMusic = true): void {
@@ -265,9 +325,11 @@ export class SoundEngine {
     if (muted) {
       this.stopMusic();
     } else {
-      this.playTone(659.25, 0.07, 'triangle', 0.06);
-      this.playTone(880, 0.12, 'triangle', 0.06, undefined, 0.06);
-      if (resumeMusic && this.currentTheme) {
+      if (this.sfxEnabled) {
+        this.playTone(659.25, 0.07, 'triangle', 0.06);
+        this.playTone(880, 0.12, 'triangle', 0.06, undefined, 0.06);
+      }
+      if (resumeMusic && this.musicEnabled && this.currentTheme) {
         const theme = this.currentTheme;
         this.currentTheme = null;
         this.startMusic(theme);
@@ -277,7 +339,7 @@ export class SoundEngine {
 
   public toggleMute(resumeMusic = true): boolean {
     this.setMuted(!this.muted, resumeMusic);
-    return this.muted;
+    return this.isMuted();
   }
 
   private ensureContext(): AudioContext | null {
@@ -300,8 +362,10 @@ export class SoundEngine {
     type: OscillatorType = 'square',
     volume = 0.08,
     endFreq?: number,
-    delay = 0
+    delay = 0,
+    isMusic = false
   ): void {
+    if (isMusic ? !this.musicEnabled : !this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx || freq <= 0) return;
 
@@ -327,6 +391,7 @@ export class SoundEngine {
   }
 
   private playNoise(duration: number, volume = 0.08): void {
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -360,10 +425,10 @@ export class SoundEngine {
     this.stopMusic();
     this.currentTheme = theme;
     this.stepIndex = 0;
-    if (this.muted) return;
+    if (this.muted || !this.musicEnabled) return;
 
     const scheduleNext = () => {
-      if (this.muted || !this.currentTheme) return;
+      if (this.muted || !this.musicEnabled || !this.currentTheme) return;
       const melody = THEME_MELODIES[this.currentTheme];
 
       const step = melody[this.stepIndex % melody.length];
@@ -375,24 +440,27 @@ export class SoundEngine {
           this.currentTheme === 'MIRKWOOD' ||
           this.currentTheme === 'RIVENDELL' ||
           this.currentTheme === 'DORIATH' ||
-          this.currentTheme === 'GONDOLIN'
+          this.currentTheme === 'GONDOLIN' ||
+          this.currentTheme === 'LOTHLORIEN'
             ? 'triangle'
             : this.currentTheme === 'ISENGARD' ||
                 this.currentTheme === 'CIRITH_UNGOL' ||
-                this.currentTheme === 'THANGORODRIM'
+                this.currentTheme === 'THANGORODRIM' ||
+                this.currentTheme === 'BLACK_GATE'
               ? 'sawtooth'
               : 'square';
         const leadVol =
           this.currentTheme === 'SHIRE' ||
           this.currentTheme === 'MIRKWOOD' ||
           this.currentTheme === 'RIVENDELL' ||
-          this.currentTheme === 'DORIATH'
+          this.currentTheme === 'DORIATH' ||
+          this.currentTheme === 'LOTHLORIEN'
             ? 0.045
             : 0.032;
-        this.playTone(step.freq, step.dur * 0.85, leadType, leadVol);
+        this.playTone(step.freq, step.dur * 0.85, leadType, leadVol, undefined, 0, true);
       }
       if (step.bass && step.bass > 0) {
-        this.playTone(step.bass, step.dur * 1.4, 'triangle', 0.04);
+        this.playTone(step.bass, step.dur * 1.4, 'triangle', 0.04, undefined, 0, true);
       }
 
       this.musicTimer = setTimeout(scheduleNext, step.dur * 1000) as unknown as number;
@@ -618,6 +686,26 @@ export class SoundEngine {
       notes.forEach((n, i) => {
         this.playTone(n, 0.28, 'triangle', 0.085, undefined, i * 0.11);
       });
+    } else if (biome === 'WEATHERTOP') {
+      const notes = [329.63, 440.0, 523.25, 659.25];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'triangle', 0.08, undefined, i * 0.1);
+      });
+    } else if (biome === 'LOTHLORIEN') {
+      const notes = [587.33, 739.99, 880.0, 1174.66, 1318.51];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.22, 'sine', 0.075, undefined, i * 0.09);
+      });
+    } else if (biome === 'EREBOR') {
+      this.playTone(196.0, 0.3, 'sawtooth', 0.08);
+      this.playTone(293.66, 0.35, 'triangle', 0.08, undefined, 0.14);
+      this.playTone(440.0, 0.5, 'triangle', 0.085, undefined, 0.28);
+    } else if (biome === 'BLACK_GATE') {
+      this.playNoise(0.28, 0.14);
+      const notes = [293.66, 440.0, 587.33, 880.0];
+      notes.forEach((n, i) => {
+        this.playTone(n, 0.24, 'sawtooth', 0.075, undefined, i * 0.1);
+      });
     } else {
       // Ring rising over Mount Doom
       const notes = [392.0, 440.0, 523.25, 659.25, 783.99];
@@ -830,10 +918,74 @@ export class SoundEngine {
     });
   }
 
+  public boomerangThrow(): void {
+    this.playNoise(0.05, 0.05);
+    this.playTone(540, 0.09, 'triangle', 0.06, 860);
+    this.playTone(720, 0.09, 'triangle', 0.05, 420, 0.04);
+  }
+
+  public frostCast(): void {
+    this.playTone(960, 0.08, 'sine', 0.06, 1520);
+    this.playTone(1240, 0.1, 'triangle', 0.045, 760, 0.03);
+  }
+
+  public iceFreeze(): void {
+    this.playTone(1174.66, 0.07, 'triangle', 0.07, 1760);
+    this.playTone(1567.98, 0.11, 'sine', 0.06, 2093, 0.04);
+  }
+
+  public beornRoar(): void {
+    this.playNoise(0.24, 0.14);
+    this.playTone(125, 0.25, 'sawtooth', 0.11, 58);
+    this.playTone(185, 0.2, 'square', 0.065, 92, 0.05);
+  }
+
+  public radagastChirp(): void {
+    this.playTone(1318.51, 0.06, 'sine', 0.055, 1760);
+    this.playTone(1567.98, 0.08, 'sine', 0.055, 1174.66, 0.05);
+  }
+
+  public mirrorChime(): void {
+    const notes = [783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.13, 'sine', 0.06, undefined, idx * 0.045);
+    });
+  }
+
+  public bombadilTune(): void {
+    const notes = [523.25, 659.25, 783.99, 659.25, 1046.5];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.1, 'triangle', 0.07, undefined, idx * 0.05);
+    });
+  }
+
+  public manweGale(): void {
+    this.playNoise(0.16, 0.09);
+    this.playTone(420, 0.15, 'triangle', 0.06, 1120);
+  }
+
+  public feverStart(): void {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((n, idx) => {
+      this.playTone(n, 0.1, 'square', 0.065, undefined, idx * 0.04);
+    });
+  }
+
   public morgothRoar(): void {
     this.playNoise(0.45, 0.18);
     this.playTone(82, 0.42, 'sawtooth', 0.12, 38);
     this.playTone(124, 0.36, 'square', 0.08, 48, 0.04);
+  }
+
+  public necromancerCast(): void {
+    this.playNoise(0.14, 0.09);
+    this.playTone(280, 0.18, 'sawtooth', 0.08, 120);
+    this.playTone(420, 0.16, 'triangle', 0.06, 180, 0.05);
+  }
+
+  public wightChill(): void {
+    this.playTone(620, 0.16, 'sine', 0.06, 310);
+    this.playTone(490, 0.18, 'triangle', 0.04, 240, 0.05);
   }
 
   public death(delay = 0): void {

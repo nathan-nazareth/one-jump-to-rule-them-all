@@ -244,11 +244,11 @@ describe('LEVELS data integrity', () => {
     }
   });
 
-  it('scales difficulty progressively from The Shire (easy) up to Thangorodrim (peak) across all 16 realms', () => {
+  it('scales difficulty progressively from The Shire (easy) up to Thangorodrim (peak) across all 20 realms', () => {
     const countTiles = (grid: number[][], tileType: TileType) =>
       grid.reduce((sum, row) => sum + row.filter((t) => t === tileType).length, 0);
 
-    expect(LEVELS.length).toBe(16);
+    expect(LEVELS.length).toBe(20);
     const shire = LEVELS[0];
     const mirkwood = LEVELS[1];
     const laketown = LEVELS[2];
@@ -261,13 +261,20 @@ describe('LEVELS data integrity', () => {
     const minasTirith = LEVELS[9];
     const cirithUngol = LEVELS[10];
     const mordor = LEVELS[11];
-    const doriath = LEVELS[12];
-    const gondolin = LEVELS[13];
-    const bragollach = LEVELS[14];
-    const thangorodrim = LEVELS[15];
+    const weathertop = LEVELS[12];
+    const lothlorien = LEVELS[13];
+    const erebor = LEVELS[14];
+    const blackGate = LEVELS[15];
+    const doriath = LEVELS[16];
+    const gondolin = LEVELS[17];
+    const bragollach = LEVELS[18];
+    const thangorodrim = LEVELS[19];
 
     expect(mordor.isFinalStage).toBe(false);
     expect(thangorodrim.isFinalStage).toBe(true);
+    expect(mirkwood.isBossStage).toBe(true);
+    expect(mirkwood.enemies.filter((e) => e.kind === 'GIANT_SPIDER').length).toBeGreaterThanOrEqual(6);
+    expect(mirkwood.enemies.some((e) => e.kind === 'NECROMANCER')).toBe(true);
     expect(gondolin.enemies.some((e) => e.kind === 'GOTHMOG')).toBe(true);
     expect(bragollach.enemies.some((e) => e.kind === 'GLAURUNG')).toBe(true);
     expect(thangorodrim.enemies.some((e) => e.kind === 'MORGOTH')).toBe(true);
@@ -281,7 +288,11 @@ describe('LEVELS data integrity', () => {
           'WARG_RIDER',
           'BOMBER_ORC',
           'TROLL',
+          'STONE_TROLL',
+          'OLOG_HAI',
+          'SNOW_TROLL',
           'RINGWRAITH',
+          'NECROMANCER',
           'LAVA_SPARK',
           'CORSAIR',
           'EASTERLING',
@@ -296,7 +307,7 @@ describe('LEVELS data integrity', () => {
       )
     ).toBe(false);
 
-    // Progressive enemy count ramp from Shire -> Thangorodrim
+    // Progressive enemy count ramp from Shire -> Mordor, bonus Third Age realms, and First Age peak
     expect(shire.enemies.length).toBeLessThan(mirkwood.enemies.length);
     expect(mirkwood.enemies.length).toBeLessThan(laketown.enemies.length);
     expect(laketown.enemies.length).toBeLessThan(moria.enemies.length);
@@ -309,12 +320,16 @@ describe('LEVELS data integrity', () => {
     expect(cirithUngol.enemies.length).toBeGreaterThanOrEqual(minasTirith.enemies.length);
     expect(mordor.enemies.length).toBeGreaterThanOrEqual(cirithUngol.enemies.length);
     expect(mordor.enemies.length).toBeGreaterThanOrEqual(30);
+    expect(weathertop.enemies.length).toBeGreaterThanOrEqual(20);
+    expect(lothlorien.enemies.length).toBeGreaterThanOrEqual(20);
+    expect(erebor.enemies.length).toBeGreaterThanOrEqual(lothlorien.enemies.length);
+    expect(blackGate.enemies.length).toBeGreaterThanOrEqual(erebor.enemies.length);
     expect(doriath.enemies.length).toBeGreaterThanOrEqual(mordor.enemies.length);
-    expect(gondolin.enemies.length).toBeGreaterThanOrEqual(doriath.enemies.length);
+    expect(gondolin.enemies.length).toBeGreaterThanOrEqual(mordor.enemies.length);
     expect(bragollach.enemies.length).toBeGreaterThanOrEqual(gondolin.enemies.length);
     expect(thangorodrim.enemies.length).toBeGreaterThanOrEqual(bragollach.enemies.length);
 
-    // Progressive hazard ramp peaking at Mount Doom
+    // Progressive hazard ramp peaking at Thangorodrim
     const hazardTotal = (lvl: typeof shire) =>
       countTiles(lvl.tiles, TileType.SPIKE_TRAP) + (lvl.hazards?.length ?? 0);
     expect(hazardTotal(shire)).toBe(0);
@@ -327,6 +342,10 @@ describe('LEVELS data integrity', () => {
     expect(hazardTotal(minasTirith)).toBeGreaterThanOrEqual(hazardTotal(helmsDeep));
     expect(hazardTotal(cirithUngol)).toBeGreaterThanOrEqual(hazardTotal(minasTirith));
     expect(hazardTotal(mordor)).toBeGreaterThanOrEqual(hazardTotal(cirithUngol));
+    expect(hazardTotal(weathertop)).toBeGreaterThan(0);
+    expect(hazardTotal(lothlorien)).toBeGreaterThan(0);
+    expect(hazardTotal(erebor)).toBeGreaterThanOrEqual(hazardTotal(lothlorien));
+    expect(hazardTotal(blackGate)).toBeGreaterThanOrEqual(hazardTotal(erebor));
     expect(doriath.hazards?.length ?? 0).toBeGreaterThan(0);
     expect(hazardTotal(doriath)).toBeGreaterThanOrEqual(hazardTotal(mordor));
     expect(hazardTotal(gondolin)).toBeGreaterThanOrEqual(hazardTotal(doriath));
@@ -334,16 +353,14 @@ describe('LEVELS data integrity', () => {
     expect(hazardTotal(thangorodrim)).toBeGreaterThanOrEqual(hazardTotal(bragollach));
   });
 
-  it('distributes all 30 power-up rune blocks evenly across early, mid, and late sections of every realm', () => {
+  it('distributes all 37 power-up rune blocks evenly across early, mid, and late sections of every realm', () => {
     const ALL_POWERUP_RUNES: TileType[] = [
       TileType.RUNE_LEMBAS,
       TileType.RUNE_POWER,
       TileType.RUNE_STAR,
       TileType.RUNE_1UP,
-      TileType.RUNE_SPRING,
       TileType.RUNE_ROCKET,
       TileType.RUNE_MITHRIL,
-      TileType.RUNE_MAGNET,
       TileType.RUNE_EAGLE,
       TileType.RUNE_BLADE,
       TileType.RUNE_ENT,
@@ -363,9 +380,18 @@ describe('LEVELS data integrity', () => {
       TileType.RUNE_ROHAN,
       TileType.RUNE_SILMARIL,
       TileType.RUNE_RINGIL,
-      TileType.RUNE_VINGILOT,
       TileType.RUNE_NAUGLAMIR,
       TileType.RUNE_LUTHIEN,
+      TileType.RUNE_BOOMERANG,
+      TileType.RUNE_FROST_ORB,
+      TileType.RUNE_GROND,
+      TileType.RUNE_MIRROR,
+      TileType.RUNE_BEORN,
+      TileType.RUNE_RADAGAST,
+      TileType.RUNE_ELENDIL,
+      TileType.RUNE_BOMBADIL,
+      TileType.RUNE_THORIN_KEY,
+      TileType.RUNE_MANWE,
     ];
 
     for (const level of LEVELS) {
@@ -390,9 +416,9 @@ describe('LEVELS data integrity', () => {
       for (const rune of ALL_POWERUP_RUNES) {
         expect(found.has(rune), `${level.code} missing power-up rune ${rune}`).toBe(true);
       }
-      expect(earlyCount, `${level.code} early section power-ups`).toBeGreaterThanOrEqual(6);
-      expect(midCount, `${level.code} mid section power-ups`).toBeGreaterThanOrEqual(6);
-      expect(lateCount, `${level.code} late section power-ups`).toBeGreaterThanOrEqual(6);
+      expect(earlyCount, `${level.code} early section power-ups`).toBeGreaterThanOrEqual(8);
+      expect(midCount, `${level.code} mid section power-ups`).toBeGreaterThanOrEqual(8);
+      expect(lateCount, `${level.code} late section power-ups`).toBeGreaterThanOrEqual(8);
     }
   });
 });

@@ -9,10 +9,8 @@ describe('PowerUpCodex and PowerUpSprite', () => {
     'FLAME_OF_ANOR',
     'ONE_RING',
     'MIRUVOR_1UP',
-    'SPRING_BOOTS',
     'FIREWORK_ROCKET',
     'MITHRIL_MAIL',
-    'STARLIGHT_MAGNET',
     'STAR_EARENDIL',
     'FEATHER_GWAIHIR',
     'STING_BLADE',
@@ -32,9 +30,18 @@ describe('PowerUpCodex and PowerUpSprite', () => {
     'ROHAN_STANDARD',
     'SILMARIL_JEWEL',
     'RINGIL_BLADE',
-    'VINGILOT_WINGS',
     'NAUGLAMIR_NECKLACE',
     'LUTHIEN_CLOAK',
+    'DWARVEN_HATCHET',
+    'MITHRIN_FROST_ORB',
+    'GROND_MACE',
+    'MIRROR_GALADRIEL',
+    'BEORNS_FURY',
+    'RADAGAST_FLOCK',
+    'ELENDIL_STARLIGHT',
+    'BOMBADIL_SONG',
+    'KEY_OF_EREBOR',
+    'WIND_OF_MANWE',
   ];
 
   it('renders matching in-game sprite SVG for every item kind', () => {
@@ -46,18 +53,19 @@ describe('PowerUpCodex and PowerUpSprite', () => {
     }
   });
 
-  it('renders the complete PowerUpCodex with all 30 relics and their activation controls', () => {
+  it('renders the complete PowerUpCodex with all 37 relics and their activation controls', () => {
     const html = renderToStaticMarkup(<PowerUpCodex />);
-    expect(html).toContain('Relics &amp; Power-Up Codex (30)');
-    expect(html).toContain('16 realms');
+    expect(html).toContain('Relics &amp; Power-Up Codex (37)');
+    expect(html).toContain('20 realms');
+    expect(html).not.toContain('Spring Boots');
+    expect(html).not.toContain('Starlight Magnet');
+    expect(html).not.toContain('Wings of Vingilot');
     expect(html).toContain('Lembas Waybread');
     expect(html).toContain('Hero Weapon Relic');
     expect(html).toContain('The One Ring');
     expect(html).toContain('Miruvor Cordial');
-    expect(html).toContain('Spring Boots');
     expect(html).toContain('Firework Rocket');
     expect(html).toContain('Mithril Mail');
-    expect(html).toContain('Starlight Magnet');
     expect(html).toContain('Star of Eärendil');
     expect(html).toContain('Feather of Gwaihir');
     expect(html).toContain('Sting Blade');
@@ -77,9 +85,18 @@ describe('PowerUpCodex and PowerUpSprite', () => {
     expect(html).toContain('Standard of Rohan');
     expect(html).toContain('Silmaril of Valinor');
     expect(html).toContain('Ringil Ice-Blade');
-    expect(html).toContain('Wings of Vingilot');
     expect(html).toContain('The Nauglamír');
     expect(html).toContain('Cloak of Lúthien');
+    expect(html).toContain('Dwarven Hatchet');
+    expect(html).toContain('Orb of Mithrim');
+    expect(html).toContain('Grond Siege Mace');
+    expect(html).toContain('Mirror of Galadriel');
+    expect(html).toContain('Beorn&#x27;s Fury');
+    expect(html).toContain('Radagast&#x27;s Flock');
+    expect(html).toContain('Star of Elendil');
+    expect(html).toContain('Tom Bombadil&#x27;s Song');
+    expect(html).toContain('Key of Erebor');
+    expect(html).toContain('Wind of Manwë');
 
     // Verifies key badges and automatic labels are present
     expect(html).toContain('PASSIVE / AUTO');
