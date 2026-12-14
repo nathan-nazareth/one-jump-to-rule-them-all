@@ -234,6 +234,7 @@ export class GameEngine {
   private ambientTimer = 0;
   private fireworkTimer = 0;
   private hordeSpawnTimer = 0;
+  private standingPlatform: MovingPlatform | null = null;
   private settings: GameSettings;
 
   constructor(canvas: HTMLCanvasElement, onHudChange: (hud: HudSnapshot) => void) {
@@ -402,6 +403,7 @@ export class GameEngine {
       this.sound.startMusic(this.level.biome);
       this.emitHud(true);
     } else {
+      this.finalizeStageMastery(true);
       this.gameState = 'VICTORY';
       this.sound.victory();
       this.emitHud(true);
@@ -547,11 +549,14 @@ export class GameEngine {
     this.ambientTimer = 0;
     this.fireworkTimer = 0;
     this.hordeSpawnTimer = 2.6;
+    this.standingPlatform = null;
     this.leverTiles = [];
     this.bossBridgeRow = 11;
     for (const [rowIndex, row] of this.tiles.entries()) {
       for (const [colIndex, tile] of row.entries()) {
-        if (tile === TileType.AXE_LEVER) this.leverTiles.push({col: colIndex, row: rowIndex});
+        if (tile === TileType.AXE_LEVER || tile === TileType.FLOODGATE_LEVER) {
+          this.leverTiles.push({col: colIndex, row: rowIndex});
+        }
         if (tile === TileType.BOSS_BRIDGE) this.bossBridgeRow = rowIndex;
       }
     }
@@ -611,6 +616,8 @@ export class GameEngine {
       form,
       sizeBonus,
       ringTimer: 0,
+      starEarendilTimer: 0,
+      starMeteorCooldown: 0,
       armorHits:
         form === 'MITHRIL'
           ? Math.max(
@@ -667,6 +674,8 @@ export class GameEngine {
             : 0,
       cloakTimer: 0,
       cloakDashReady: true,
+      cloakDashCooldown: 0,
+      relicActionCooldown: 0,
       palantirTimer: 0,
       palantirZapCooldown: 0,
       rohanTimer: 0,
@@ -1091,10 +1100,13 @@ export class GameEngine {
     if (this.coinStreak >= 10 && this.coinStreak % 10 === 0) {
       this.sound.comboMilestone();
       this.spawnFloatingLabel(x, y - 16, `x${this.coinStreak} STREAK!`, '#fde047', 0.85);
-      if (this.player.feverTimer <= 0) {
-        this.player.feverTimer = 7.5;
+      const wasFever = this.player.feverTimer > 0;
+      this.player.feverTimer = Math.min(18, (wasFever ? this.player.feverTimer : 0) + (wasFever ? 4.5 : 7.5));
+      if (!wasFever) {
         this.sound.feverStart();
         this.spawnFloatingLabel(x, y - 34, 'FEVER RUSH!', '#fde047', 1.15);
+      } else {
+        this.spawnFloatingLabel(x, y - 34, 'FEVER EXTENDED!', '#fde047', 0.9);
       }
     }
 
@@ -1410,33 +1422,45 @@ export class GameEngine {
 
     // Check Isengard Ent-Dam Floodgate Lever
     if (!this.inSubArea && this.level.biome === 'ISENGARD') {
-      const col = Math.floor((this.player.x + this.player.width / 2) / TILE_SIZE);
-      const row = Math.floor((this.player.y + this.player.height / 2) / TILE_SIZE);
-      if (
-        row >= 6 &&
-        row <= 9 &&
-        col >= 137 &&
-        col <= 141 &&
-        this.leverTiles.some((l) => l.col === 139 && l.row === 8)
-      ) {
-        this.tiles[8][139] = TileType.USED_BLOCK;
-        this.leverTiles = this.leverTiles.filter((l) => !(l.col === 139 && l.row === 8));
+      const p = this.player;
+      const floodLever = this.leverTiles.find(
+        (l) =>
+          this.tiles[l.row]?.[l.col] === TileType.FLOODGATE_LEVER &&
+          p.x + p.width >= l.col * TILE_SIZE - 8 &&
+          p.x <= (l.col + 1) * TILE_SIZE + 8 &&
+          p.y + p.height >= l.row * TILE_SIZE - 8 &&
+          p.y <= (l.row + 1) * TILE_SIZE + 8
+      );
+      if (floodLever) {
+        this.tiles[floodLever.row][floodLever.col] = TileType.EMPTY;
+        this.leverTiles = this.leverTiles.filter((l) => l !== floodLever);
         this.floodWaveActive = true;
         this.floodWaveX = 117 * TILE_SIZE;
         this.floodHitBoss = false;
         this.sound.floodWave();
         this.triggerShake(9.5, 0.52);
-        this.addScore(1000, 139 * TILE_SIZE, 7 * TILE_SIZE, '#38bdf8', 'ENT FLOOD!');
-        this.spawnParticles(139 * TILE_SIZE + 16, 8 * TILE_SIZE + 16, '#38bdf8', 14, 175, false);
+        this.addScore(1000, floodLever.col * TILE_SIZE, (floodLever.row - 1) * TILE_SIZE, '#38bdf8', 'ENT FLOOD!');
+        this.spawnParticles(
+          floodLever.col * TILE_SIZE + 16,
+          floodLever.row * TILE_SIZE + 16,
+          '#38bdf8',
+          14,
+          175,
+          false
+        );
       }
     }
 
-    // Check Boss Axe Lever in Moria (1-4) & Mount Doom (1-6), or Crack of Doom Ring Unmaking in 1-6
+    // Check Boss Axe Lever in Boss Realms, or Dark Lord defeat check before final goal
     if (!this.inSubArea && this.level.isBossStage) {
-      const col = Math.floor((this.player.x + this.player.width / 2) / TILE_SIZE);
-      const row = Math.floor((this.player.y + this.player.height / 2) / TILE_SIZE);
+      const p = this.player;
       const lever = this.leverTiles.find(
-        (l) => Math.abs(col - l.col) <= 1 && row >= l.row - 2 && row <= l.row + 1
+        (l) =>
+          this.tiles[l.row]?.[l.col] === TileType.AXE_LEVER &&
+          p.x + p.width >= l.col * TILE_SIZE - 8 &&
+          p.x <= (l.col + 1) * TILE_SIZE + 8 &&
+          p.y + p.height >= l.row * TILE_SIZE - 8 &&
+          p.y <= (l.row + 1) * TILE_SIZE + 8
       );
       if (lever) {
         this.tiles[lever.row][lever.col] = TileType.EMPTY;
@@ -1444,16 +1468,19 @@ export class GameEngine {
         this.bossCollapseActive = true;
         this.bossCollapseCol = lever.col - 2;
         let minCol = lever.col - 2;
-        while (
-          minCol > 0 &&
-          (this.tiles[this.bossBridgeRow]?.[minCol - 1] === TileType.BOSS_BRIDGE ||
-            this.tiles[this.bossBridgeRow]?.[minCol - 1] === TileType.GROUND)
-        ) {
-          if (this.tiles[this.bossBridgeRow]?.[minCol - 1] === TileType.BOSS_BRIDGE) {
-            minCol--;
-          } else {
+        let scanCol = minCol - 1;
+        let gapCols = 0;
+        while (scanCol > 0 && gapCols <= 3) {
+          const tile = this.tiles[this.bossBridgeRow]?.[scanCol];
+          if (tile === TileType.BOSS_BRIDGE) {
+            minCol = scanCol;
+            gapCols = 0;
+          } else if (tile === TileType.GROUND || tile === TileType.CASTLE_STONE) {
             break;
+          } else {
+            gapCols++;
           }
+          scanCol--;
         }
         this.bossCollapseMinCol = Math.min(lever.col - 2, minCol);
         this.bossCollapseTimer = 0.05;
@@ -2127,6 +2154,12 @@ export class GameEngine {
       }
     }
     if (p.slashCooldown > 0) p.slashCooldown = Math.max(0, p.slashCooldown - dt);
+    if ((p.cloakDashCooldown ?? 0) > 0) {
+      p.cloakDashCooldown = Math.max(0, (p.cloakDashCooldown ?? 0) - dt);
+    }
+    if ((p.relicActionCooldown ?? 0) > 0) {
+      p.relicActionCooldown = Math.max(0, (p.relicActionCooldown ?? 0) - dt);
+    }
     if (p.slashTimer > 0) {
       p.slashTimer = Math.max(0, p.slashTimer - dt);
       this.performBladeSlashCheck();
@@ -2200,24 +2233,34 @@ export class GameEngine {
       if (p.radagastCooldown <= 0 && !this.inSubArea) {
         const px = p.x + p.width / 2;
         const py = p.y + p.height / 2;
+        // Radagast's woodland birds prioritize airborne foes, bats, & spiders across the screen!
         let target: EnemyEntity | null = null;
-        let bestDist = 310;
+        let bestScore = Infinity;
         for (const e of this.enemies) {
           if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
           if (e.x + e.width < this.cameraX || e.x > this.cameraX + VIEW_WIDTH) continue;
           const d = Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py);
-          if (d < bestDist) {
-            bestDist = d;
+          if (d > 420) continue;
+          const isAirOrSpider =
+            e.kind === 'NAZGUL_BAT' ||
+            e.kind === 'VAMPIRE_BAT' ||
+            e.kind === 'CREBAIN' ||
+            e.kind === 'FELL_BEAST' ||
+            e.kind === 'SPIDER' ||
+            e.kind === 'GIANT_SPIDER';
+          const score = isAirOrSpider ? d * 0.4 : d;
+          if (score < bestScore) {
+            bestScore = score;
             target = e;
           }
         }
         if (target) {
-          p.radagastCooldown = 0.78;
+          p.radagastCooldown = 0.72;
           const tx = target.x + target.width / 2;
           const ty = target.y + target.height / 2;
           this.sound.radagastChirp();
           this.spawnParticles(tx, ty, '#fbbf24', 9, 135, false);
-          this.spawnFloatingLabel(tx, target.y - 12, 'FLOCK STRIKE!', '#fde047', 0.6);
+          this.spawnFloatingLabel(tx, target.y - 12, 'FLOCK SWOOP!', '#fde047', 0.6);
           const dir = tx >= px ? 1 : -1;
           if (this.isBossKind(target.kind)) {
             if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
@@ -2355,33 +2398,35 @@ export class GameEngine {
       if (p.palantirZapCooldown <= 0 && !this.inSubArea) {
         const px = p.x + p.width / 2;
         const py = p.y + p.height / 2;
-        let nearest: EnemyEntity | null = null;
-        let bestDist = 270;
+        const targets: EnemyEntity[] = [];
         for (const e of this.enemies) {
           if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
-          const d = Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py);
-          if (d < bestDist) {
-            bestDist = d;
-            nearest = e;
+          if (e.x + e.width < this.cameraX || e.x > this.cameraX + VIEW_WIDTH) continue;
+          if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 440) {
+            targets.push(e);
+            if (targets.length >= 4) break;
           }
         }
-        if (nearest) {
-          p.palantirZapCooldown = 1.05;
-          const nx = nearest.x + nearest.width / 2;
-          const ny = nearest.y + nearest.height / 2;
+        if (targets.length > 0) {
+          p.palantirZapCooldown = 1.95;
           this.sound.palantirPulse();
-          this.spawnParticles(nx, ny, '#a5b4fc', 10, 145, false);
-          this.spawnFloatingLabel(nx, nearest.y - 12, 'ZAP!', '#a5b4fc', 0.6);
-          const dir = nx >= px ? 1 : -1;
-          if (this.isBossKind(nearest.kind)) {
-            if (!(nearest.hitFlashTimer && nearest.hitFlashTimer > 0)) {
-              this.damageBoss(nearest, 1, dir, 'SEEING-STONE!');
+          for (const target of targets) {
+            const nx = target.x + target.width / 2;
+            const ny = target.y + target.height / 2;
+            target.stunTimer = Math.max(target.stunTimer ?? 0, 1.45);
+            this.spawnParticles(nx, ny, '#a5b4fc', 8, 145, false);
+            const dir = nx >= px ? 1 : -1;
+            if (this.isBossKind(target.kind)) {
+              if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+                this.damageBoss(target, 1, dir, 'FORESIGHT!');
+              }
+            } else if (target.hp > 1) {
+              this.damageHeavyEnemy(target, 1, dir, 'STAR');
+            } else {
+              this.defeatEnemyByImpact(target, dir, 'STAR');
             }
-          } else if (nearest.hp > 1) {
-            this.damageHeavyEnemy(nearest, 1, dir, 'STAR');
-          } else {
-            this.defeatEnemyByImpact(nearest, dir, 'STAR');
           }
+          this.spawnFloatingLabel(px, p.y - 18, `PALANTÍR SHOCK x${targets.length}!`, '#a5b4fc', 0.7);
         }
       }
     }
@@ -2420,6 +2465,47 @@ export class GameEngine {
         const dims = this.getNormalDimensions(p.form, p.sizeBonus);
         this.applyPlayerDimensions(dims.width, dims.height);
         p.invulnTimer = Math.max(p.invulnTimer, 0.65);
+      }
+    }
+
+    if (p.starMeteorCooldown > 0) p.starMeteorCooldown = Math.max(0, p.starMeteorCooldown - dt);
+    if (p.starEarendilTimer > 0) {
+      p.starEarendilTimer = Math.max(0, p.starEarendilTimer - dt);
+      if (Math.random() < 0.4) {
+        this.spawnParticles(p.x + Math.random() * p.width, p.y - 6, '#fde047', 1, 75, false);
+      }
+      if (p.starMeteorCooldown <= 0 && !this.inSubArea) {
+        const px = p.x + p.width / 2;
+        let target: EnemyEntity | null = null;
+        let bestDist = 420;
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (e.x + e.width < this.cameraX || e.x > this.cameraX + VIEW_WIDTH) continue;
+          const d = Math.abs(e.x + e.width / 2 - px);
+          if (d < bestDist) {
+            bestDist = d;
+            target = e;
+          }
+        }
+        if (target) {
+          p.starMeteorCooldown = 0.44;
+          this.sound.silmarilRay();
+          const tx = target.x + target.width / 2;
+          const ty = target.y + target.height / 2;
+          this.spawnParticles(tx, ty - 28, '#fef08a', 8, 155, false);
+          this.spawnParticles(tx, ty, '#fbbf24', 10, 175, false);
+          this.spawnFloatingLabel(tx, target.y - 14, 'STARFALL!', '#fde047', 0.65);
+          const dir = tx >= px ? 1 : -1;
+          if (this.isBossKind(target.kind)) {
+            if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+              this.damageBoss(target, 2, dir, 'EVENSTAR!');
+            }
+          } else if (target.hp > 2) {
+            this.damageHeavyEnemy(target, 2, dir, 'STAR');
+          } else {
+            this.defeatEnemyByImpact(target, dir, 'STAR', 300);
+          }
+        }
       }
     }
 
@@ -2519,7 +2605,7 @@ export class GameEngine {
             130,
             false
           );
-          const stingVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-54, 0, 54];
+          const stingVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-80, -28, 28, 80];
           for (const vy of stingVys) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2540,7 +2626,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.22, 0.32 - (lvl - 1) * 0.04);
           p.throwAnimTimer = 0.2;
           this.sound.axeThrow();
-          const panVys = lvl === 1 ? [-240] : lvl === 2 ? [-205, -305] : [-180, -255, -335];
+          const panVys = lvl === 1 ? [-240] : lvl === 2 ? [-205, -305] : [-165, -230, -295, -360];
           panVys.forEach((vy, idx) => {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2560,7 +2646,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.13, 0.2 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.14;
           this.sound.arrowShot();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-56, 0, 56];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-84, -42, 0, 42, 84];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2585,7 +2671,7 @@ export class GameEngine {
           } else {
             this.sound.axeThrow();
           }
-          const arcVys = lvl === 1 ? [-270] : lvl === 2 ? [-230, -335] : [-200, -280, -360];
+          const arcVys = lvl === 1 ? [-270] : lvl === 2 ? [-230, -335] : [-180, -245, -310, -375];
           arcVys.forEach((vy, idx) => {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2605,7 +2691,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.16, 0.24 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.18;
           this.sound.swordSlash();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-52, 0, 52];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-76, -26, 26, 76];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2630,7 +2716,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.18, 0.27 - (lvl - 1) * 0.04);
           p.throwAnimTimer = 0.18;
           this.sound.lightningCast();
-          const boltVys = lvl === 1 ? [0] : lvl === 2 ? [-38, 38] : [-68, 0, 68];
+          const boltVys = lvl === 1 ? [0] : lvl === 2 ? [-38, 38] : [-90, -30, 30, 90];
           for (const vy of boltVys) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2660,12 +2746,12 @@ export class GameEngine {
                 ? [-16, 16]
                 : lvl === 2
                   ? [-36, 0, 36]
-                  : [-62, -20, 20, 62]
+                  : [-84, -42, 0, 42, 84]
               : lvl === 1
                 ? [0]
                 : lvl === 2
                   ? [-32, 32]
-                  : [-58, 0, 58];
+                  : [-72, -24, 24, 72];
           for (const vy of rayVys) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2685,7 +2771,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.14, 0.21 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.16;
           this.sound.ringilSlash();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-24, 24] : [-48, 0, 48];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-24, 24] : [-72, -24, 24, 72];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2706,7 +2792,7 @@ export class GameEngine {
           p.throwAnimTimer = 0.2;
           p.slashTimer = 0.16;
           this.sound.narsilWave();
-          const waveVy = lvl === 1 ? [0] : lvl === 2 ? [-30, 30] : [-56, 0, 56];
+          const waveVy = lvl === 1 ? [0] : lvl === 2 ? [-30, 30] : [-75, -25, 25, 75];
           for (const vy of waveVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2727,7 +2813,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.15, 0.23 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.18;
           this.sound.swordSlash();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-52, 0, 52];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-76, -26, 26, 76];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2747,7 +2833,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.14, 0.22 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.16;
           this.sound.spearThrow();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-24, 24] : [-48, 0, 48];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-24, 24] : [-72, -24, 24, 72];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2767,7 +2853,7 @@ export class GameEngine {
           p.fireCooldown = Math.max(0.13, 0.21 - (lvl - 1) * 0.03);
           p.throwAnimTimer = 0.15;
           this.sound.arrowShot();
-          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-52, 0, 52];
+          const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-26, 26] : [-88, -44, 0, 44, 88];
           for (const vy of spreadVy) {
             this.projectiles.push({
               id: this.nextEntityId++,
@@ -2786,7 +2872,7 @@ export class GameEngine {
         p.fireCooldown = Math.max(0.16, 0.25 - (lvl - 1) * 0.04);
         p.throwAnimTimer = 0.16;
         this.sound.fireball();
-        const fireVys = lvl === 1 ? [90] : lvl === 2 ? [30, 150] : [-65, 65, 170];
+        const fireVys = lvl === 1 ? [90] : lvl === 2 ? [30, 150] : [-85, 0, 85, 175];
         for (const vy of fireVys) {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -2803,21 +2889,23 @@ export class GameEngine {
       }
     }
 
-    // Staff of the White Wizard: piercing lightning beams!
+    const hornCooldownMult = p.hornTimer > 0 ? 0.55 : 1;
+
+    // Staff of the White Wizard: chain-lightning beams + true levitation hover!
     if (runJustPressed && p.form === 'WIZARD_WHITE' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.wizardLevel);
       if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_LIGHT').length < 3 * lvl) {
-        p.fireCooldown = Math.max(0.17, 0.26 - (lvl - 1) * 0.04);
+        p.fireCooldown = Math.max(0.14, 0.26 - (lvl - 1) * 0.04) * hornCooldownMult;
         p.throwAnimTimer = 0.18;
         this.sound.lightningCast();
-        const lightVys = lvl === 1 ? [0] : lvl === 2 ? [-44, 44] : [-72, 0, 72];
+        const lightVys = lvl === 1 ? [0] : lvl === 2 ? [-44, 44] : [-100, -34, 34, 100];
         for (const vy of lightVys) {
           this.projectiles.push({
             id: this.nextEntityId++,
             kind: 'PLAYER_LIGHT',
             x: p.x + p.width / 2 + p.facing * 16,
             y: p.y + p.height * 0.4,
-            vx: p.facing * 590,
+            vx: p.facing * (p.hornTimer > 0 ? 680 : 590),
             vy,
             radius: 9,
             life: 1.6,
@@ -2827,38 +2915,39 @@ export class GameEngine {
       }
     }
 
-    // Bow of Galadhrim: rapid multi-arrow Elven archery!
+    // Bow of Galadhrim: homing seeker golden-emerald arrows (totally distinct from flat Hero arrows!)
     if (runJustPressed && p.form === 'BOW' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.bowLevel);
       if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_ARROW').length < 5 * lvl) {
-        p.fireCooldown = Math.max(0.11, 0.18 - (lvl - 1) * 0.03);
+        p.fireCooldown = Math.max(0.11, 0.19 - (lvl - 1) * 0.03) * hornCooldownMult;
         p.throwAnimTimer = 0.15;
         this.sound.arrowShot();
-        const spreadVy = lvl === 1 ? [0] : lvl === 2 ? [-22, 22] : [-48, 0, 48];
+        const spreadVy = lvl === 1 ? [-45] : lvl === 2 ? [-130, 50] : [-190, -95, -10, 75, 160];
         for (const vy of spreadVy) {
           this.projectiles.push({
             id: this.nextEntityId++,
             kind: 'PLAYER_ARROW',
             x: p.x + p.width / 2 + p.facing * 14,
             y: p.y + p.height * 0.42,
-            vx: p.facing * 590,
+            vx: p.facing * 510,
             vy,
             radius: 7,
-            life: 1.9,
+            life: 2.2,
             bounces: 0,
+            homing: true,
           });
         }
       }
     }
 
-    // Durin's Storm Hammer: brick-smashing warhammers + heavy slam!
+    // Durin's Storm Hammer: brick-smashing warhammers + seismic Ground Slam!
     if (runJustPressed && p.form === 'HAMMER' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.hammerLevel);
       if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_HAMMER').length < 2 * lvl) {
-        p.fireCooldown = Math.max(0.22, 0.32 - (lvl - 1) * 0.04);
+        p.fireCooldown = Math.max(0.18, 0.32 - (lvl - 1) * 0.04) * hornCooldownMult;
         p.throwAnimTimer = 0.2;
         this.sound.hammerThrow();
-        const arcVys = lvl === 1 ? [-255] : lvl === 2 ? [-215, -315] : [-185, -265, -345];
+        const arcVys = lvl === 1 ? [-255] : lvl === 2 ? [-215, -315] : [-170, -230, -295, -360];
         arcVys.forEach((vy, idx) => {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -2875,34 +2964,35 @@ export class GameEngine {
       }
     }
 
-    // Aeglos Frost-Spear: fast piercing ice spears!
+    // Aeglos Frost-Spear: heavy skewering ice-wake javelins that chill heavy foes & pierce lanes!
     if (runJustPressed && p.form === 'SPEAR' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.spearLevel);
       if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_SPEAR').length < 3 * lvl) {
-        p.fireCooldown = Math.max(0.14, 0.23 - (lvl - 1) * 0.03);
+        p.fireCooldown = Math.max(0.16, 0.26 - (lvl - 1) * 0.03) * hornCooldownMult;
         p.throwAnimTimer = 0.18;
         this.sound.spearThrow();
-        const spearVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-56, 0, 56];
+        const spearVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-72, -24, 24, 72];
         for (const vy of spearVys) {
           this.projectiles.push({
             id: this.nextEntityId++,
             kind: 'PLAYER_SPEAR',
             x: p.x + p.width / 2 + p.facing * 16,
             y: p.y + p.height * 0.42,
-            vx: p.facing * 620,
+            vx: p.facing * 675,
             vy,
-            radius: 8,
-            life: 1.65,
+            radius: 9,
+            life: 1.7,
             bounces: 0,
+            pierceLeft: 3 + lvl,
           });
         }
       }
     }
 
-    // Shards of Narsil: golden shockwave arcs (slash cleanly in place!)
+    // Shards of Narsil: blazing Earth-Breaker shockwave arc that shatters stone & rock!
     if (runJustPressed && p.form === 'NARSIL' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.narsilLevel);
-      p.fireCooldown = Math.max(0.18, 0.28 - (lvl - 1) * 0.04);
+      p.fireCooldown = Math.max(0.18, 0.29 - (lvl - 1) * 0.04) * hornCooldownMult;
       p.slashTimer = 0.22;
       p.throwAnimTimer = 0.22;
       this.sound.narsilWave();
@@ -2914,16 +3004,16 @@ export class GameEngine {
         150,
         false
       );
-      const waveVys = lvl === 1 ? [0] : lvl === 2 ? [-32, 32] : [-60, 0, 60];
-      for (const vy of waveVys) {
+      const waveOffsets = lvl === 1 ? [0] : lvl === 2 ? [-18, 18] : [-42, -14, 14, 42];
+      for (const dy of waveOffsets) {
         this.projectiles.push({
           id: this.nextEntityId++,
           kind: 'PLAYER_NARSIL',
           x: p.x + p.width / 2 + p.facing * 18,
-          y: p.y + p.height * 0.44,
-          vx: p.facing * 510,
-          vy,
-          radius: 11,
+          y: p.y + p.height * 0.55 + dy,
+          vx: p.facing * 505,
+          vy: 0,
+          radius: 13,
           life: 1.15,
           bounces: 0,
         });
@@ -2931,11 +3021,11 @@ export class GameEngine {
       this.performBladeSlashCheck();
     }
 
-    // Silmaril Jewel: piercing hallowed twin-rays + clears close enemy bolts on cast!
+    // Silmaril Jewel: piercing hallowed rays + purges nearby enemy bolts into score!
     if (runJustPressed && p.form === 'SILMARIL' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.silmarilLevel);
       if (this.projectiles.filter((pr) => pr.kind === 'PLAYER_SILMARIL').length < 4 * lvl) {
-        p.fireCooldown = Math.max(0.14, 0.23 - (lvl - 1) * 0.03);
+        p.fireCooldown = Math.max(0.13, 0.23 - (lvl - 1) * 0.03) * hornCooldownMult;
         p.throwAnimTimer = 0.18;
         this.sound.silmarilRay();
         const px = p.x + p.width / 2;
@@ -2943,12 +3033,13 @@ export class GameEngine {
         for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
           const ePr = this.projectiles[pi];
           if (ePr.kind.startsWith('PLAYER_')) continue;
-          if (Math.hypot(ePr.x - px, ePr.y - py) <= 120) {
+          if (Math.hypot(ePr.x - px, ePr.y - py) <= 150) {
+            this.addScore(50, ePr.x, ePr.y, '#fef08a', 'PURGE!');
             this.spawnParticles(ePr.x, ePr.y, '#fef9c3', 6, 110, false);
             this.projectiles.splice(pi, 1);
           }
         }
-        const rayVys = lvl === 1 ? [-18, 18] : lvl === 2 ? [-42, 0, 42] : [-68, -22, 22, 68];
+        const rayVys = lvl === 1 ? [-26, 26] : lvl === 2 ? [-64, 0, 64] : [-120, -60, 0, 60, 120];
         for (const vy of rayVys) {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -2965,10 +3056,10 @@ export class GameEngine {
       }
     }
 
-    // Ringil Frost-Blade: stationary ice cleave + freezing cerulean arcs!
+    // Ringil Frost-Blade: twin diagonal icy star-arcs that chill/freeze enemies & deal 2x boss damage!
     if (runJustPressed && p.form === 'RINGIL' && p.fireCooldown <= 0) {
       const lvl = Math.max(1, p.ringilLevel);
-      p.fireCooldown = Math.max(0.15, 0.25 - (lvl - 1) * 0.035);
+      p.fireCooldown = Math.max(0.15, 0.25 - (lvl - 1) * 0.035) * hornCooldownMult;
       p.slashTimer = 0.22;
       p.throwAnimTimer = 0.2;
       this.sound.ringilSlash();
@@ -2980,17 +3071,17 @@ export class GameEngine {
         145,
         false
       );
-      const ringilVys = lvl === 1 ? [0] : lvl === 2 ? [-28, 28] : [-54, 0, 54];
+      const ringilVys = lvl === 1 ? [-95, 95] : lvl === 2 ? [-130, 0, 130] : [-165, -55, 55, 165];
       for (const vy of ringilVys) {
         this.projectiles.push({
           id: this.nextEntityId++,
           kind: 'PLAYER_RINGIL',
           x: p.x + p.width / 2 + p.facing * 18,
           y: p.y + p.height * 0.44,
-          vx: p.facing * 560,
+          vx: p.facing * 520,
           vy,
           radius: 10,
-          life: 1.35,
+          life: 1.25,
           bounces: 0,
         });
       }
@@ -3004,7 +3095,7 @@ export class GameEngine {
         p.fireCooldown = Math.max(0.16, 0.26 - (lvl - 1) * 0.04);
         p.throwAnimTimer = 0.18;
         this.sound.boomerangThrow();
-        const vys = lvl === 1 ? [0] : lvl === 2 ? [-36, 36] : [-65, 0, 65];
+        const vys = lvl === 1 ? [0] : lvl === 2 ? [-36, 36] : [-84, -28, 28, 84];
         for (const vy of vys) {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -3029,7 +3120,7 @@ export class GameEngine {
         p.fireCooldown = Math.max(0.16, 0.25 - (lvl - 1) * 0.035);
         p.throwAnimTimer = 0.17;
         this.sound.frostCast();
-        const vys = lvl === 1 ? [75] : lvl === 2 ? [-10, 120] : [-70, 50, 150];
+        const vys = lvl === 1 ? [75] : lvl === 2 ? [-10, 120] : [-95, -15, 65, 155];
         for (const vy of vys) {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -3054,7 +3145,7 @@ export class GameEngine {
         p.throwAnimTimer = 0.22;
         this.sound.groundSlam();
         this.triggerShake(4.2, 0.14);
-        const vys = lvl === 1 ? [-195] : lvl === 2 ? [-165, -265] : [-140, -220, -305];
+        const vys = lvl === 1 ? [-195] : lvl === 2 ? [-165, -265] : [-125, -185, -245, -310];
         vys.forEach((vy, idx) => {
           this.projectiles.push({
             id: this.nextEntityId++,
@@ -3069,6 +3160,54 @@ export class GameEngine {
           });
         });
       }
+    }
+
+    // Feather of Gwaihir (EAGLE form): Active Wing-Gale & Feather Razor Volley!
+    if (runJustPressed && p.form === 'EAGLE' && p.fireCooldown <= 0) {
+      p.fireCooldown = 0.28 * hornCooldownMult;
+      p.throwAnimTimer = 0.18;
+      this.sound.eagleFlap();
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height * 0.48;
+      this.spawnParticles(px + p.facing * 14, py, '#fef3c7', 10, 145, false);
+      for (const vy of [-36, 36]) {
+        this.projectiles.push({
+          id: this.nextEntityId++,
+          kind: 'PLAYER_ARROW',
+          x: px + p.facing * 14,
+          y: py,
+          vx: p.facing * 560,
+          vy,
+          radius: 7,
+          life: 1.45,
+          bounces: 0,
+        });
+      }
+      if (!p.onGround) {
+        p.vy = Math.min(p.vy, -165);
+      }
+      for (const e of this.enemies) {
+        if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || this.isBossKind(e.kind)) continue;
+        if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 115) {
+          e.vx = p.facing * 260;
+          e.vy = -210;
+          e.stunTimer = Math.max(e.stunTimer ?? 0, 0.6);
+        }
+      }
+    }
+
+    // Mithril Mail (MITHRIL form): Active Shield Bash & Ward Shockwave!
+    if (runJustPressed && p.form === 'MITHRIL' && p.slashCooldown <= 0) {
+      const mastery = p.mithrilMastery || 0;
+      p.slashTimer = 0.22;
+      p.slashCooldown = Math.max(0.24, 0.38 - mastery * 0.005) * hornCooldownMult;
+      p.throwAnimTimer = 0.18;
+      p.vx = p.facing * Math.max(Math.abs(p.vx), 260 + mastery * 4);
+      this.sound.deflect();
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height * 0.5;
+      this.spawnParticles(px + p.facing * 18, py, '#7dd3fc', 10, 155, false);
+      this.performBladeSlashCheck();
     }
 
     // Gandalf's Firework Rocket Boost (stacks air dashes & trims cooldown per rocketLevel!)
@@ -3093,52 +3232,166 @@ export class GameEngine {
       this.spawnParticles(p.x + p.width / 2 - p.facing * 10, p.y + p.height * 0.5, '#f97316', 10, 160, false);
     }
 
-    // Sting / Anduril Elven Blade Slash (slash cleanly in place without forcing forward lunge!)
+    // Sting Elven Parry-Blade: ultra-fast 360° whirlwind melee cleave & projectile parry (no ranged waves!)
     if (runJustPressed && p.form === 'BLADE' && p.slashCooldown <= 0) {
-      p.slashTimer = 0.22;
-      p.slashCooldown = Math.max(0.2, 0.34 - (p.bladeLevel - 1) * 0.06);
+      p.slashTimer = 0.24;
+      p.slashCooldown = Math.max(0.16, 0.3 - (p.bladeLevel - 1) * 0.06) * hornCooldownMult;
       p.throwAnimTimer = 0.22;
       this.sound.swordSlash();
       this.spawnParticles(
         p.x + p.width / 2 + p.facing * 20,
         p.y + p.height * 0.45,
         '#7dd3fc',
-        7 + p.bladeLevel * 3,
-        140,
+        8 + p.bladeLevel * 4,
+        150,
         false
       );
-      if (p.bladeLevel >= 2) {
-        const waveOffsets = p.bladeLevel >= 3 ? [-24, 24] : [0];
-        for (const vy of waveOffsets) {
-          this.projectiles.push({
-            id: this.nextEntityId++,
-            kind: 'PLAYER_STING',
-            x: p.x + p.width / 2 + p.facing * 18,
-            y: p.y + p.height * 0.45,
-            vx: p.facing * 485,
-            vy,
-            radius: 9,
-            life: 0.78,
-            bounces: 0,
-          });
-        }
-      }
       this.performBladeSlashCheck();
     }
 
-    // Elven Cloak Stealth Air-Dash (pressing Action in mid-air when not in Rocket form)
+    // Elven Cloak Stealth Dash (works mid-air in non-Rocket forms AND on the ground in non-weapon forms!)
+    const isStealthGroundForm =
+      p.form === 'HALFLING' || p.form === 'LEMBAS' || p.form === 'MITHRIL' || p.form === 'EAGLE';
     if (
       runJustPressed &&
       p.cloakTimer > 0 &&
       p.cloakDashReady &&
-      !p.onGround &&
-      p.form !== 'ROCKET'
+      (p.cloakDashCooldown ?? 0) <= 0 &&
+      p.form !== 'ROCKET' &&
+      (!p.onGround || isStealthGroundForm)
     ) {
-      p.cloakDashReady = false;
+      if (!p.onGround) {
+        p.cloakDashReady = false;
+      } else {
+        p.cloakDashCooldown = 0.55;
+        p.invulnTimer = Math.max(p.invulnTimer, 0.22);
+      }
       p.vx = p.facing * 435;
-      p.vy = -90;
+      if (!p.onGround) p.vy = -90;
       this.sound.cloakDash();
       this.spawnParticles(p.x + p.width / 2, p.y + p.height * 0.5, '#34d399', 10, 145, false);
+    }
+
+    // Active Relic Action Pulse when pressing Action with active relic buffs (works on-demand!)
+    if (runJustPressed && (p.relicActionCooldown ?? 0) <= 0) {
+      const px = p.x + p.width / 2;
+      const py = p.y + p.height / 2;
+      let triggeredRelic = false;
+      if (p.hornTimer > 0) {
+        triggeredRelic = true;
+        this.sound.hornBlast();
+        this.triggerShake(6, 0.2);
+        for (let pi = this.projectiles.length - 1; pi >= 0; pi--) {
+          const pr = this.projectiles[pi];
+          if (!pr.kind.startsWith('PLAYER_') && Math.hypot(pr.x - px, pr.y - py) <= 280) {
+            this.spawnParticles(pr.x, pr.y, '#fde047', 5, 110, false);
+            this.projectiles.splice(pi, 1);
+          }
+        }
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 210) {
+            const dir = e.x + e.width / 2 >= px ? 1 : -1;
+            if (this.isBossKind(e.kind)) {
+              if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) this.damageBoss(e, 1, dir, 'HORN!');
+            } else {
+              this.defeatEnemyByImpact(e, dir, 'SLAM');
+            }
+          }
+        }
+      } else if (p.beornTimer > 0) {
+        triggeredRelic = true;
+        this.sound.beornRoar();
+        this.spawnParticles(px + p.facing * 20, py, '#fb923c', 10, 150, false);
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 150) {
+            const dir = e.x + e.width / 2 >= px ? 1 : -1;
+            if (this.isBossKind(e.kind)) {
+              if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) this.damageBoss(e, 1, dir, 'MAUL!');
+            } else {
+              this.defeatEnemyByImpact(e, dir, 'SLAM');
+            }
+          }
+        }
+      } else if (p.luthienTimer > 0) {
+        triggeredRelic = true;
+        this.sound.luthienSong();
+        this.spawnParticles(px, py, '#c084fc', 10, 130, false);
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || this.isBossKind(e.kind)) continue;
+          if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 230) {
+            e.asleep = true;
+            e.vx = 0;
+            e.stunTimer = Math.max(e.stunTimer ?? 0, 2.5);
+          }
+        }
+      } else if (p.palantirTimer > 0) {
+        triggeredRelic = true;
+        p.palantirZapCooldown = 0;
+        this.sound.palantirPulse();
+        this.spawnParticles(px, py, '#a5b4fc', 8, 120, false);
+      } else if (p.radagastTimer > 0) {
+        triggeredRelic = true;
+        p.radagastCooldown = 0;
+        this.sound.radagastChirp();
+        this.spawnParticles(px, py - 10, '#84cc16', 8, 120, false);
+      } else if (p.starEarendilTimer > 0) {
+        triggeredRelic = true;
+        p.starMeteorCooldown = 0;
+        this.sound.silmarilRay();
+        this.spawnParticles(px, py - 12, '#fde047', 8, 135, false);
+      } else if (p.elendilTimer > 0 || p.phialTimer > 0 || p.ringTimer > 0) {
+        triggeredRelic = true;
+        this.sound.silmarilRay();
+        this.spawnParticles(px, py, '#fef08a', 10, 145, false);
+        for (const e of this.enemies) {
+          if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || this.isBossKind(e.kind)) continue;
+          if (Math.hypot(e.x + e.width / 2 - px, e.y + e.height / 2 - py) <= 135) {
+            e.stunTimer = Math.max(e.stunTimer ?? 0, 1.4);
+          }
+        }
+      } else if (p.bombadilTimer > 0) {
+        triggeredRelic = true;
+        this.sound.bombadilTune();
+        this.spawnParticles(px, py, '#fde047', 8, 120, false);
+      } else if (p.ereborTimer > 0 || p.nauglamirTimer > 0) {
+        triggeredRelic = true;
+        this.sound.nauglamirChime();
+        this.spawnParticles(px, py, '#fbbf24', 8, 120, false);
+      } else if (p.manweTimer > 0) {
+        triggeredRelic = true;
+        this.sound.manweGale();
+        if (!p.onGround) p.vy = Math.min(p.vy, -320);
+        this.spawnParticles(px, py + 8, '#bae6fd', 10, 140, false);
+      } else if (p.mirrorTimer > 0) {
+        triggeredRelic = true;
+        this.sound.mirrorChime();
+        this.spawnParticles(px, py, '#7dd3fc', 8, 130, false);
+      } else if (p.rohanTimer > 0 || p.shadowfaxTimer > 0) {
+        triggeredRelic = true;
+        this.sound.rohanCharge();
+        this.spawnParticles(px, py + p.height * 0.3, '#f8fafc', 8, 130, false);
+      } else if (p.giantTimer > 0) {
+        triggeredRelic = true;
+        this.triggerGimliTremor(180, 'ENT QUAKE!');
+      } else if (
+        isStealthGroundForm &&
+        this.selectedHero !== 'FEANOR' &&
+        this.selectedHero !== 'FINGOLFIN' &&
+        this.selectedHero !== 'TURIN' &&
+        p.form !== 'MITHRIL' &&
+        p.form !== 'EAGLE'
+      ) {
+        triggeredRelic = true;
+        p.slashTimer = 0.16;
+        this.sound.swordSlash();
+        this.spawnParticles(px + p.facing * 14, py, '#e7e5e4', 5, 95, false);
+        this.performBladeSlashCheck();
+      }
+      if (triggeredRelic) {
+        p.relicActionCooldown = 1.1;
+      }
     }
 
     // Ground-Slam (Mithril, Durin Hammer, Ringil, Grond, OR Gimli/Thorin/Boromir/Turin in any grown form)
@@ -3159,19 +3412,14 @@ export class GameEngine {
       this.spawnParticles(p.x + p.width / 2, p.y + p.height / 2, '#38bdf8', 6, 90, false);
     }
 
-    const hornSpeedMult = p.hornTimer > 0 ? 1.18 : 1;
-    const shadowfaxSpeedMult = p.shadowfaxTimer > 0 ? 1.36 : 1;
-    const rohanSpeedMult = p.rohanTimer > 0 ? 1.24 : 1;
-    const beornSpeedMult = p.beornTimer > 0 ? 1.32 : 1;
-    const manweSpeedMult = p.manweTimer > 0 && !p.onGround ? 1.18 : 1;
+    const shadowfaxSpeedMult = p.shadowfaxTimer > 0 ? 1.42 : 1;
+    const manweSpeedMult = p.manweTimer > 0 && !p.onGround ? 1.22 : 1;
     const feverSpeedMult = p.feverTimer > 0 ? 1.2 : 1;
     const mithrilSpeedMult = p.form === 'MITHRIL' ? 1 + (p.mithrilMastery || 0) * 0.008 : 1;
-    const hornJumpBoost = p.hornTimer > 0 ? -32 : 0;
-    const shadowfaxJumpBoost = p.shadowfaxTimer > 0 ? -36 : 0;
+    const shadowfaxJumpBoost = p.shadowfaxTimer > 0 ? -40 : 0;
     const cloakJumpBoost = p.cloakTimer > 0 ? -55 : 0;
-    const rohanJumpBoost = p.rohanTimer > 0 ? -32 : 0;
-    const bombadilJumpBoost = p.bombadilTimer > 0 ? -46 : 0;
-    const manweJumpBoost = p.manweTimer > 0 ? -38 : 0;
+    const starEarendilJumpBoost = p.starEarendilTimer > 0 ? -48 : 0;
+    const manweJumpBoost = p.manweTimer > 0 ? -42 : 0;
     const mithrilJumpBoost = p.form === 'MITHRIL' ? -((p.mithrilMastery || 0) * 1.6) : 0;
     const walkSpeed =
       (this.selectedHero === 'LEGOLAS'
@@ -3210,10 +3458,7 @@ export class GameEngine {
                                     : this.selectedHero === 'GIMLI'
                                       ? 210
                                       : MAX_WALK_SPEED) *
-      hornSpeedMult *
       shadowfaxSpeedMult *
-      rohanSpeedMult *
-      beornSpeedMult *
       manweSpeedMult *
       feverSpeedMult *
       mithrilSpeedMult;
@@ -3258,10 +3503,7 @@ export class GameEngine {
                                         : this.selectedHero === 'GIMLI'
                                           ? 306
                                           : MAX_RUN_SPEED) *
-      hornSpeedMult *
       shadowfaxSpeedMult *
-      rohanSpeedMult *
-      beornSpeedMult *
       manweSpeedMult *
       feverSpeedMult *
       mithrilSpeedMult;
@@ -3303,11 +3545,9 @@ export class GameEngine {
                                   : this.selectedHero === 'GANDALF'
                                     ? -518
                                     : JUMP_VELOCITY) +
-      hornJumpBoost +
       shadowfaxJumpBoost +
       cloakJumpBoost +
-      rohanJumpBoost +
-      bombadilJumpBoost +
+      starEarendilJumpBoost +
       manweJumpBoost +
       mithrilJumpBoost;
     const runJumpVel =
@@ -3345,11 +3585,9 @@ export class GameEngine {
                                 : this.selectedHero === 'GANDALF'
                                   ? -550
                                   : RUN_JUMP_VELOCITY) +
-      hornJumpBoost +
       shadowfaxJumpBoost +
       cloakJumpBoost +
-      rohanJumpBoost +
-      bombadilJumpBoost +
+      starEarendilJumpBoost +
       manweJumpBoost +
       mithrilJumpBoost;
 
@@ -3366,9 +3604,9 @@ export class GameEngine {
           if (grid[r]?.[c] === TileType.WEB_SNARE) {
             if (
               p.ringTimer > 0 ||
+              p.starEarendilTimer > 0 ||
               p.giantTimer > 0 ||
               p.rocketTimer > 0 ||
-              p.cloakTimer > 0 ||
               p.bombadilTimer > 0 ||
               this.selectedHero === 'BOMBADIL' ||
               p.form === 'BLADE' ||
@@ -3428,7 +3666,8 @@ export class GameEngine {
     } else if (!p.slamming) {
       // Horizontal Movement (with Mirkwood Web Snare slow, Barrow-wight frost chill & Lake-town Black-Ice slide!)
       const baseMax = p.ringTimer > 0 ? Math.max(360, runSpeed) : this.input.run ? runSpeed : walkSpeed;
-      const maxSpeed = baseMax * (inWebSnare ? 0.52 : 1) * (inBarrowChill ? 0.72 : 1);
+      const slowMult = Math.max(0.5, (inWebSnare ? 0.52 : 1) * (inBarrowChill ? 0.72 : 1));
+      const maxSpeed = baseMax * slowMult;
       const agilityMult = this.selectedHero === 'LEGOLAS' ? 1.38 : this.selectedHero === 'GLORFINDEL' ? 1.22 : 1;
       const isSnowy = this.weather === 'SNOW';
       const isRainy = this.weather === 'RAIN';
@@ -3436,7 +3675,7 @@ export class GameEngine {
       const accel = (p.onGround ? ((onIce || isSnowy) ? ACCEL_GROUND * 0.45 : ACCEL_GROUND) : ACCEL_AIR) * agilityMult;
       const moveDir = (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
 
-      if (this.weather === 'ASH_STORM' && p.onGround) {
+      if (this.weather === 'ASH_STORM' && p.onGround && (moveDir !== 0 || Math.abs(p.vx) > 25)) {
         const windPush = Math.sin(this.elapsedTime * 2.2) * 20;
         p.vx += windPush * dt;
       }
@@ -3473,13 +3712,13 @@ export class GameEngine {
 
     // Jump Buffering, Coyote Time & Wall-Coyote Time
     if (jumpJustPressed) {
-      p.jumpBufferTimer = 0.11;
+      p.jumpBufferTimer = 0.15;
     } else {
       p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
     }
 
     if (p.onGround) {
-      p.coyoteTimer = 0.09;
+      p.coyoteTimer = 0.11;
       p.stompCombo = 0;
       p.wallSlideDir = 0;
       p.wallCoyoteTimer = 0;
@@ -3500,6 +3739,10 @@ export class GameEngine {
     if (p.jumpBufferTimer > 0 && p.coyoteTimer > 0 && !p.slamming) {
       const fast = Math.abs(p.vx) > walkSpeed * 0.9;
       const webMult = inWebSnare ? 0.86 : 1;
+      if (this.standingPlatform && dt > 0) {
+        const platVx = Math.max(-140, Math.min(140, (this.standingPlatform.dx / dt) * 0.45));
+        p.vx += platVx;
+      }
       p.vy = (fast ? runJumpVel : jumpVel) * webMult;
       p.onGround = false;
       p.coyoteTimer = 0;
@@ -3533,9 +3776,11 @@ export class GameEngine {
       !p.slamming &&
       activeWallDir !== 0
     ) {
-      // Tactile Wall-Jump kick-off!
+      // Tactile Wall-Jump kick-off (preserves horizontal momentum!)
       const kickDir = (-activeWallDir) as 1 | -1;
-      p.vx = kickDir * (this.selectedHero === 'FARAMIR' ? 335 : 305);
+      const baseKick = this.selectedHero === 'FARAMIR' ? 335 : 305;
+      const momentumBonus = Math.min(90, Math.abs(p.vx) * 0.25);
+      p.vx = kickDir * (baseKick + momentumBonus);
       p.vy = this.selectedHero === 'FARAMIR' ? -525 : -495;
       p.facing = kickDir;
       p.wallSlideDir = 0;
@@ -3614,11 +3859,28 @@ export class GameEngine {
     this.applyPlayerVertical(dt);
     const landedJustNow = !wasOnGround && p.onGround;
     p.wasOnGround = p.onGround;
-    if (landedJustNow && !wasSlamming) {
-      if (this.selectedHero === 'GIMLI') {
-        this.triggerGimliTremor(175, 'DWARF TREMOR!');
-      } else if (this.selectedHero === 'TURIN') {
-        this.emitTurinActionDamage(p.x + p.width / 2, p.y + p.height, 108, 'DOOM SHOCK!');
+    if (landedJustNow) {
+      if (p.form === 'ROCKET' || p.form === 'EAGLE') {
+        this.emitHud(true);
+      }
+      if (!wasSlamming) {
+        if (this.selectedHero === 'GIMLI') {
+          this.triggerGimliTremor(175, 'DWARF TREMOR!');
+        } else if (this.selectedHero === 'TURIN') {
+          this.emitTurinActionDamage(p.x + p.width / 2, p.y + p.height, 108, 'DOOM SHOCK!');
+        }
+        if (p.rohanTimer > 0) {
+          const cx = p.x + p.width / 2;
+          const cy = p.y + p.height;
+          this.sound.rohanCharge();
+          this.spawnParticles(cx, cy, '#4ade80', 10, 155, false);
+          for (const e of this.enemies) {
+            if (!e.alive || e.squished || e.kind === 'LAVA_SPARK' || this.isBossKind(e.kind)) continue;
+            if (Math.hypot(e.x + e.width / 2 - cx, e.y + e.height - cy) <= 165) {
+              this.defeatEnemyByImpact(e, e.x + e.width / 2 >= cx ? 1 : -1, 'SLAM');
+            }
+          }
+        }
       }
     }
 
@@ -3652,13 +3914,13 @@ export class GameEngine {
       p.wallSlideDir = 0;
     }
 
-    // Static Biome Spike / Thorn Trap collision (forgiving inner spike hitbox; Elven Cloak phases safely!)
+    // Static Biome Spike / Thorn Trap collision (Bombadil & Star of Eärendil ignore thorns cleanly)
     if (
       !this.inSubArea &&
       !p.dead &&
       p.ringTimer <= 0 &&
+      p.starEarendilTimer <= 0 &&
       p.giantTimer <= 0 &&
-      p.cloakTimer <= 0 &&
       p.bombadilTimer <= 0 &&
       this.selectedHero !== 'BOMBADIL' &&
       p.slashTimer <= 0 &&
@@ -3738,6 +4000,7 @@ export class GameEngine {
             (p.rocketTimer > 0 ||
               p.slashTimer > 0 ||
               p.giantTimer > 0 ||
+              (p.beornTimer > 0 && tile === TileType.BRICK) ||
               (p.sizeBonus >= 1 && tile === TileType.BRICK && Math.abs(p.vx) > 175) ||
               (p.sizeBonus >= 2 && Math.abs(p.vx) > 175))
           ) {
@@ -3764,6 +4027,7 @@ export class GameEngine {
             (p.rocketTimer > 0 ||
               p.slashTimer > 0 ||
               p.giantTimer > 0 ||
+              (p.beornTimer > 0 && tile === TileType.BRICK) ||
               (p.sizeBonus >= 1 && tile === TileType.BRICK && Math.abs(p.vx) > 175) ||
               (p.sizeBonus >= 2 && Math.abs(p.vx) > 175))
           ) {
@@ -3817,15 +4081,15 @@ export class GameEngine {
               ? GRAVITY_HOLD
               : GRAVITY;
     p.vy = Math.min(MAX_FALL_SPEED, p.vy + effectiveG * dt);
-    if ((p.form === 'EAGLE' || p.manweTimer > 0) && this.input.jump && p.vy > 115 && !p.slamming) {
+    if (p.form === 'WIZARD_WHITE' && this.input.jump && p.vy > 28 && !p.slamming) {
+      // Staff of the White: true Istari air-levitation hover!
+      p.vy = 28;
+    } else if ((p.form === 'EAGLE' || p.manweTimer > 0) && this.input.jump && p.vy > 115 && !p.slamming) {
       // Feather of Gwaihir / Wind of Manwë smooth wing glide!
       p.vy = 115;
     } else if (this.selectedHero === 'GANDALF' && this.input.jump && p.vy > 118 && !p.slamming) {
       // Gandalf stays aloft far longer while holding Jump
       p.vy = 118;
-    } else if (p.form === 'WIZARD_WHITE' && this.input.jump && p.vy > 175 && !p.slamming) {
-      // Istari light slow-fall hover
-      p.vy = 175;
     } else if (
       (this.selectedHero === 'GALADRIEL' ||
         this.selectedHero === 'LUTHIEN' ||
@@ -3929,6 +4193,7 @@ export class GameEngine {
       }
 
       // Check Moving Platforms
+      this.standingPlatform = null;
       if (!this.inSubArea && !p.onGround) {
         for (const plat of this.platforms) {
           const withinX = p.x + p.width > plat.x + 2 && p.x < plat.x + plat.width - 2;
@@ -3938,6 +4203,7 @@ export class GameEngine {
             p.onGround = true;
             p.slamming = false;
             p.x += plat.dx;
+            this.standingPlatform = plat;
             break;
           }
         }
@@ -4330,8 +4596,11 @@ export class GameEngine {
     const p = this.player;
     const grid = this.activeGrid();
     const aragornReach = this.selectedHero === 'ARAGORN' ? 18 : 0;
-    const sw = 46 + aragornReach + Math.max(0, p.bladeLevel - 1) * 18;
-    const sx = p.facing > 0 ? p.x + p.width - 4 : p.x - (sw - 4);
+    const isWhirlwindBlade = p.form === 'BLADE' && p.bladeLevel >= 2;
+    const backReach = isWhirlwindBlade ? 24 + (p.bladeLevel - 2) * 14 : 0;
+    const forwardReach = 46 + aragornReach + Math.max(0, p.bladeLevel - 1) * 18;
+    const sw = forwardReach + backReach;
+    const sx = p.facing > 0 ? p.x + p.width - 4 - backReach : p.x - (forwardReach - 4);
     const sy = p.y - 2 - Math.max(0, p.bladeLevel - 1) * 4;
     const sh = p.height + 4 + Math.max(0, p.bladeLevel - 1) * 8;
 
@@ -4397,9 +4666,9 @@ export class GameEngine {
         this.addScore(100, pr.x, pr.y, '#7dd3fc', 'PARRY!');
         this.spawnParticles(pr.x, pr.y, '#7dd3fc', 9, 150, false);
         pr.kind = 'PLAYER_STING';
-        pr.vx = p.facing * 470;
-        pr.vy = -20;
-        pr.radius = 9;
+        pr.vx = p.facing * (p.form === 'BLADE' ? 560 : 470);
+        pr.vy = -10;
+        pr.radius = p.form === 'BLADE' ? 11 : 9;
         pr.life = 1.6;
         pr.bounces = 0;
       }
@@ -4420,7 +4689,7 @@ export class GameEngine {
             ? 2
             : 1;
         const heavyBonus =
-          this.selectedHero === 'ARAGORN' ||
+          (this.selectedHero === 'ARAGORN' ||
           this.selectedHero === 'GIMLI' ||
           this.selectedHero === 'THORIN' ||
           this.selectedHero === 'BOROMIR' ||
@@ -4435,7 +4704,7 @@ export class GameEngine {
               e.kind === 'FELL_BEAST' ||
               e.kind === 'NAZGUL_BAT'))
             ? 2
-            : 1;
+            : 1) + (p.beornTimer > 0 ? 1 : 0);
         if (this.isBossKind(e.kind)) {
           if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
             this.damageBoss(
@@ -4621,21 +4890,7 @@ export class GameEngine {
         if (item.y <= item.emergeY) {
           item.y = item.emergeY;
           item.emerging = false;
-          if (item.kind === 'ONE_RING' || item.kind === 'STAR_EARENDIL') item.vy = -260;
-          if (
-            item.kind === 'HORN_GONDOR' ||
-            item.kind === 'SHADOWFAX_GRACE' ||
-            item.kind === 'ELVEN_CLOAK' ||
-            item.kind === 'ROHAN_STANDARD' ||
-            item.kind === 'LUTHIEN_CLOAK' ||
-            item.kind === 'BEORNS_FURY' ||
-            item.kind === 'RADAGAST_FLOCK' ||
-            item.kind === 'BOMBADIL_SONG' ||
-            item.kind === 'KEY_OF_EREBOR' ||
-            item.kind === 'WIND_OF_MANWE'
-          ) {
-            item.vy = -170;
-          }
+          item.vy = 0;
         }
       } else if (
         item.kind !== 'FLAME_OF_ANOR' &&
@@ -4660,7 +4915,7 @@ export class GameEngine {
         item.vy = Math.min(MAX_FALL_SPEED, item.vy + GRAVITY * 0.75 * dt);
         item.x += item.vx * dt;
 
-        // Horizontal wall bounce
+        // Horizontal wall turn
         const topR = Math.max(0, Math.floor((item.y + 4) / TILE_SIZE));
         const botR = Math.min(GRID_ROWS - 1, Math.floor((item.y + item.height - 4) / TILE_SIZE));
         if (item.vx > 0) {
@@ -4683,7 +4938,7 @@ export class GameEngine {
           }
         }
 
-        // Vertical floor collision
+        // Vertical floor collision — glide smoothly with zero bounce!
         const prevB = item.y + item.height;
         item.y += item.vy * dt;
         const lc = Math.max(0, Math.floor((item.x + 2) / TILE_SIZE));
@@ -4694,21 +4949,7 @@ export class GameEngine {
             const t = grid[br][c] as TileType;
             if (isSolidTile(t) || (isOneWayBridge(t) && prevB <= br * TILE_SIZE + 8)) {
               item.y = br * TILE_SIZE - item.height;
-              item.vy =
-                item.kind === 'ONE_RING' || item.kind === 'STAR_EARENDIL'
-                  ? -330
-                  : item.kind === 'HORN_GONDOR' ||
-                      item.kind === 'SHADOWFAX_GRACE' ||
-                      item.kind === 'ELVEN_CLOAK' ||
-                      item.kind === 'ROHAN_STANDARD' ||
-                      item.kind === 'LUTHIEN_CLOAK' ||
-                      item.kind === 'BEORNS_FURY' ||
-                      item.kind === 'RADAGAST_FLOCK' ||
-                      item.kind === 'BOMBADIL_SONG' ||
-                      item.kind === 'KEY_OF_EREBOR' ||
-                      item.kind === 'WIND_OF_MANWE'
-                    ? -210
-                    : 0;
+              item.vy = 0;
               item.onGround = true;
               break;
             }
@@ -4762,6 +5003,7 @@ export class GameEngine {
 
   private collectItem(item: ItemEntity): void {
     const p = this.player;
+    p.fireCooldown = 0;
     const growForForm = (newForm: PowerUpForm) => {
       if (p.giantTimer > 0) return;
       const dims = this.getNormalDimensions(newForm, p.sizeBonus);
@@ -4973,13 +5215,17 @@ export class GameEngine {
       this.addScore(1000, item.x + 14, item.y, '#fbbf24', '1000');
       this.spawnFloatingLabel(item.x + 14, item.y - 16, wasActive ? 'RING EXTENDED!' : 'ONE RING!', '#fbbf24');
     } else if (item.kind === 'STAR_EARENDIL') {
-      this.sound.powerupCollect();
-      this.sound.startMusic('RING');
-      const wasActive = p.ringTimer > 0;
-      p.ringTimer = Math.min(26, (wasActive ? p.ringTimer : 0) + (wasActive ? 8 : 11));
-      if (!wasActive) p.starCombo = 0;
+      this.sound.silmarilRay();
+      const wasActive = p.starEarendilTimer > 0;
+      p.starEarendilTimer = Math.min(26, (wasActive ? p.starEarendilTimer : 0) + (wasActive ? 8 : 11));
+      p.starMeteorCooldown = 0.05;
       this.addScore(1000, item.x + 14, item.y, '#fde047', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, wasActive ? 'STAR EXTENDED!' : 'STAR POWER!', '#fde047');
+      this.spawnFloatingLabel(
+        item.x + 14,
+        item.y - 16,
+        wasActive ? 'STARFALL EXTENDED!' : 'EVENSTAR! STARFALL!',
+        '#fde047'
+      );
     } else if (item.kind === 'MIRUVOR_1UP') {
       this.lives++;
       this.sound.oneUp();
@@ -5136,9 +5382,23 @@ export class GameEngine {
       const cMax = Math.min((grid[0]?.length ?? 1) - 1, Math.floor((px + 220) / TILE_SIZE));
       for (let r = 0; r < GRID_ROWS; r++) {
         for (let c = cMin; c <= cMax; c++) {
-          if (grid[r]?.[c] === TileType.WEB_SNARE) {
+          const t = grid[r]?.[c];
+          if (t === TileType.WEB_SNARE || t === TileType.SPIKE_TRAP) {
             grid[r][c] = TileType.EMPTY;
             this.spawnParticles(c * TILE_SIZE + 16, r * TILE_SIZE + 16, '#fde047', 6, 95, false);
+            if (t === TileType.SPIKE_TRAP) {
+              const targetCoins = this.inSubArea ? this.subCoins : this.coins;
+              targetCoins.push({
+                id: this.nextEntityId++,
+                x: c * TILE_SIZE + 2,
+                y: r * TILE_SIZE,
+                collected: false,
+                bobOffset: c * 0.15,
+                vx: (Math.random() - 0.5) * 80,
+                vy: -220,
+                bouncing: true,
+              });
+            }
           }
         }
       }
@@ -5447,9 +5707,13 @@ export class GameEngine {
         (p.bombadilTimer > 0 ? p.bombadilTimer : 0) +
           Math.round((p.bombadilTimer > 0 ? 11 : 15) * samMult)
       );
-      p.athelasWard = Math.min(4, p.athelasWard + 1);
+      if (p.form === 'HALFLING') {
+        p.form = 'LEMBAS';
+        p.sizeBonus = 0;
+        growForForm('LEMBAS');
+      }
       this.addScore(1000, item.x + 14, item.y, '#fde047', '1000');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'BOMBADIL SONG! TRAP WARD!', '#fde047');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'BOMBADIL SONG! GOLD TRAP WARD!', '#fde047');
     } else if (item.kind === 'KEY_OF_EREBOR') {
       this.sound.jackpot();
       const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
@@ -5457,8 +5721,22 @@ export class GameEngine {
         36,
         (p.ereborTimer > 0 ? p.ereborTimer : 0) + Math.round((p.ereborTimer > 0 ? 14 : 18) * samMult)
       );
+      const targetCoins = this.inSubArea ? this.subCoins : this.coins;
+      for (let k = 0; k < 10; k++) {
+        const ratio = k / 9 - 0.5;
+        targetCoins.push({
+          id: this.nextEntityId++,
+          x: item.x,
+          y: item.y - 6,
+          collected: false,
+          bobOffset: k * 0.4,
+          vx: ratio * 380 + (Math.random() - 0.5) * 40,
+          vy: -265 - (k % 3) * 45,
+          bouncing: true,
+        });
+      }
       this.addScore(1200, item.x + 14, item.y, '#fbbf24', '1200');
-      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'KEY OF EREBOR! 2x TREASURE!', '#fbbf24');
+      this.spawnFloatingLabel(item.x + 14, item.y - 16, 'KEY OF EREBOR! TREASURE FOUNTAIN!', '#fbbf24');
     } else if (item.kind === 'WIND_OF_MANWE') {
       this.sound.manweGale();
       const samMult = this.selectedHero === 'SAM' ? 1.4 : 1;
@@ -5617,6 +5895,32 @@ export class GameEngine {
           }
         }
 
+        if (pr.kind === 'PLAYER_ARROW' && pr.homing) {
+          let bestTarget: EnemyEntity | null = null;
+          let bestDist = 400;
+          for (const e of this.enemies) {
+            if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+            const d = Math.hypot(e.x + e.width / 2 - pr.x, e.y + e.height / 2 - pr.y);
+            if (d < bestDist) {
+              bestDist = d;
+              bestTarget = e;
+            }
+          }
+          if (bestTarget) {
+            const tx = bestTarget.x + bestTarget.width / 2;
+            const ty = bestTarget.y + bestTarget.height / 2;
+            const d = Math.hypot(tx - pr.x, ty - pr.y) || 1;
+            const desiredVx = ((tx - pr.x) / d) * 530;
+            const desiredVy = ((ty - pr.y) / d) * 530;
+            const steer = Math.min(1, dt * 8.5);
+            pr.vx += (desiredVx - pr.vx) * steer;
+            pr.vy += (desiredVy - pr.vy) * steer;
+            const sp = Math.hypot(pr.vx, pr.vy) || 1;
+            pr.vx = (pr.vx / sp) * 530;
+            pr.vy = (pr.vy / sp) * 530;
+          }
+        }
+
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
 
@@ -5646,14 +5950,13 @@ export class GameEngine {
             (pr.kind === 'PLAYER_AXE' ||
               pr.kind === 'PLAYER_PAN' ||
               pr.kind === 'PLAYER_LIGHT' ||
-              pr.kind === 'PLAYER_NARSIL' ||
               pr.kind === 'PLAYER_RINGIL' ||
               pr.kind === 'PLAYER_BOOMERANG') &&
             hitTile === TileType.BRICK
           ) {
             this.breakRockTile(hitCol, midRow);
           } else if (
-            (pr.kind === 'PLAYER_HAMMER' || pr.kind === 'PLAYER_GROND') &&
+            (pr.kind === 'PLAYER_HAMMER' || pr.kind === 'PLAYER_GROND' || pr.kind === 'PLAYER_NARSIL') &&
             this.isBreakableRockTile(hitCol, midRow, hitTile)
           ) {
             this.breakRockTile(hitCol, midRow);
@@ -5686,8 +5989,18 @@ export class GameEngine {
             this.projectiles.splice(i, 1);
             continue;
           }
+          if (pr.kind === 'PLAYER_GROND') {
+            this.triggerGrondSplash(pr.x, pr.y, Math.sign(pr.vx) || 1);
+            this.projectiles.splice(i, 1);
+            continue;
+          }
         }
-        // Floor bounce for Fireball, Frost Orb, and single clang bounce for Shire Pan
+        // Floor bounce for Fireball, Frost Orb, single clang bounce for Shire Pan, or splash for Grond
+        if (pr.kind === 'PLAYER_GROND' && pr.vy > 0 && isSolidTile(grid[row]?.[col])) {
+          this.triggerGrondSplash(pr.x, row * TILE_SIZE - 4, Math.sign(pr.vx) || 1);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
         if (
           (pr.kind === 'PLAYER_FIRE' || pr.kind === 'PLAYER_FROST_ORB') &&
           pr.vy > 0 &&
@@ -5717,6 +6030,7 @@ export class GameEngine {
         let hitEnemy = false;
         for (const e of this.enemies) {
           if (!e.alive || e.squished || e.kind === 'LAVA_SPARK') continue;
+          if (pr.hitIds?.includes(e.id)) continue;
           if (
             pr.x + pr.radius > e.x &&
             pr.x - pr.radius < e.x + e.width &&
@@ -5729,16 +6043,50 @@ export class GameEngine {
               pr.kind === 'PLAYER_SPEAR' ||
               pr.kind === 'PLAYER_SILMARIL' ||
               pr.kind === 'PLAYER_RINGIL' ||
-              pr.kind === 'PLAYER_BOOMERANG' ||
-              pr.kind === 'PLAYER_GROND';
+              pr.kind === 'PLAYER_BOOMERANG';
             if (isPiercing && e.hitFlashTimer && e.hitFlashTimer > 0) {
               continue;
             }
+            if (!pr.hitIds) pr.hitIds = [];
+            pr.hitIds.push(e.id);
             if (!isPiercing) {
               hitEnemy = true;
             } else if (pr.kind === 'PLAYER_SPEAR') {
               pr.bounces++;
-              if (pr.bounces >= p.spearLevel + 1) hitEnemy = true;
+              const maxPierce = pr.pierceLeft ?? p.spearLevel + 1;
+              if (pr.bounces >= maxPierce) hitEnemy = true;
+              e.stunTimer = Math.max(e.stunTimer ?? 0, 1.5);
+            }
+
+            if (pr.kind === 'PLAYER_GROND') {
+              this.triggerGrondSplash(pr.x, pr.y, Math.sign(pr.vx) || 1, e.id);
+            }
+
+            // Staff of the White chain-lightning arcs to 2 nearby foes!
+            if (pr.kind === 'PLAYER_LIGHT' && p.form === 'WIZARD_WHITE') {
+              let arcs = 0;
+              for (const chain of this.enemies) {
+                if (arcs >= 2) break;
+                if (chain.id === e.id || !chain.alive || chain.squished || chain.kind === 'LAVA_SPARK') continue;
+                if (Math.hypot(chain.x + chain.width / 2 - pr.x, chain.y + chain.height / 2 - pr.y) <= 155) {
+                  arcs++;
+                  this.spawnParticles(chain.x + chain.width / 2, chain.y + chain.height / 2, '#fef08a', 7, 130, false);
+                  if (this.isBossKind(chain.kind)) {
+                    if (!(chain.hitFlashTimer && chain.hitFlashTimer > 0)) {
+                      this.damageBoss(chain, 1, Math.sign(pr.vx) || 1, 'CHAIN!');
+                    }
+                  } else if (chain.hp > 1) {
+                    this.damageHeavyEnemy(chain, 1, Math.sign(pr.vx) || 1, 'FIRE');
+                  } else {
+                    this.defeatEnemyByImpact(chain, Math.sign(pr.vx) || 1, 'FIRE');
+                  }
+                }
+              }
+            }
+
+            // Ringil Ice-Blade chills/freezes non-boss foes on impact!
+            if (pr.kind === 'PLAYER_RINGIL' && !this.isBossKind(e.kind)) {
+              e.frozenTimer = Math.max(e.frozenTimer ?? 0, 2.6);
             }
 
             // Frost Orb freezes non-boss foes into kickable ice blocks (or shatters already-frozen ones!)
@@ -5998,7 +6346,9 @@ export class GameEngine {
             continue;
           }
           const isFireProj = pr.kind === 'BALROG_FIRE' || pr.kind === 'SAURON_BOLT';
-          if (isFireProj) {
+          if (p.starEarendilTimer > 0) {
+            this.spawnParticles(pr.x, pr.y, '#fde047', 6, 110, false);
+          } else if (isFireProj) {
             if (p.ringTimer <= 0 && p.invulnTimer <= 0) {
               this.destroyPlayerByFire(pr.x, pr.y);
             }
@@ -6007,6 +6357,42 @@ export class GameEngine {
           }
           this.projectiles.splice(i, 1);
           continue;
+        }
+      }
+    }
+  }
+
+  private triggerGrondSplash(cx: number, cy: number, dir: number, skipEnemyId?: number): void {
+    this.sound.groundSlam();
+    this.triggerShake(7.5, 0.22);
+    this.spawnParticles(cx, cy, '#f97316', 14, 175, false);
+    this.pushParticles([
+      {
+        x: cx,
+        y: cy,
+        vx: 0,
+        vy: 0,
+        size: 14,
+        endSize: 115,
+        color: '#f97316',
+        life: 0.28,
+        maxLife: 0.28,
+        gravity: 0,
+        shape: 'RING',
+        glow: true,
+      },
+    ]);
+    for (const oe of this.enemies) {
+      if (oe.id === skipEnemyId || !oe.alive || oe.squished || oe.kind === 'LAVA_SPARK') continue;
+      if (Math.hypot(oe.x + oe.width / 2 - cx, oe.y + oe.height / 2 - cy) <= 115) {
+        if (this.isBossKind(oe.kind)) {
+          if (!(oe.hitFlashTimer && oe.hitFlashTimer > 0)) {
+            this.damageBoss(oe, 1, dir, 'GROND BLAST!');
+          }
+        } else if (oe.hp > 2) {
+          this.damageHeavyEnemy(oe, 2, dir, 'SLAM');
+        } else {
+          this.defeatEnemyByImpact(oe, dir, 'SLAM');
         }
       }
     }
@@ -6022,23 +6408,26 @@ export class GameEngine {
       this.selectedHero === 'SAM' ||
       this.selectedHero === 'MERRY' ||
       this.selectedHero === 'PIPPIN';
-    const aggroDist = isHobbitHero
-      ? 115
-      : this.selectedHero === 'LUTHIEN'
-        ? 90
-        : this.selectedHero === 'FARAMIR'
-          ? 205
-          : this.selectedHero === 'EOWYN'
-            ? 215
-            : this.selectedHero === 'ARAGORN'
-              ? 370
-              : this.selectedHero === 'FEANOR' ||
-                  this.selectedHero === 'FINGOLFIN' ||
-                  this.selectedHero === 'TURIN' ||
-                  this.selectedHero === 'EARENDIL' ||
-                  this.selectedHero === 'GLORFINDEL'
-                ? 485
-                : 320;
+    const aggroDist =
+      p.cloakTimer > 0
+        ? 0
+        : isHobbitHero
+          ? 115
+          : this.selectedHero === 'LUTHIEN'
+            ? 90
+            : this.selectedHero === 'FARAMIR'
+              ? 205
+              : this.selectedHero === 'EOWYN'
+                ? 215
+                : this.selectedHero === 'ARAGORN'
+                  ? 370
+                  : this.selectedHero === 'FEANOR' ||
+                      this.selectedHero === 'FINGOLFIN' ||
+                      this.selectedHero === 'TURIN' ||
+                      this.selectedHero === 'EARENDIL' ||
+                      this.selectedHero === 'GLORFINDEL'
+                    ? 485
+                    : 320;
     const fireCadenceMult = isHobbitHero
       ? 1.45
       : this.selectedHero === 'LUTHIEN'
@@ -6226,7 +6615,8 @@ export class GameEngine {
       } else {
         const luthienDaze = p.luthienTimer > 0 && !isBoss && distToPlayer <= 230;
         const earendilDazzle = this.selectedHero === 'EARENDIL' && !isBoss && distToPlayer <= 155;
-        const eLocalDt = eDt * (luthienDaze ? 0.35 : 1) * (earendilDazzle ? 0.68 : 1);
+        const stunnedSlow = e.stunTimer && e.stunTimer > 0 ? 0.15 : 1;
+        const eLocalDt = eDt * (luthienDaze ? 0.35 : 1) * (earendilDazzle ? 0.68 : 1) * stunnedSlow;
 
         e.animTime += eLocalDt;
         if (e.hitFlashTimer && e.hitFlashTimer > 0) {
@@ -6385,6 +6775,17 @@ export class GameEngine {
         }
         e.facing = e.vx >= 0 ? 1 : -1;
       } else if (e.kind === 'WITCH_KING') {
+        if (this.bossCollapseActive) {
+          e.vy = Math.min(MAX_FALL_SPEED, e.vy + GRAVITY * 0.85 * dt);
+          e.y += e.vy * dt;
+          if (e.y > VIEW_HEIGHT + 80) {
+            e.alive = false;
+            this.defeatedEnemies++;
+            this.sound.bossRoar();
+            this.addScore(3000, e.x + e.width / 2, VIEW_HEIGHT - 64, '#fde047', '+3000');
+          }
+          continue;
+        }
         e.x += e.vx * (e.phaseTwo ? 1.32 : 1) * eLocalDt;
         const hover = Math.sin(e.animTime * 2.6) * 34;
         const chaseY = Math.max(-44, Math.min(48, (p.y - e.homeY) * 0.25));
@@ -7202,6 +7603,7 @@ export class GameEngine {
               e.kind === 'COLD_DRAKE'
             ) {
               const mithrilStompBonus = p.form === 'MITHRIL' && (p.mithrilMastery || 0) >= 8 ? 1 : 0;
+              const beornBonus = p.beornTimer > 0 ? 1 : 0;
               const stompDmg =
                 (this.selectedHero === 'ARAGORN' ||
                 this.selectedHero === 'EOWYN' ||
@@ -7213,20 +7615,25 @@ export class GameEngine {
                 this.selectedHero === 'FINGOLFIN' ||
                 this.selectedHero === 'FEANOR'
                   ? 2
-                  : 1) + mithrilStompBonus;
+                  : 1) +
+                mithrilStompBonus +
+                beornBonus;
               this.damageHeavyEnemy(e, stompDmg, p.facing, 'STOMP');
             } else if (e.kind === 'BOMBER_ORC') {
               this.defeatEnemyByImpact(e, p.facing, 'STOMP', 0);
             } else if (this.isBossKind(e.kind)) {
               if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
                 const mithrilStompBonus = p.form === 'MITHRIL' && (p.mithrilMastery || 0) >= 12 ? 1 : 0;
+                const beornBonus = p.beornTimer > 0 ? 1 : 0;
                 const bossStompDmg =
                   (this.selectedHero === 'ARAGORN' ||
                   this.selectedHero === 'TURIN' ||
                   this.selectedHero === 'FINGOLFIN' ||
                   this.selectedHero === 'GLORFINDEL'
                     ? 2
-                    : 1) + mithrilStompBonus;
+                    : 1) +
+                  mithrilStompBonus +
+                  beornBonus;
                 this.damageBoss(e, bossStompDmg, p.facing, 'STOMP!');
               }
             } else {
@@ -7243,7 +7650,9 @@ export class GameEngine {
             const sideHitX = p.x + 5 < e.x + e.width - 3 && p.x + p.width - 5 > e.x + 3;
             const sideHitY = p.y + 4 < e.y + e.height - 2 && p.y + p.height - 2 > e.y + 3;
             if (sideHitX && sideHitY) {
-              if (e.kind === 'LAVA_SPARK') {
+              if (p.starEarendilTimer > 0) {
+                continue;
+              } else if (e.kind === 'LAVA_SPARK') {
                 if (p.invulnTimer <= 0) {
                   this.destroyPlayerByFire(e.x + e.width / 2, e.y + e.height / 2);
                 }
@@ -7365,21 +7774,25 @@ export class GameEngine {
         if (
           !p.dead &&
           p.ringTimer <= 0 &&
+          p.starEarendilTimer <= 0 &&
           p.giantTimer <= 0 &&
           p.cloakTimer <= 0 &&
-          p.slashTimer <= 0 &&
-          p.bombadilTimer <= 0 &&
-          this.selectedHero !== 'BOMBADIL' &&
           p.invulnTimer <= 0
         ) {
           if (
-            p.x + p.width > h.x + 5 &&
-            p.x < h.x + h.width - 5 &&
-            p.y + p.height > h.y + 5 &&
-            p.y < h.y + h.height - 4
+            p.x + p.width > h.x - 1 &&
+            p.x < h.x + h.width + 1 &&
+            p.y + p.height > h.y &&
+            p.y < h.y + h.height
           ) {
+            const knockDir = p.x + p.width / 2 >= h.x + h.width / 2 ? 1 : -1;
             this.hurtPlayer('HAZARD');
-            if (!p.dead) p.vy = -320;
+            if (!p.dead) {
+              p.vx = knockDir * 230;
+              p.vy = -320;
+            }
+            this.triggerShake(5.5, 0.18);
+            this.spawnParticles(h.x + h.width / 2, h.y + h.height / 2, '#fde047', 10, 170, true);
           }
         }
 
@@ -7468,9 +7881,10 @@ export class GameEngine {
     this.killCombo++;
     this.killComboTimer = 2.8;
     if (this.killCombo >= 4 && this.killCombo % 4 === 0) {
-      this.player.feverTimer = Math.max(this.player.feverTimer, 7.5);
-      this.sound.feverStart();
-      this.spawnFloatingLabel(x, y - 22, 'FEVER RUSH! 2x', '#f472b6', 1.0);
+      const wasFever = this.player.feverTimer > 0;
+      this.player.feverTimer = Math.min(18, (wasFever ? this.player.feverTimer : 0) + (wasFever ? 4.5 : 7.5));
+      if (!wasFever) this.sound.feverStart();
+      this.spawnFloatingLabel(x, y - 22, wasFever ? 'FEVER EXTENDED! 2x' : 'FEVER RUSH! 2x', '#f472b6', 1.0);
     } else if (this.killCombo >= 3) {
       const label =
         this.killCombo >= 6
@@ -8173,7 +8587,7 @@ export class GameEngine {
 
   private hurtPlayer(source: 'MELEE' | 'PROJECTILE' | 'HAZARD' = 'HAZARD'): void {
     const p = this.player;
-    if (p.invulnTimer > 0 || p.ringTimer > 0 || p.dead) return;
+    if (p.invulnTimer > 0 || p.ringTimer > 0 || p.starEarendilTimer > 0 || p.dead) return;
     this.tookDamageThisStage = true;
 
     // Fëanor & Fingolfin sustain direct melee/contact hits with Sword Guard (NOT thrown projectiles!)
@@ -8545,6 +8959,7 @@ export class GameEngine {
       sizeBonus: this.player.sizeBonus,
       hasRing: this.player.ringTimer > 0,
       ringSeconds: Math.ceil(this.player.ringTimer),
+      starEarendilSeconds: Math.ceil(this.player.starEarendilTimer),
       armorHits: this.player.armorHits,
       mithrilMastery: this.player.mithrilMastery || 0,
       rocketReady: this.player.form === 'ROCKET' && this.player.rocketCooldown <= 0,

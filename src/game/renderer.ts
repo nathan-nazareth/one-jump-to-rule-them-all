@@ -2291,6 +2291,7 @@ function drawPlayer(
   const isFrostOrb = p.form === 'FROST_ORB';
   const isGrond = p.form === 'GROND';
   const hasRing = p.ringTimer > 0;
+  const hasStarEarendil = p.starEarendilTimer > 0;
   const isGiant = p.giantTimer > 0;
   const hasPhial = p.phialTimer > 0;
   const hasHorn = p.hornTimer > 0;
@@ -2325,6 +2326,9 @@ function drawPlayer(
     ctx.globalAlpha = Math.floor(t * 24) % 2 === 0 ? 0.95 : 0.72;
     ctx.shadowColor = glowColor;
     ctx.shadowBlur = 14;
+  } else if (hasStarEarendil) {
+    ctx.shadowColor = '#fde047';
+    ctx.shadowBlur = 15;
   } else if (hero === 'LUTHIEN') {
     const attacking = p.slashTimer > 0 || p.throwAnimTimer > 0;
     const revealFactor = attacking
@@ -3835,9 +3839,9 @@ function drawPlayer(
 
   // Radagast's Flock swirling brown thrushes
   if (hasRadagast) {
-    for (let b = 0; b < 2; b++) {
-      const ang = t * 5.2 + b * Math.PI;
-      const bx = Math.cos(ang) * 24;
+    for (let b = 0; b < 3; b++) {
+      const ang = t * 5.2 + (b * Math.PI * 2) / 3;
+      const bx = Math.cos(ang) * 26;
       const by = -h * 0.72 + Math.sin(ang * 2) * 6;
       ctx.fillStyle = '#92400e';
       ctx.fillRect(bx - 3, by - 1.5, 6, 3);
@@ -3907,6 +3911,22 @@ function drawPlayer(
     ctx.beginPath();
     ctx.arc(0, -h / 2, w * 0.88 + Math.sin(t * 14) * 3, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  // Star of Eärendil shimmering golden Starfall halo
+  if (hasStarEarendil) {
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -h / 2, w * 0.96 + Math.cos(t * 10) * 2.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    const starAng = t * 4.5;
+    for (let s = 0; s < 2; s++) {
+      const sx = Math.cos(starAng + s * Math.PI) * (w * 0.96);
+      const sy = -h / 2 + Math.sin(starAng + s * Math.PI) * (h * 0.55);
+      ctx.fillRect(sx - 2, sy - 2, 4, 4);
+    }
   }
 
   ctx.restore();
@@ -6738,12 +6758,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
       ctx.save();
       ctx.translate(proj.x, proj.y);
       ctx.rotate(Math.atan2(proj.vy, proj.vx));
-      ctx.fillStyle = '#d97706';
+      if (proj.homing) {
+        ctx.shadowColor = '#34d399';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = 'rgba(110, 231, 183, 0.45)';
+        ctx.fillRect(-18, -3, 12, 6);
+      }
+      ctx.fillStyle = proj.homing ? '#34d399' : '#d97706';
       ctx.fillRect(-10, -1.5, 16, 3);
-      ctx.fillStyle = '#6ee7b7';
+      ctx.fillStyle = proj.homing ? '#fde047' : '#6ee7b7';
       ctx.fillRect(-12, -3.5, 5, 2);
       ctx.fillRect(-12, 1.5, 5, 2);
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = proj.homing ? '#fef08a' : '#e2e8f0';
       ctx.beginPath();
       ctx.moveTo(6, -4);
       ctx.lineTo(13, 0);

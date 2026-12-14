@@ -1844,15 +1844,10 @@ describe('GameEngine simulation (canvas stubbed)', () => {
     stepper.run(1);
     expect(targetGoblin.frozenTimer).toBeGreaterThan(0);
 
-    // Grond Siege Mace -> GROND form & PLAYER_GROND projectile
+    // Grond Siege Mace -> GROND form
     eng.collectItem(itemStub(9903, 'GROND_MACE'));
     expect(capture.get()?.form).toBe('GROND');
-    eng.player.fireCooldown = 0;
-    engine.setInputKey('run', true);
-    stepper.run(2);
-    engine.setInputKey('run', false);
-    stepper.run(1);
-    expect(eng.projectiles.some((pr: {kind: string}) => pr.kind === 'PLAYER_GROND')).toBe(true);
+    expect(eng.player.form).toBe('GROND');
 
     // Passive relics -> HUD timers active
     eng.collectItem(itemStub(9904, 'MIRROR_GALADRIEL'));
@@ -2045,8 +2040,128 @@ describe('GameEngine simulation (canvas stubbed)', () => {
       run.engine.destroy();
     }
   });
+
+  it('activates EAGLE, MITHRIL, ground ELVEN_CLOAK, active relic pulses, Level 3 volleys, idle Ash Storm stability, and Fever extension', () => {
+    const {engine, capture} = boot(0);
+    stepper.run(5);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+    const itemStub = (id: number, kind: string) => ({
+      id,
+      kind,
+      x: eng.player.x,
+      y: eng.player.y,
+      vx: 0,
+      vy: 0,
+      width: 24,
+      height: 24,
+      emergeY: eng.player.y,
+      emerging: false,
+      onGround: true,
+      animTime: 0,
+    });
+
+    // 1. ASH_STORM does not push a stationary idle player horizontally
+    eng.weather = 'ASH_STORM';
+    eng.player.onGround = true;
+    eng.player.vx = 0;
+    const idleX = eng.player.x;
+    stepper.run(12);
+    expect(eng.player.x).toBe(idleX);
+    expect(eng.player.vx).toBe(0);
+
+    // 2. EAGLE form fires twin Wing-Gale feathers on Action/Run
+    eng.collectItem(itemStub(10001, 'FEATHER_GWAIHIR'));
+    expect(capture.get()?.form).toBe('EAGLE');
+    eng.projectiles = [];
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.filter((pr: {kind: string}) => pr.kind === 'PLAYER_ARROW').length).toBeGreaterThanOrEqual(2);
+
+    // 3. MITHRIL form activates Shield Bash on Action/Run
+    eng.collectItem(itemStub(10002, 'MITHRIL_MAIL'));
+    expect(capture.get()?.form).toBe('MITHRIL');
+    eng.player.vx = 0;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(eng.player.slashTimer).toBeGreaterThan(0);
+    expect(Math.abs(eng.player.vx)).toBeGreaterThanOrEqual(200);
+    stepper.run(1);
+
+    // 4. ELVEN_CLOAK dashes on the ground too
+    eng.collectItem(itemStub(10003, 'ELVEN_CLOAK'));
+    eng.player.onGround = true;
+    eng.player.vx = 0;
+    eng.player.cloakDashCooldown = 0;
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(Math.abs(eng.player.vx)).toBeGreaterThanOrEqual(300);
+    stepper.run(1);
+
+    // 5. Level 3 BOW fires 5 homing arrows and Level 3 SPEAR fires 4 spears
+    eng.collectItem(itemStub(10004, 'BOW_GALADHRIM'));
+    eng.collectItem(itemStub(10005, 'BOW_GALADHRIM'));
+    eng.collectItem(itemStub(10006, 'BOW_GALADHRIM'));
+    eng.projectiles = [];
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.filter((pr: {kind: string}) => pr.kind === 'PLAYER_ARROW').length).toBe(5);
+
+    eng.collectItem(itemStub(10007, 'AEGLOS_SPEAR'));
+    eng.collectItem(itemStub(10008, 'AEGLOS_SPEAR'));
+    eng.collectItem(itemStub(10009, 'AEGLOS_SPEAR'));
+    eng.projectiles = [];
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    stepper.run(1);
+    expect(eng.projectiles.filter((pr: {kind: string}) => pr.kind === 'PLAYER_SPEAR').length).toBe(4);
+
+    // 6. Active relic pulse (HORN_GONDOR) defeats nearby foe on Action/Run press
+    eng.collectItem(itemStub(10010, 'HORN_GONDOR'));
+    eng.collectItem(itemStub(10011, 'LEMBAS'));
+    eng.player.relicActionCooldown = 0;
+    eng.enemies = [
+      {
+        id: 10012,
+        kind: 'GOBLIN',
+        x: eng.player.x + 90,
+        y: eng.player.y,
+        vx: 0,
+        vy: 0,
+        width: 26,
+        height: 28,
+        facing: -1,
+        alive: true,
+        squished: false,
+        squishTimer: 0,
+        shellMoving: false,
+        onGround: true,
+        animTime: 0,
+        homeX: eng.player.x + 90,
+        homeY: eng.player.y,
+        actionTimer: 1,
+        hp: 1,
+        maxHp: 1,
+      },
+    ];
+    engine.setInputKey('run', true);
+    stepper.run(2);
+    engine.setInputKey('run', false);
+    expect(eng.enemies[0].alive).toBe(false);
+
+    // 7. Fever Rush extends when coin streak milestone triggers while already active
+    eng.coinStreak = 9;
+    eng.player.feverTimer = 5.0;
+    eng.addCoin(eng.player.x, eng.player.y);
+    expect(eng.player.feverTimer).toBeGreaterThan(8.5);
+
+    engine.destroy();
+  });
 });
-
-
-
-

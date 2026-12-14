@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
   Crown,
   Eye,
   Feather,
@@ -13,6 +14,7 @@ import {
   Gem,
   Heart,
   Leaf,
+  MapPin,
   Megaphone,
   Moon,
   Pause,
@@ -27,6 +29,7 @@ import {
   Trash2,
   TreePine,
   Trophy,
+  User,
   Volume2,
   VolumeX,
   Wand2,
@@ -63,6 +66,7 @@ const INITIAL_HUD: HudSnapshot = {
   sizeBonus: 0,
   hasRing: false,
   ringSeconds: 0,
+  starEarendilSeconds: 0,
   armorHits: 0,
   mithrilMastery: 0,
   showRunePreview: false,
@@ -503,12 +507,15 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
-  const [selectedStage, setSelectedStage] = useState<number>(0);
-  const [selectedHero, setSelectedHero] = useState<HeroId>('HOBBIT');
+  const [selectedStage, setSelectedStage] = useState<number | null>(null);
+  const [selectedHero, setSelectedHero] = useState<HeroId | null>(null);
   const [titleImgError, setTitleImgError] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmResetRecords, setConfirmResetRecords] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<'hero' | 'realm' | null>(null);
+  const dropdownContainerRef = useRef<HTMLDivElement | null>(null);
+  const pausedByModalRef = useRef(false);
   const [settings, setSettings] = useState<GameSettings>(loadGameSettings);
   const [clearedStages, setClearedStages] = useState<number[]>(() => {
     try {
@@ -555,8 +562,31 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        dropdownContainerRef.current &&
+        !dropdownContainerRef.current.contains(e.target as Node)
+      ) {
+        setOpenDropdown(null);
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, [openDropdown]);
+
   const handleStart = useCallback(
-    (stageIdx = selectedStage, hero = selectedHero) => {
+    (stageIdx: number | null = selectedStage, hero: HeroId | null = selectedHero) => {
+      if (hero === null) {
+        setOpenDropdown('hero');
+        return;
+      }
+      if (stageIdx === null) {
+        setOpenDropdown('realm');
+        return;
+      }
+      setOpenDropdown(null);
       setSettingsOpen(false);
       setGuideOpen(false);
       engineRef.current?.startNewGame(stageIdx, hero);
@@ -581,33 +611,63 @@ export default function App() {
   }, []);
 
   const handleReturnTitle = useCallback(() => {
+    setOpenDropdown(null);
     setGuideOpen(false);
     setSettingsOpen(false);
+    pausedByModalRef.current = false;
     engineRef.current?.returnToTitle();
   }, []);
 
+  const resumeIfPausedByModal = useCallback(() => {
+    if (pausedByModalRef.current && engineRef.current?.getState() === 'PAUSED') {
+      pausedByModalRef.current = false;
+      engineRef.current.togglePause();
+    } else {
+      pausedByModalRef.current = false;
+    }
+  }, []);
+
+  const handleCloseGuide = useCallback(() => {
+    setGuideOpen(false);
+    resumeIfPausedByModal();
+  }, [resumeIfPausedByModal]);
+
+  const handleCloseSettings = useCallback(() => {
+    setSettingsOpen(false);
+    setConfirmResetRecords(false);
+    resumeIfPausedByModal();
+  }, [resumeIfPausedByModal]);
+
   const handleToggleGuide = useCallback(() => {
+    setOpenDropdown(null);
     setSettingsOpen(false);
     setGuideOpen((prev) => {
       const next = !prev;
       if (next && engineRef.current?.getState() === 'PLAYING') {
+        pausedByModalRef.current = true;
         engineRef.current.togglePause();
+      } else if (!next) {
+        resumeIfPausedByModal();
       }
       return next;
     });
-  }, []);
+  }, [resumeIfPausedByModal]);
 
   const handleToggleSettings = useCallback(() => {
+    setOpenDropdown(null);
     setGuideOpen(false);
     setConfirmResetRecords(false);
     setSettingsOpen((prev) => {
       const next = !prev;
       if (next && engineRef.current?.getState() === 'PLAYING') {
+        pausedByModalRef.current = true;
         engineRef.current.togglePause();
+      } else if (!next) {
+        resumeIfPausedByModal();
       }
       return next;
     });
-  }, []);
+  }, [resumeIfPausedByModal]);
 
   const handleUpdateSetting = useCallback((partial: Partial<GameSettings>) => {
     if (engineRef.current) {
@@ -664,18 +724,28 @@ export default function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
       const engine = engineRef.current;
       if (!engine) return;
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
         e.preventDefault();
+        if (openDropdown) {
+          setOpenDropdown(null);
+          return;
+        }
         if (settingsOpen) {
-          setSettingsOpen(false);
-          setConfirmResetRecords(false);
+          handleCloseSettings();
           return;
         }
         if (guideOpen) {
-          setGuideOpen(false);
+          handleCloseGuide();
           return;
         }
         engine.togglePause();
@@ -688,16 +758,36 @@ export default function App() {
         return;
       }
 
-      if (e.code === 'KeyR' && engine.getState() === 'PLAYING') {
-        e.preventDefault();
-        engine.restartCurrentStage();
-        return;
+      if (e.code === 'KeyR') {
+        const st = engine.getState();
+        if (st === 'PLAYING' || st === 'PAUSED') {
+          e.preventDefault();
+          handleCloseSettings();
+          handleCloseGuide();
+          engine.restartCurrentStage();
+          return;
+        }
+        if (st === 'GAME_OVER') {
+          e.preventDefault();
+          engine.startNewGame(hud.stageIndex, selectedHero ?? hud.hero);
+          return;
+        }
       }
 
       if (e.code === 'Enter') {
-        if (settingsOpen || guideOpen) return;
+        if (settingsOpen || guideOpen || openDropdown) return;
         const st = engine.getState();
         if (st === 'TITLE_MENU') {
+          if (selectedHero === null) {
+            e.preventDefault();
+            setOpenDropdown('hero');
+            return;
+          }
+          if (selectedStage === null) {
+            e.preventDefault();
+            setOpenDropdown('realm');
+            return;
+          }
           e.preventDefault();
           engine.startNewGame(selectedStage, selectedHero);
           return;
@@ -709,10 +799,12 @@ export default function App() {
         }
         if (st === 'GAME_OVER' || st === 'VICTORY') {
           e.preventDefault();
-          engine.startNewGame(0, selectedHero);
+          engine.startNewGame(0, selectedHero ?? hud.hero);
           return;
         }
       }
+
+      if (openDropdown) return;
 
       const mapped = mapKey(e.code);
       if (mapped) {
@@ -746,7 +838,17 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [selectedStage, selectedHero, guideOpen, settingsOpen]);
+  }, [
+    selectedStage,
+    selectedHero,
+    hud.hero,
+    hud.stageIndex,
+    guideOpen,
+    settingsOpen,
+    openDropdown,
+    handleCloseGuide,
+    handleCloseSettings,
+  ]);
 
   const setTouchKey = (key: keyof InputState, pressed: boolean) => {
     engineRef.current?.setInputKey(key, pressed);
@@ -1047,6 +1149,13 @@ export default function App() {
                 </div>
               )}
 
+              {hud.starEarendilSeconds > 0 && (
+                <div className="flex items-center gap-1 text-yellow-200 font-semibold whitespace-nowrap font-mono-tabular">
+                  <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
+                  <span>Evenstar {hud.starEarendilSeconds}s</span>
+                </div>
+              )}
+
               {hud.hasRing && (
                 <div className="flex items-center gap-1 text-amber-300 font-semibold whitespace-nowrap font-mono-tabular">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -1203,6 +1312,9 @@ export default function App() {
                 </span>
               )}
               {hud.phialSeconds > 0 && <span className="text-sky-200">Phial {hud.phialSeconds}s</span>}
+              {hud.starEarendilSeconds > 0 && (
+                <span className="text-yellow-200">Evenstar {hud.starEarendilSeconds}s</span>
+              )}
               {hud.hasRing && <span className="text-amber-300">Star {hud.ringSeconds}s</span>}
               <span className="text-stone-400">T:{String(hud.timeLeft).padStart(3, '0')}</span>
             </div>
@@ -1211,8 +1323,8 @@ export default function App() {
 
         {/* Main Arcade Viewport */}
         <div
-          className={`relative w-full bg-stone-900 rounded-xl overflow-hidden border border-stone-800 shadow-2xl ${
-            hud.gameState === 'TITLE_MENU' ? 'min-h-[540px]' : 'aspect-[5/3]'
+          className={`relative w-full bg-stone-900 rounded-xl border border-stone-800 shadow-2xl ${
+            hud.gameState === 'TITLE_MENU' ? 'min-h-[540px]' : 'aspect-[5/3] overflow-hidden'
           }`}
         >
           <canvas
@@ -1287,124 +1399,326 @@ export default function App() {
           )}
 
           {/* TITLE MENU OVERLAY */}
-          {hud.gameState === 'TITLE_MENU' && (
-            <div className="relative z-10 bg-stone-950 min-h-[540px]">
-              {/* Fixed professional background covering the full home screen height */}
-              <div
-                className="absolute inset-0 pointer-events-none overflow-hidden select-none"
-                aria-hidden="true"
-              >
-                {!titleImgError ? (
-                  <img
-                    src="/src/assets/images/title_shire_quest_1796018713911.jpg"
-                    alt="Middle-earth landscape from The Shire to Mount Doom"
-                    referrerPolicy="no-referrer"
-                    onError={() => setTitleImgError(true)}
-                    className="w-full h-full object-cover object-top filter brightness-[0.72] contrast-[1.05]"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-stone-900 to-orange-950" />
-                )}
-                <div className="absolute inset-0 bg-stone-950/70" />
-                <div className="absolute inset-0 bg-gradient-to-b from-stone-950/60 via-stone-950/75 to-stone-950/95" />
-              </div>
-
-              {/* Interactive menu and codex */}
-              <div className="relative z-10 p-4 sm:p-6 flex flex-col justify-between gap-4">
-                <div className="flex items-center justify-between text-xs font-medium text-stone-300 shrink-0">
-                  <span>Twenty Realms · Twenty-Two Heroes · 37 Relics</span>
-                  <span className="font-mono-tabular">
-                    High Score: {String(hud.highScore).padStart(6, '0')}
-                  </span>
+          {hud.gameState === 'TITLE_MENU' && (() => {
+            const activeHeroOption =
+              selectedHero !== null
+                ? HERO_OPTIONS.find((h) => h.id === selectedHero) ?? null
+                : null;
+            const activeRealm =
+              selectedStage !== null ? LEVELS[selectedStage] ?? null : null;
+            const activeRealmRank =
+              selectedStage !== null ? stageRanks[selectedStage] : undefined;
+            const activeRealmCleared =
+              selectedStage !== null ? clearedStages.includes(selectedStage) : false;
+            const canStart = activeHeroOption !== null && activeRealm !== null;
+            return (
+              <div className="relative z-10 bg-stone-950 min-h-[540px] rounded-xl">
+                {/* Fixed professional background covering the full home screen height */}
+                <div
+                  className="absolute inset-0 pointer-events-none overflow-hidden rounded-xl select-none"
+                  aria-hidden="true"
+                >
+                  {!titleImgError ? (
+                    <img
+                      src="/src/assets/images/title_shire_quest_1796018713911.jpg"
+                      alt="Middle-earth landscape from The Shire to Mount Doom"
+                      referrerPolicy="no-referrer"
+                      onError={() => setTitleImgError(true)}
+                      className="w-full h-full object-cover object-top filter brightness-[0.72] contrast-[1.05]"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-stone-900 to-orange-950" />
+                  )}
+                  <div className="absolute inset-0 bg-stone-950/70" />
+                  <div className="absolute inset-0 bg-gradient-to-b from-stone-950/60 via-stone-950/75 to-stone-950/95" />
                 </div>
 
-                <div className="max-w-4xl shrink-0">
-                  <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
-                    One Jump to Rule Them All
-                  </h1>
-                  <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
-                    Journey across twenty realms from the Shire, Mirkwood, Weathertop, Lothlórien,
-                    Erebor, and Mount Doom into Doriath, Gondolin, Dagor Bragollach, and
-                    Thangorodrim — confronting the Necromancer, Sauron, Gothmog, Glaurung, and Morgoth.
-                  </p>
+                {/* Interactive menu and codex */}
+                <div className="relative z-10 p-4 sm:p-6 flex flex-col justify-between gap-4">
+                  <div className="flex items-center justify-between text-xs font-medium text-stone-300 shrink-0">
+                    <span>Twenty Realms · Twenty-Two Heroes · 37 Relics</span>
+                    <span className="font-mono-tabular">
+                      High Score: {String(hud.highScore).padStart(6, '0')}
+                    </span>
+                  </div>
 
-                  {/* Hero Selector */}
-                  <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 sm:gap-2">
-                    {HERO_OPTIONS.map((heroOpt) => {
-                      const active = selectedHero === heroOpt.id;
-                      return (
+                  <div className="max-w-4xl shrink-0">
+                    <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-amber-300 drop-shadow-md text-balance">
+                      One Jump to Rule Them All
+                    </h1>
+                    <p className="mt-1 text-xs sm:text-sm text-stone-200 leading-snug max-w-2xl">
+                      Journey across twenty realms from the Shire, Mirkwood, Weathertop, Lothlórien,
+                      Erebor, and Mount Doom into Doriath, Gondolin, Dagor Bragollach, and
+                      Thangorodrim — confronting the Necromancer, Sauron, Gothmog, Glaurung, and Morgoth.
+                    </p>
+
+                    {/* Hero & Realm Dropdown Selectors */}
+                    <div
+                      ref={dropdownContainerRef}
+                      className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                    >
+                      {/* Hero Dropdown */}
+                      <div className="relative">
+                        <span className="block text-[11px] font-semibold text-stone-300 mb-1">
+                          Hero ({HERO_OPTIONS.length})
+                        </span>
                         <button
-                          key={heroOpt.id}
                           type="button"
-                          onClick={() => setSelectedHero(heroOpt.id)}
-                          className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
-                            active
-                              ? 'bg-emerald-500 text-stone-950 font-semibold shadow-sm'
-                              : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
+                          aria-haspopup="listbox"
+                          aria-expanded={openDropdown === 'hero'}
+                          aria-label={
+                            activeHeroOption
+                              ? `Hero: ${activeHeroOption.name}`
+                              : 'Choose Character'
+                          }
+                          onClick={() =>
+                            setOpenDropdown((prev) => (prev === 'hero' ? null : 'hero'))
+                          }
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
+                            openDropdown === 'hero'
+                              ? 'bg-stone-900 border border-emerald-400/70 shadow-lg'
+                              : 'bg-stone-900/90 border border-stone-700 hover:border-stone-500 hover:bg-stone-800/90'
                           }`}
                         >
-                          <HeroPortrait hero={heroOpt.id} />
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold leading-tight truncate">
-                              {heroOpt.name}
-                            </div>
-                            <div
-                              className={`text-[10px] leading-tight truncate ${
-                                active ? 'text-stone-900' : 'text-stone-400'
-                              }`}
-                            >
-                              {heroOpt.perk}
-                            </div>
+                          {activeHeroOption ? (
+                            <>
+                              <HeroPortrait hero={activeHeroOption.id} />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs sm:text-sm font-bold text-emerald-300 leading-tight truncate">
+                                  {activeHeroOption.name}
+                                </div>
+                                <div className="text-[11px] text-stone-400 leading-tight truncate">
+                                  {activeHeroOption.perk}
+                                </div>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <span
+                                className="w-7 h-7 shrink-0 rounded-md bg-stone-950/70 border border-stone-700/80 flex items-center justify-center text-stone-400"
+                                aria-hidden="true"
+                              >
+                                <User className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs sm:text-sm font-semibold text-stone-300 leading-tight truncate">
+                                  Choose character
+                                </div>
+                                <div className="text-[11px] text-stone-400 leading-tight truncate">
+                                  {HERO_OPTIONS.length} heroes available
+                                </div>
+                              </div>
+                            </>
+                          )}
+                          <ChevronDown
+                            className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-150 ${
+                              openDropdown === 'hero' ? 'rotate-180 text-emerald-300' : ''
+                            }`}
+                          />
+                        </button>
+
+                        {openDropdown === 'hero' && (
+                          <div
+                            role="listbox"
+                            aria-label="Choose Character"
+                            className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl bg-stone-900/98 backdrop-blur-md border border-emerald-500/40 shadow-2xl p-1.5 space-y-1"
+                          >
+                            {HERO_OPTIONS.map((heroOpt) => {
+                              const active = selectedHero === heroOpt.id;
+                              return (
+                                <button
+                                  key={heroOpt.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={active}
+                                  onClick={() => {
+                                    setSelectedHero(heroOpt.id);
+                                    setOpenDropdown(null);
+                                  }}
+                                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer ${
+                                    active
+                                      ? 'bg-emerald-500 text-stone-950 font-semibold'
+                                      : 'text-stone-200 hover:bg-stone-800'
+                                  }`}
+                                >
+                                  <HeroPortrait hero={heroOpt.id} />
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-bold leading-tight truncate">
+                                      {heroOpt.name}
+                                    </div>
+                                    <div
+                                      className={`text-[11px] leading-tight truncate ${
+                                        active ? 'text-stone-900' : 'text-stone-400'
+                                      }`}
+                                    >
+                                      {heroOpt.perk}
+                                    </div>
+                                  </div>
+                                  {active && <Check className="w-4 h-4 text-stone-950 shrink-0" />}
+                                </button>
+                              );
+                            })}
                           </div>
-                        </button>
-                      );
-                    })}
-                  </div>
+                        )}
+                      </div>
 
-                  {/* Realm Selector */}
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {LEVELS.map((lvl, idx) => {
-                      const active = selectedStage === idx;
-                      const cleared = clearedStages.includes(idx);
-                      const bestRank = stageRanks[idx];
-                      return (
+                      {/* Places / Realm Dropdown */}
+                      <div className="relative">
+                        <span className="block text-[11px] font-semibold text-stone-300 mb-1">
+                          Place / Realm ({LEVELS.length})
+                        </span>
                         <button
-                          key={lvl.id}
                           type="button"
-                          onClick={() => setSelectedStage(idx)}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer ${
-                            active
-                              ? 'bg-amber-500 text-stone-950 font-semibold shadow-sm'
-                              : 'bg-stone-900/85 text-stone-200 border border-stone-700 hover:bg-stone-800'
+                          aria-haspopup="listbox"
+                          aria-expanded={openDropdown === 'realm'}
+                          aria-label={
+                            activeRealm
+                              ? `Realm: ${activeRealm.code} ${activeRealm.name}`
+                              : 'Choose Place'
+                          }
+                          onClick={() =>
+                            setOpenDropdown((prev) => (prev === 'realm' ? null : 'realm'))
+                          }
+                          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer ${
+                            openDropdown === 'realm'
+                              ? 'bg-stone-900 border border-amber-400/70 shadow-lg'
+                              : 'bg-stone-900/90 border border-stone-700 hover:border-stone-500 hover:bg-stone-800/90'
                           }`}
                         >
-                          <span>
-                            {lvl.code} · {lvl.name}
-                          </span>
-                          {bestRank ? (
-                            <span
-                              className={`font-mono-tabular font-extrabold ${
-                                active ? 'text-stone-950' : RANK_COLOR[bestRank]
-                              }`}
-                            >
-                              {bestRank}
-                            </span>
-                          ) : cleared ? (
-                            <Check
-                              className={`w-3.5 h-3.5 ${active ? 'text-stone-950' : 'text-emerald-400'}`}
-                              aria-label="Cleared"
-                            />
-                          ) : null}
+                          {activeRealm ? (
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono-tabular text-xs font-bold text-amber-300 shrink-0">
+                                  {activeRealm.code}
+                                </span>
+                                <span className="text-xs sm:text-sm font-bold text-stone-100 leading-tight truncate">
+                                  {activeRealm.name}
+                                </span>
+                                {activeRealmRank ? (
+                                  <span
+                                    className={`font-mono-tabular text-xs font-extrabold shrink-0 ${RANK_COLOR[activeRealmRank]}`}
+                                  >
+                                    {activeRealmRank}
+                                  </span>
+                                ) : activeRealmCleared ? (
+                                  <Check
+                                    className="w-3.5 h-3.5 text-emerald-400 shrink-0"
+                                    aria-label="Cleared"
+                                  />
+                                ) : null}
+                              </div>
+                              <div className="text-[11px] text-stone-400 leading-tight truncate mt-0.5">
+                                {activeRealm.subtitle}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <span
+                                className="w-7 h-7 shrink-0 rounded-md bg-stone-950/70 border border-stone-700/80 flex items-center justify-center text-stone-400"
+                                aria-hidden="true"
+                              >
+                                <MapPin className="w-4 h-4" />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs sm:text-sm font-semibold text-stone-300 leading-tight truncate">
+                                  Choose place
+                                </div>
+                                <div className="text-[11px] text-stone-400 leading-tight truncate">
+                                  {LEVELS.length} realms available
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                          <ChevronDown
+                            className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-150 ${
+                              openDropdown === 'realm' ? 'rotate-180 text-amber-300' : ''
+                            }`}
+                          />
                         </button>
-                      );
-                    })}
-                  </div>
+
+                        {openDropdown === 'realm' && (
+                          <div
+                            role="listbox"
+                            aria-label="Choose Realm"
+                            className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl bg-stone-900/98 backdrop-blur-md border border-amber-500/40 shadow-2xl p-1.5 space-y-1"
+                          >
+                            {LEVELS.map((lvl, idx) => {
+                              const active = selectedStage === idx;
+                              const cleared = clearedStages.includes(idx);
+                              const bestRank = stageRanks[idx];
+                              return (
+                                <button
+                                  key={lvl.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={active}
+                                  onClick={() => {
+                                    setSelectedStage(idx);
+                                    setOpenDropdown(null);
+                                  }}
+                                  className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-amber-400 cursor-pointer ${
+                                    active
+                                      ? 'bg-amber-500 text-stone-950 font-semibold'
+                                      : 'text-stone-200 hover:bg-stone-800'
+                                  }`}
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span
+                                        className={`font-mono-tabular text-xs font-bold shrink-0 ${
+                                          active ? 'text-stone-900' : 'text-amber-300'
+                                        }`}
+                                      >
+                                        {lvl.code}
+                                      </span>
+                                      <span className="text-xs font-bold leading-tight truncate">
+                                        {lvl.name}
+                                      </span>
+                                    </div>
+                                    <div
+                                      className={`text-[11px] leading-tight truncate mt-0.5 ${
+                                        active ? 'text-stone-900' : 'text-stone-400'
+                                      }`}
+                                    >
+                                      {lvl.subtitle}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {bestRank ? (
+                                      <span
+                                        className={`font-mono-tabular text-xs font-extrabold ${
+                                          active ? 'text-stone-950' : RANK_COLOR[bestRank]
+                                        }`}
+                                      >
+                                        {bestRank}
+                                      </span>
+                                    ) : cleared ? (
+                                      <Check
+                                        className={`w-3.5 h-3.5 ${
+                                          active ? 'text-stone-950' : 'text-emerald-400'
+                                        }`}
+                                        aria-label="Cleared"
+                                      />
+                                    ) : null}
+                                    {active && <Check className="w-4 h-4 text-stone-950" />}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => handleStart(selectedStage, selectedHero)}
-                      className="px-5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
+                      className={`px-5 py-2 rounded-lg font-bold text-sm sm:text-base transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-white cursor-pointer ${
+                        canStart
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-stone-950'
+                          : 'bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-600'
+                      }`}
                     >
                       Start Quest
                     </button>
@@ -1437,7 +1751,9 @@ export default function App() {
                       <span>{hud.muted ? 'Sound: Off' : 'Sound: On'}</span>
                     </button>
                     <span className="text-xs text-stone-300">
-                      Press Enter to begin · Look for ▼ pipes to enter vaults
+                      {canStart
+                        ? 'Press Enter to begin · Look for ▼ pipes to enter vaults'
+                        : 'Select both character and place to begin'}
                     </span>
                   </div>
                 </div>
@@ -1455,7 +1771,8 @@ export default function App() {
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
 
           {/* PAUSE OVERLAY */}
           {hud.gameState === 'PAUSED' && (
@@ -1623,7 +1940,7 @@ export default function App() {
                 <div className="mt-6 flex items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleStart(hud.stageIndex)}
+                    onClick={() => handleStart(hud.stageIndex, selectedHero ?? hud.hero)}
                     className="px-6 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm transition-colors cursor-pointer"
                   >
                     Play Again
@@ -1694,7 +2011,7 @@ export default function App() {
                 <div className="mt-6 flex items-center justify-center gap-3">
                   <button
                     type="button"
-                    onClick={() => handleStart(0)}
+                    onClick={() => handleStart(0, selectedHero ?? hud.hero)}
                     className="px-6 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm transition-colors cursor-pointer"
                   >
                     Play Again
@@ -1726,7 +2043,7 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setGuideOpen(false)}
+                    onClick={handleCloseGuide}
                     aria-label="Close Field Guide"
                     className="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors cursor-pointer"
                   >
@@ -1765,14 +2082,14 @@ export default function App() {
 
           {/* SETTINGS MODAL OVERLAY */}
           {settingsOpen && (
-            <div className="fixed inset-0 z-30 bg-stone-950/92 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6">
+            <div className="fixed inset-0 z-30 bg-stone-950/92 backdrop-blur-xs overflow-y-auto flex items-center justify-center p-4 sm:p-6">
               <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Game Settings"
-                className="w-full max-w-md bg-stone-900 border border-sky-500/40 rounded-xl p-5 shadow-2xl"
+                className="my-auto w-full max-w-md max-h-[88vh] flex flex-col bg-stone-900 border border-sky-500/40 rounded-xl p-5 shadow-2xl overscroll-contain"
               >
-                <div className="flex items-center justify-between border-b border-stone-800 pb-3">
+                <div className="flex shrink-0 items-center justify-between border-b border-stone-800 pb-3">
                   <div className="flex items-center gap-2">
                     <Settings className="w-5 h-5 text-sky-300" />
                     <div>
@@ -1786,10 +2103,7 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSettingsOpen(false);
-                      setConfirmResetRecords(false);
-                    }}
+                    onClick={handleCloseSettings}
                     aria-label="Close Settings"
                     className="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors cursor-pointer"
                   >
@@ -1797,7 +2111,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="mt-4 space-y-2.5 text-sm">
+                <div className="mt-4 space-y-2.5 text-sm overflow-y-auto pr-1">
                   <div className="flex items-center justify-between gap-3 rounded-lg bg-stone-950/70 border border-stone-800 p-3">
                     <div>
                       <div className="font-semibold text-stone-100">
@@ -1981,10 +2295,13 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Move Left"
-                onPointerDown={() => setTouchKey('left', true)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setTouchKey('left', true);
+                }}
                 onPointerUp={() => setTouchKey('left', false)}
-                onPointerLeave={() => setTouchKey('left', false)}
                 onPointerCancel={() => setTouchKey('left', false)}
+                onLostPointerCapture={() => setTouchKey('left', false)}
                 className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowLeft className="w-5 h-5" />
@@ -1992,10 +2309,13 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Crouch or Enter Pipe"
-                onPointerDown={() => setTouchKey('down', true)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setTouchKey('down', true);
+                }}
                 onPointerUp={() => setTouchKey('down', false)}
-                onPointerLeave={() => setTouchKey('down', false)}
                 onPointerCancel={() => setTouchKey('down', false)}
+                onLostPointerCapture={() => setTouchKey('down', false)}
                 className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowDown className="w-5 h-5" />
@@ -2003,10 +2323,13 @@ export default function App() {
               <button
                 type="button"
                 aria-label="Move Right"
-                onPointerDown={() => setTouchKey('right', true)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setTouchKey('right', true);
+                }}
                 onPointerUp={() => setTouchKey('right', false)}
-                onPointerLeave={() => setTouchKey('right', false)}
                 onPointerCancel={() => setTouchKey('right', false)}
+                onLostPointerCapture={() => setTouchKey('right', false)}
                 className="touch-none w-12 h-12 rounded-xl bg-stone-800 active:bg-stone-700 border border-stone-700 flex items-center justify-center text-stone-100"
               >
                 <ArrowRight className="w-5 h-5" />
@@ -2016,74 +2339,96 @@ export default function App() {
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onPointerDown={() => setTouchKey('run', true)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setTouchKey('run', true);
+                }}
                 onPointerUp={() => setTouchKey('run', false)}
-                onPointerLeave={() => setTouchKey('run', false)}
                 onPointerCancel={() => setTouchKey('run', false)}
+                onLostPointerCapture={() => setTouchKey('run', false)}
                 className="touch-none h-12 px-4 rounded-xl bg-orange-600 active:bg-orange-500 text-white font-bold text-sm"
               >
                 {hud.form === 'ROCKET'
                   ? 'Rocket'
-                  : hud.form === 'BLADE'
-                    ? 'Slash'
-                    : hud.form === 'NARSIL'
-                      ? 'Narsil'
-                      : hud.form === 'SILMARIL'
-                        ? 'Silmaril'
-                        : hud.form === 'RINGIL'
-                          ? 'Ringil'
-                          : hud.form === 'BOOMERANG'
-                            ? 'Hatchet'
-                            : hud.form === 'FROST_ORB'
-                              ? 'Frost'
-                              : hud.form === 'GROND'
-                                ? 'Grond'
-                                : hud.form === 'SPEAR'
-                                  ? 'Spear'
-                                  : hud.form === 'WIZARD_WHITE'
-                                    ? 'Staff'
-                                    : hud.form === 'BOW'
-                                      ? 'Bow'
-                                      : hud.form === 'HAMMER'
-                                        ? 'Hammer'
-                                  : hud.form === 'ISTARI'
-                                    ? hud.hero === 'LEGOLAS' ||
-                                      hud.hero === 'FARAMIR' ||
-                                      hud.hero === 'BARD'
-                                      ? 'Bow'
-                                      : hud.hero === 'GIMLI'
-                                        ? 'Axe'
-                                        : hud.hero === 'THORIN'
-                                          ? 'Hammer'
-                                          : hud.hero === 'ARAGORN' ||
-                                              hud.hero === 'BOROMIR' ||
-                                              hud.hero === 'EOWYN' ||
-                                              hud.hero === 'MERRY' ||
-                                              hud.hero === 'PIPPIN' ||
-                                              hud.hero === 'FINGOLFIN' ||
-                                              hud.hero === 'TURIN' ||
-                                              hud.hero === 'GLORFINDEL'
-                                            ? 'Blade'
-                                            : hud.hero === 'GANDALF'
-                                              ? 'Staff'
-                                              : hud.hero === 'GALADRIEL' ||
-                                                  hud.hero === 'FEANOR' ||
-                                                  hud.hero === 'LUTHIEN' ||
-                                                  hud.hero === 'EARENDIL' ||
-                                                  hud.hero === 'ELROND' ||
-                                                  hud.hero === 'BOMBADIL'
-                                                ? 'Light'
-                                                : hud.hero === 'SAM'
-                                                  ? 'Pan'
-                                                  : 'Sting'
-                                    : 'Action'}
+                  : hud.form === 'EAGLE'
+                    ? 'Swoop'
+                    : hud.form === 'MITHRIL'
+                      ? 'Bash'
+                      : hud.form === 'BLADE'
+                        ? 'Slash'
+                        : hud.form === 'NARSIL'
+                          ? 'Narsil'
+                          : hud.form === 'SILMARIL'
+                            ? 'Silmaril'
+                            : hud.form === 'RINGIL'
+                              ? 'Ringil'
+                              : hud.form === 'BOOMERANG'
+                                ? 'Hatchet'
+                                : hud.form === 'FROST_ORB'
+                                  ? 'Frost'
+                                  : hud.form === 'GROND'
+                                    ? 'Grond'
+                                    : hud.form === 'SPEAR'
+                                      ? 'Spear'
+                                      : hud.form === 'WIZARD_WHITE'
+                                        ? 'Staff'
+                                        : hud.form === 'BOW'
+                                          ? 'Bow'
+                                          : hud.form === 'HAMMER'
+                                            ? 'Hammer'
+                                            : hud.form === 'ISTARI'
+                                              ? hud.hero === 'LEGOLAS' ||
+                                                hud.hero === 'FARAMIR' ||
+                                                hud.hero === 'BARD'
+                                                ? 'Bow'
+                                                : hud.hero === 'GIMLI'
+                                                  ? 'Axe'
+                                                  : hud.hero === 'THORIN'
+                                                    ? 'Hammer'
+                                                    : hud.hero === 'ARAGORN' ||
+                                                        hud.hero === 'BOROMIR' ||
+                                                        hud.hero === 'EOWYN' ||
+                                                        hud.hero === 'MERRY' ||
+                                                        hud.hero === 'PIPPIN' ||
+                                                        hud.hero === 'FINGOLFIN' ||
+                                                        hud.hero === 'TURIN' ||
+                                                        hud.hero === 'GLORFINDEL'
+                                                      ? 'Blade'
+                                                      : hud.hero === 'GANDALF'
+                                                        ? 'Staff'
+                                                        : hud.hero === 'GALADRIEL' ||
+                                                            hud.hero === 'FEANOR' ||
+                                                            hud.hero === 'LUTHIEN' ||
+                                                            hud.hero === 'EARENDIL' ||
+                                                            hud.hero === 'ELROND' ||
+                                                            hud.hero === 'BOMBADIL'
+                                                          ? 'Light'
+                                                          : hud.hero === 'SAM'
+                                                            ? 'Pan'
+                                                            : 'Sting'
+                                              : hud.cloakSeconds > 0
+                                                ? 'Dash'
+                                                : hud.hornSeconds > 0
+                                                  ? 'Horn'
+                                                  : hud.beornSeconds > 0
+                                                    ? 'Roar'
+                                                    : hud.luthienSeconds > 0
+                                                      ? 'Song'
+                                                      : hud.palantirSeconds > 0
+                                                        ? 'Pulse'
+                                                        : hud.manweSeconds > 0
+                                                          ? 'Gale'
+                                                          : 'Strike'}
               </button>
               <button
                 type="button"
-                onPointerDown={() => setTouchKey('jump', true)}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  setTouchKey('jump', true);
+                }}
                 onPointerUp={() => setTouchKey('jump', false)}
-                onPointerLeave={() => setTouchKey('jump', false)}
                 onPointerCancel={() => setTouchKey('jump', false)}
+                onLostPointerCapture={() => setTouchKey('jump', false)}
                 className="touch-none h-12 px-5 rounded-xl bg-emerald-500 active:bg-emerald-400 text-stone-950 font-bold text-sm"
               >
                 Jump

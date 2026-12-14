@@ -286,6 +286,8 @@ export interface PlayerState {
   form: PowerUpForm;
   sizeBonus: number;
   ringTimer: number;
+  starEarendilTimer: number;
+  starMeteorCooldown: number;
   armorHits: number;
   mithrilMastery: number;
   airSpringAvailable: boolean;
@@ -319,6 +321,8 @@ export interface PlayerState {
   meleeGuard: number;
   cloakTimer: number;
   cloakDashReady: boolean;
+  cloakDashCooldown?: number;
+  relicActionCooldown?: number;
   palantirTimer: number;
   palantirZapCooldown: number;
   rohanTimer: number;
@@ -422,6 +426,9 @@ export interface ProjectileEntity {
   life: number;
   bounces: number;
   returnTimer?: number;
+  homing?: boolean;
+  pierceLeft?: number;
+  hitIds?: number[];
 }
 
 export interface CoinEntity {
@@ -603,6 +610,7 @@ export interface HudSnapshot {
   sizeBonus: number;
   hasRing: boolean;
   ringSeconds: number;
+  starEarendilSeconds: number;
   armorHits: number;
   mithrilMastery: number;
   showRunePreview: boolean;
