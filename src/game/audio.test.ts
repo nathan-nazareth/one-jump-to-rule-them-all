@@ -97,4 +97,57 @@ describe('SoundEngine in bare Node', () => {
     sound.stopMusic();
     vi.advanceTimersByTime(60_000);
   });
+
+  it('zeros SFX and music master gain immediately when muted or disabled', () => {
+    const gainSetCalls: Array<Array<[number, number]>> = [];
+    class FakeAudioContext {
+      currentTime = 1;
+      state = 'running';
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      createGain = () => {
+        const calls: Array<[number, number]> = [];
+        gainSetCalls.push(calls);
+        return {
+          connect: vi.fn(),
+          gain: {
+            setValueAtTime: (v: number, t: number) => calls.push([v, t]),
+            linearRampToValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+          },
+        };
+      };
+      createOscillator = () => ({
+        type: 'square',
+        frequency: {setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn()},
+        connect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+      });
+    }
+    const prevWindow = (globalThis as {window?: unknown}).window;
+    (globalThis as {window?: unknown}).window = {AudioContext: FakeAudioContext};
+    try {
+      const sound = new SoundEngine();
+      sound.setMuted(false);
+      sound.jump();
+      expect(gainSetCalls.length).toBeGreaterThanOrEqual(2);
+      const sfxMaster = gainSetCalls[0];
+      const musicMaster = gainSetCalls[1];
+
+      sound.setMuted(true);
+      expect(sfxMaster.at(-1)?.[0]).toBe(0);
+      expect(musicMaster.at(-1)?.[0]).toBe(0);
+
+      sound.setMuted(false);
+      expect(sfxMaster.at(-1)?.[0]).toBe(1);
+      expect(musicMaster.at(-1)?.[0]).toBe(1);
+
+      sound.setAudioPrefs(false, true);
+      expect(sfxMaster.at(-1)?.[0]).toBe(0);
+      expect(musicMaster.at(-1)?.[0]).toBe(1);
+    } finally {
+      (globalThis as {window?: unknown}).window = prevWindow;
+    }
+  });
 });

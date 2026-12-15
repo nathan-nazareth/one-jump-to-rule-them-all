@@ -767,9 +767,9 @@ export default function App() {
           engine.restartCurrentStage();
           return;
         }
-        if (st === 'GAME_OVER') {
+        if (st === 'GAME_OVER' || st === 'VICTORY') {
           e.preventDefault();
-          engine.startNewGame(hud.stageIndex, selectedHero ?? hud.hero);
+          engine.startNewGame(st === 'VICTORY' ? 0 : hud.stageIndex, selectedHero ?? hud.hero);
           return;
         }
       }
@@ -1776,8 +1776,8 @@ export default function App() {
 
           {/* PAUSE OVERLAY */}
           {hud.gameState === 'PAUSED' && (
-            <div className="absolute inset-0 bg-stone-950/80 backdrop-blur-xs flex items-center justify-center p-6">
-              <div className="w-full max-w-sm bg-stone-900 border border-stone-700 rounded-xl p-6 text-center shadow-xl">
+            <div className="absolute inset-0 bg-stone-950/80 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain">
+              <div className="my-auto w-full max-w-sm bg-stone-900 border border-stone-700 rounded-xl p-5 sm:p-6 text-center shadow-xl">
                 <h2 className="font-display text-2xl font-bold text-amber-300">Game Paused</h2>
                 <p className="mt-1 text-sm text-stone-400">
                   {hud.worldCode} · {hud.worldName}
@@ -1832,8 +1832,8 @@ export default function App() {
 
           {/* STAGE CLEAR OVERLAY */}
           {hud.gameState === 'STAGE_CLEAR' && (
-            <div className="absolute inset-0 bg-stone-950/80 backdrop-blur-xs flex items-center justify-center p-6">
-              <div className="w-full max-w-md bg-stone-900 border border-amber-500/40 rounded-xl p-6 text-center shadow-xl">
+            <div className="absolute inset-0 bg-stone-950/80 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain">
+              <div className="my-auto w-full max-w-md bg-stone-900 border border-amber-500/40 rounded-xl p-5 sm:p-6 text-center shadow-xl">
                 <div className="flex items-center justify-center gap-2 text-xs font-medium tracking-wide">
                   <span className="text-amber-400">
                     {REALM_CLEAR_META[hud.stageIndex]?.banner ?? 'Realm Cleared'}
@@ -1917,8 +1917,8 @@ export default function App() {
 
           {/* GAME OVER OVERLAY */}
           {hud.gameState === 'GAME_OVER' && (
-            <div className="absolute inset-0 bg-stone-950/88 backdrop-blur-xs flex items-center justify-center p-6">
-              <div className="w-full max-w-md bg-stone-900 border border-red-900/60 rounded-xl p-6 text-center shadow-xl">
+            <div className="absolute inset-0 bg-stone-950/88 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain">
+              <div className="my-auto w-full max-w-md bg-stone-900 border border-red-900/60 rounded-xl p-5 sm:p-6 text-center shadow-xl">
                 <h2 className="font-display text-3xl font-bold text-red-400">Journey Ended</h2>
                 <p className="mt-2 text-sm text-stone-300">
                   Shadow overtook the Fellowship in {hud.worldName}.
@@ -1959,8 +1959,8 @@ export default function App() {
 
           {/* VICTORY OVERLAY */}
           {hud.gameState === 'VICTORY' && (
-            <div className="absolute inset-0 bg-stone-950/88 backdrop-blur-xs flex items-center justify-center p-6">
-              <div className="w-full max-w-md bg-stone-900 border border-amber-500/50 rounded-xl p-6 text-center shadow-xl">
+            <div className="absolute inset-0 bg-stone-950/88 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain">
+              <div className="my-auto w-full max-w-md bg-stone-900 border border-amber-500/50 rounded-xl p-5 sm:p-6 text-center shadow-xl">
                 <div className="mx-auto w-11 h-11 rounded-xl bg-amber-500/15 flex items-center justify-center text-amber-300">
                   <Trophy className="w-6 h-6" />
                 </div>

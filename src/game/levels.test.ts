@@ -166,6 +166,27 @@ describe('LEVELS data integrity', () => {
           expect(coin.col).toBeLessThan(subWidth);
           expect(coin.row).toBeGreaterThanOrEqual(0);
           expect(coin.row).toBeLessThan(subHeight);
+          const subTile = level.subAreaTiles[coin.row][coin.col] as TileType;
+          expect(
+            isSolidTile(subTile),
+            `${level.code} subArea coin trapped inside solid tile at ${coin.col},${coin.row}`
+          ).toBe(false);
+        }
+      }
+      for (const enemy of level.enemies) {
+        const tile = level.tiles[enemy.row][enemy.col] as TileType;
+        if (!['SPIDER', 'UNGOLIANT_SPAWN', 'GIANT_SPIDER'].includes(enemy.kind)) {
+          expect(
+            isSolidTile(tile),
+            `${level.code} enemy ${enemy.kind} inside solid tile at ${enemy.col},${enemy.row}`
+          ).toBe(false);
+        }
+        if (enemy.kind === 'ARCHER') {
+          const below = level.tiles[enemy.row + 1]?.[enemy.col] as TileType | undefined;
+          expect(
+            below !== undefined && (isSolidTile(below) || isOneWayBridge(below)),
+            `${level.code} archer floating without ground at ${enemy.col},${enemy.row}`
+          ).toBe(true);
         }
       }
     }

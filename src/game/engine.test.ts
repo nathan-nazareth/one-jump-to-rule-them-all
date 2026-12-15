@@ -2164,4 +2164,177 @@ describe('GameEngine simulation (canvas stubbed)', () => {
 
     engine.destroy();
   });
+
+  it('unmutes audio prefs cleanly, routes sub-area coin drops to subCoins, rebounds lobbed weapons, and protects heavy foes and immunities from SAW_BLADE', () => {
+    const {engine, capture} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+
+    // 1. toggleMute restores audio when both settings prefs were off
+    engine.updateSettings({sfxEnabled: false, musicEnabled: false});
+    expect(capture.get()?.muted).toBe(true);
+    const mutedAfter = engine.toggleMute();
+    expect(mutedAfter).toBe(false);
+    expect(capture.get()?.muted).toBe(false);
+    expect(engine.getSettings().sfxEnabled).toBe(true);
+    expect(engine.getSettings().musicEnabled).toBe(true);
+
+    // 2. Sub-area coin drops push into subCoins rather than main-world coins
+    eng.inSubArea = true;
+    const mainCoinsBefore = eng.coins.length;
+    const subCoinsBefore = eng.subCoins.length;
+    eng.killCombo = 4;
+    eng.registerEnemyDefeatCombo(160, 220);
+    expect(eng.coins.length).toBe(mainCoinsBefore);
+    expect(eng.subCoins.length).toBe(subCoinsBefore + 3);
+    eng.inSubArea = false;
+
+    // 3. Lobbed PLAYER_AXE rebounds off solid stone wall instead of phasing through
+    eng.tiles[10][12] = TileType.STONE_STEP;
+    eng.tiles[11][12] = TileType.STONE_STEP;
+    eng.tiles[12][12] = TileType.STONE_STEP;
+    eng.projectiles = [
+      {
+        id: 11001,
+        kind: 'PLAYER_AXE',
+        x: 12 * TILE_SIZE - 2,
+        y: 11 * TILE_SIZE + 8,
+        vx: 260,
+        vy: 0,
+        radius: 9,
+        life: 2.0,
+        bounces: 0,
+      },
+    ];
+    stepper.run(2);
+    expect(eng.projectiles.length).toBe(1);
+    expect(eng.projectiles[0].vx).toBeLessThan(0);
+
+    // 4. SAW_BLADE decrements multi-HP OLOG_HAI by 1 instead of one-shotting, and spares BOMBADIL
+    const startLives = eng.lives;
+    engine.startNewGame(0, 'BOMBADIL');
+    stepper.run(2);
+    const olog = {
+      id: 11002,
+      kind: 'OLOG_HAI',
+      x: 200,
+      y: 200,
+      vx: 0,
+      vy: 0,
+      width: 44,
+      height: 56,
+      facing: -1,
+      alive: true,
+      squished: false,
+      squishTimer: 0,
+      shellMoving: false,
+      onGround: true,
+      animTime: 0,
+      homeX: 200,
+      homeY: 200,
+      actionTimer: 99,
+      hp: 4,
+      maxHp: 4,
+      hitFlashTimer: 0,
+    };
+    eng.player.x = 200;
+    eng.player.y = 200;
+    eng.enemies = [olog];
+    eng.hazards = [
+      {
+        id: 11003,
+        kind: 'SAW_BLADE',
+        x: 204,
+        y: 210,
+        width: 30,
+        height: 30,
+        vx: 0,
+        cycleOffset: 0,
+        animTime: 0,
+        activeFactor: 1,
+        warning: false,
+      },
+    ];
+    stepper.run(1);
+    expect(eng.player.dead).toBe(false);
+    expect(eng.lives).toBe(startLives);
+    expect(olog.alive).toBe(true);
+    expect(olog.hp).toBe(3);
+
+    // 5. Doriath MELIAN_GIRDLE goal sequence places player on row 12 terrace
+    engine.startNewGame(16, 'HOBBIT');
+    eng.goalSequenceActive = true;
+    eng.goalSequenceTimer = 0;
+    stepper.run(1);
+    expect(eng.player.y).toBeCloseTo(12 * TILE_SIZE - eng.player.height, 2);
+
+    engine.destroy();
+  });
+
+  it('preserves Rocket Mk III velocity and mid-boost air charges, crumbles sub-area bridges, caps floatingTexts, differentiates early enemy scores, carries phialLevel across stages, and sizes checkpoint Halfling heals cleanly', () => {
+    const {engine} = boot(0);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = engine as any;
+
+    // 1. Rocket Mk III retains boosted surge speed (575 px/s) and does not reset rocketAirLeft mid-boost on ground
+    eng.player.form = 'ROCKET';
+    eng.player.rocketLevel = 3;
+    eng.player.rocketAirLeft = 1;
+    eng.player.rocketTimer = 0.25;
+    eng.player.facing = 1;
+    eng.player.onGround = true;
+    stepper.run(1);
+    expect(eng.player.vx).toBe(575);
+    expect(eng.player.rocketAirLeft).toBe(1);
+
+    // 2. Sub-area CRUMBLE_BRIDGE shakes, disappears, and respawns cleanly on subTiles
+    eng.subTiles = Array.from({length: 15}, () => Array(30).fill(TileType.EMPTY));
+    eng.subTiles[11][8] = TileType.CRUMBLE_BRIDGE;
+    eng.inSubArea = true;
+    eng.player.rocketTimer = 0;
+    eng.player.vx = 0;
+    eng.player.vy = 20;
+    eng.player.x = 8 * TILE_SIZE + 2;
+    eng.player.y = 11 * TILE_SIZE - eng.player.height + 1;
+    eng.player.onGround = false;
+    stepper.run(1);
+    expect(eng.crumblingTiles.has('S:8,11')).toBe(true);
+    stepper.run(30); // > 0.45s shake timer
+    expect(eng.subTiles[11][8]).toBe(TileType.EMPTY);
+    eng.updateCrumblingTiles(3.0);
+    expect(eng.subTiles[11][8]).toBe(TileType.CRUMBLE_BRIDGE);
+    eng.inSubArea = false;
+
+    // 3. floatingTexts stays bounded at <= 80
+    for (let i = 0; i < 120; i++) {
+      eng.spawnFloatingLabel(100 + i, 100, `+${i}`);
+    }
+    expect(eng.floatingTexts.length).toBe(80);
+
+    // 4. Distinct impact scores for early enemies
+    expect(eng.enemyImpactScore('SPIDER')).toBe(150);
+    expect(eng.enemyImpactScore('URUK')).toBe(200);
+    expect(eng.enemyImpactScore('URUK_SHELL')).toBe(250);
+    expect(eng.enemyImpactScore('NAZGUL_BAT')).toBe(300);
+    expect(eng.enemyImpactScore('WARG_RIDER')).toBe(350);
+
+    // 5. Checkpoint Halfling heal applies normal dimensions including sizeBonus
+    eng.player.form = 'HALFLING';
+    eng.player.sizeBonus = 1;
+    eng.player.height = 28;
+    eng.player.y = 13 * TILE_SIZE - 28;
+    eng.checkpoint.activated = false;
+    eng.player.x = eng.checkpoint.x + 2;
+    stepper.run(1);
+    expect(eng.player.form).toBe('LEMBAS');
+    expect(eng.player.width).toBe(28);
+    expect(eng.player.height).toBe(54);
+
+    // 6. phialLevel persists across nextStage()
+    eng.player.phialLevel = 3;
+    engine.nextStage();
+    expect(eng.player.phialLevel).toBe(3);
+
+    engine.destroy();
+  });
 });

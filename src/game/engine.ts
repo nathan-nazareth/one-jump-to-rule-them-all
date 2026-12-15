@@ -147,7 +147,7 @@ export class GameEngine {
   private multiCoinCounts = new Map<string, number>();
   private crumblingTiles = new Map<
     string,
-    { col: number; row: number; state: 'SHAKING' | 'GONE'; timer: number }
+    { col: number; row: number; state: 'SHAKING' | 'GONE'; timer: number; inSubArea: boolean }
   >();
   private score = 0;
   private highScore = 0;
@@ -323,6 +323,17 @@ export class GameEngine {
   }
 
   public toggleMute(): boolean {
+    if (this.sound.isMuted() && !this.settings.sfxEnabled && !this.settings.musicEnabled) {
+      this.settings = { ...this.settings, sfxEnabled: true, musicEnabled: true };
+      saveGameSettings(this.settings);
+      this.sound.setAudioPrefs(true, true, false);
+      this.sound.setMuted(false, this.gameState === 'PLAYING');
+      if (this.gameState === 'PLAYING') {
+        this.sound.startMusic(this.player?.ringTimer > 0 ? 'RING' : this.level.biome);
+      }
+      this.emitHud(true);
+      return false;
+    }
     const muted = this.sound.toggleMute(this.gameState === 'PLAYING');
     this.emitHud(true);
     return muted;
@@ -397,6 +408,7 @@ export class GameEngine {
         frostLevel: this.player.frostLevel,
         grondLevel: this.player.grondLevel,
         athelasWard: this.player.athelasWard,
+        phialLevel: this.player.phialLevel,
       };
       this.loadStage(this.stageIndex + 1, carryForm, true, carryStacks);
       this.gameState = 'PLAYING';
@@ -472,6 +484,7 @@ export class GameEngine {
       frostLevel?: number;
       grondLevel?: number;
       athelasWard?: number;
+      phialLevel?: number;
     }
   ): void {
     this.stageIndex = index;
@@ -593,6 +606,7 @@ export class GameEngine {
     const boomerangLevel = carryStacks?.boomerangLevel ?? 1;
     const frostLevel = carryStacks?.frostLevel ?? 1;
     const grondLevel = carryStacks?.grondLevel ?? 1;
+    const phialLevel = carryStacks?.phialLevel ?? 1;
     const athelasWard =
       carryStacks?.athelasWard ??
       (this.selectedHero === 'ARAGORN' ||
@@ -649,7 +663,7 @@ export class GameEngine {
           : this.selectedHero === 'EARENDIL' || this.selectedHero === 'ELROND'
             ? 6
             : 0,
-      phialLevel: 1,
+      phialLevel,
       phialWispCooldown: 0,
       wizardLevel,
       bowLevel,
@@ -1002,6 +1016,13 @@ export class GameEngine {
     return this.inSubArea && this.subTiles ? this.subTiles : this.tiles;
   }
 
+  private pushFloatingText(ft: FloatingText): void {
+    this.floatingTexts.push(ft);
+    if (this.floatingTexts.length > 80) {
+      this.floatingTexts.splice(0, this.floatingTexts.length - 80);
+    }
+  }
+
   private spawnFloatingLabel(
     x: number,
     y: number,
@@ -1010,7 +1031,7 @@ export class GameEngine {
     life = 0.9,
     vy = -46
   ): void {
-    this.floatingTexts.push({
+    this.pushFloatingText({
       x,
       y,
       vy,
@@ -1032,7 +1053,7 @@ export class GameEngine {
       }
     }
     if (x !== undefined && y !== undefined) {
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x,
         y,
         vy: -52,
@@ -1292,6 +1313,7 @@ export class GameEngine {
             frostLevel: this.player.frostLevel,
             grondLevel: this.player.grondLevel,
             athelasWard: this.player.athelasWard,
+            phialLevel: this.player.phialLevel,
           };
           this.loadStage(warpStage, carryForm, true, carryStacks);
           this.sound.startMusic(this.level.biome);
@@ -1400,8 +1422,8 @@ export class GameEngine {
       if (this.player.form === 'HALFLING') {
         this.player.form = 'LEMBAS';
         if (this.player.giantTimer <= 0) {
-          this.player.y -= 18;
-          this.player.height = 46;
+          const dims = this.getNormalDimensions('LEMBAS', this.player.sizeBonus);
+          this.applyPlayerDimensions(dims.width, dims.height);
         }
         this.addScore(350, this.checkpoint.x + 16, this.checkpoint.y - 22, '#4ade80', 'WAYSTONE HEAL!');
         this.spawnParticles(this.player.x + this.player.width / 2, this.player.y + 18, '#4ade80', 12, 130, false);
@@ -1497,7 +1519,7 @@ export class GameEngine {
           return;
         } else if (this.sauronWarnTimer <= 0) {
           this.sauronWarnTimer = 1.6;
-          this.floatingTexts.push({
+          this.pushFloatingText({
             x: this.player.x + this.player.width / 2,
             y: this.player.y - 16,
             vy: -42,
@@ -1672,7 +1694,7 @@ export class GameEngine {
         this.triggerShake(11, 0.45);
         this.pushParticles(createFireworkBurst(sx, sy));
         this.spawnParticles(sx, sy, '#fb923c', 18, 220, true);
-        this.floatingTexts.push({
+        this.pushFloatingText({
           x: sx,
           y: sy - 20,
           vy: -40,
@@ -1824,7 +1846,7 @@ export class GameEngine {
           this.triggerShake(13, 0.55);
           this.pushParticles(createFireworkBurst(gx + 124, 11 * TILE_SIZE));
           this.spawnParticles(gx + 124, 12 * TILE_SIZE, '#fbbf24', 22, 240, true);
-          this.floatingTexts.push({
+          this.pushFloatingText({
             x: gx + 124,
             y: 9 * TILE_SIZE,
             vy: -45,
@@ -1851,14 +1873,15 @@ export class GameEngine {
       if (t < 0.75) {
         p.x = gx - 14;
         p.y =
-          (gKind === 'HELMS_HORN' ||
-          gKind === 'ROHAN_BEACON' ||
-          gKind === 'SHELOB_LAIR' ||
-          gKind === 'MELIAN_GIRDLE' ||
-          gKind === 'GONDOLIN_FOUNTAIN' ||
-          gKind === 'FINGOLFIN_DUEL'
-            ? 11
-            : 10) *
+          (gKind === 'MELIAN_GIRDLE'
+            ? 12
+            : gKind === 'HELMS_HORN' ||
+                gKind === 'ROHAN_BEACON' ||
+                gKind === 'SHELOB_LAIR' ||
+                gKind === 'GONDOLIN_FOUNTAIN' ||
+                gKind === 'FINGOLFIN_DUEL'
+              ? 11
+              : 10) *
             TILE_SIZE -
           p.height;
         if (t >= 0.25 && !this.goalPhaseFlag) {
@@ -1932,7 +1955,7 @@ export class GameEngine {
         this.triggerShake(13, 0.55);
         this.pushParticles(createFireworkBurst(gx + 16, 8 * TILE_SIZE));
         this.spawnParticles(gx + 16, 9 * TILE_SIZE, '#fef08a', 26, 250, true);
-        this.floatingTexts.push({
+        this.pushFloatingText({
           x: gx + 16,
           y: 7.5 * TILE_SIZE,
           vy: -45,
@@ -1998,30 +2021,39 @@ export class GameEngine {
 
   private updateCrumblingTiles(dt: number): void {
     for (const [key, entry] of this.crumblingTiles.entries()) {
+      const grid = entry.inSubArea ? this.subTiles : this.tiles;
+      if (!grid || !grid[entry.row]) {
+        this.crumblingTiles.delete(key);
+        continue;
+      }
       entry.timer -= dt;
       if (entry.state === 'SHAKING' && entry.timer <= 0) {
-        this.tiles[entry.row][entry.col] = TileType.EMPTY;
+        grid[entry.row][entry.col] = TileType.EMPTY;
         this.sound.brickBreak();
-        this.spawnParticles(
-          entry.col * TILE_SIZE + 16,
-          entry.row * TILE_SIZE + 8,
-          this.level.biome === 'MORIA' ? '#64748b' : '#b45309',
-          7,
-          120,
-          true
-        );
+        if (entry.inSubArea === this.inSubArea) {
+          this.spawnParticles(
+            entry.col * TILE_SIZE + 16,
+            entry.row * TILE_SIZE + 8,
+            this.level.biome === 'MORIA' ? '#64748b' : '#b45309',
+            7,
+            120,
+            true
+          );
+        }
         entry.state = 'GONE';
         entry.timer = 2.8;
       } else if (entry.state === 'GONE' && entry.timer <= 0) {
-        this.tiles[entry.row][entry.col] = TileType.CRUMBLE_BRIDGE;
-        this.spawnParticles(
-          entry.col * TILE_SIZE + 16,
-          entry.row * TILE_SIZE + 8,
-          '#e2e8f0',
-          4,
-          60,
-          false
-        );
+        grid[entry.row][entry.col] = TileType.CRUMBLE_BRIDGE;
+        if (entry.inSubArea === this.inSubArea) {
+          this.spawnParticles(
+            entry.col * TILE_SIZE + 16,
+            entry.row * TILE_SIZE + 8,
+            '#e2e8f0',
+            4,
+            60,
+            false
+          );
+        }
         this.crumblingTiles.delete(key);
       }
     }
@@ -2267,7 +2299,9 @@ export class GameEngine {
               this.damageBoss(target, 1, dir, 'RADAGAST!');
             }
           } else if (target.hp > 1) {
-            this.damageHeavyEnemy(target, 1, dir, 'STAR');
+            if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+              this.damageHeavyEnemy(target, 1, dir, 'STAR');
+            }
           } else {
             this.defeatEnemyByImpact(target, dir, 'STAR');
           }
@@ -2421,7 +2455,9 @@ export class GameEngine {
                 this.damageBoss(target, 1, dir, 'FORESIGHT!');
               }
             } else if (target.hp > 1) {
-              this.damageHeavyEnemy(target, 1, dir, 'STAR');
+              if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+                this.damageHeavyEnemy(target, 1, dir, 'STAR');
+              }
             } else {
               this.defeatEnemyByImpact(target, dir, 'STAR');
             }
@@ -2501,7 +2537,9 @@ export class GameEngine {
               this.damageBoss(target, 2, dir, 'EVENSTAR!');
             }
           } else if (target.hp > 2) {
-            this.damageHeavyEnemy(target, 2, dir, 'STAR');
+            if (!(target.hitFlashTimer && target.hitFlashTimer > 0)) {
+              this.damageHeavyEnemy(target, 2, dir, 'STAR');
+            }
           } else {
             this.defeatEnemyByImpact(target, dir, 'STAR', 300);
           }
@@ -3650,7 +3688,7 @@ export class GameEngine {
     // Rocket active surge physics vs normal movement
     if (p.rocketTimer > 0) {
       p.rocketTimer = Math.max(0, p.rocketTimer - dt);
-      p.vx = p.facing * 485;
+      p.vx = p.facing * (485 + (p.rocketLevel - 1) * 45);
       p.vy = Math.min(p.vy, 15);
       p.animTime += dt * 2;
       if (Math.random() < 0.85) {
@@ -3726,8 +3764,10 @@ export class GameEngine {
       p.airSpringsLeft =
         this.selectedHero === 'MERRY' || this.selectedHero === 'EARENDIL' ? 1 : 0;
       p.airSpringAvailable = p.airSpringsLeft > 0;
-      p.rocketAirLeft = p.form === 'ROCKET' ? p.rocketLevel : 0;
-      p.rocketAirAvailable = p.rocketAirLeft > 0;
+      if (p.rocketTimer <= 0) {
+        p.rocketAirLeft = p.form === 'ROCKET' ? p.rocketLevel : 0;
+        p.rocketAirAvailable = p.rocketAirLeft > 0;
+      }
       p.eagleFlaps = p.form === 'EAGLE' ? p.maxEagleFlaps : 0;
     } else {
       p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
@@ -4175,14 +4215,15 @@ export class GameEngine {
               p.vy = 0;
               p.onGround = true;
               p.slamming = false;
-              if (!this.inSubArea && t === TileType.CRUMBLE_BRIDGE) {
-                const key = `${c},${botRow}`;
+              if (t === TileType.CRUMBLE_BRIDGE) {
+                const key = `${this.inSubArea ? 'S' : 'M'}:${c},${botRow}`;
                 if (!this.crumblingTiles.has(key)) {
                   this.crumblingTiles.set(key, {
                     col: c,
                     row: botRow,
                     state: 'SHAKING',
                     timer: 0.45,
+                    inSubArea: this.inSubArea,
                   });
                 }
               }
@@ -5965,11 +6006,20 @@ export class GameEngine {
             pr.vx = -pr.vx;
             this.spawnParticles(pr.x, pr.y, '#fbbf24', 5, 95, false);
           } else if (
-            pr.kind !== 'PLAYER_AXE' &&
-            pr.kind !== 'PLAYER_PAN' &&
-            pr.kind !== 'PLAYER_HAMMER' &&
-            pr.kind !== 'PLAYER_GROND'
+            pr.kind === 'PLAYER_AXE' ||
+            pr.kind === 'PLAYER_PAN' ||
+            pr.kind === 'PLAYER_HAMMER'
           ) {
+            const reboundDir = pr.vx >= 0 ? -1 : 1;
+            pr.vx = reboundDir * Math.max(95, Math.abs(pr.vx) * 0.65);
+            pr.x += reboundDir * 4;
+            pr.bounces++;
+            this.spawnParticles(pr.x, pr.y, '#cbd5e1', 5, 95, false);
+            if (pr.bounces > 2) {
+              this.projectiles.splice(i, 1);
+              continue;
+            }
+          } else if (pr.kind !== 'PLAYER_GROND') {
             this.spawnParticles(
               pr.x,
               pr.y,
@@ -6076,7 +6126,9 @@ export class GameEngine {
                       this.damageBoss(chain, 1, Math.sign(pr.vx) || 1, 'CHAIN!');
                     }
                   } else if (chain.hp > 1) {
-                    this.damageHeavyEnemy(chain, 1, Math.sign(pr.vx) || 1, 'FIRE');
+                    if (!(chain.hitFlashTimer && chain.hitFlashTimer > 0)) {
+                      this.damageHeavyEnemy(chain, 1, Math.sign(pr.vx) || 1, 'FIRE');
+                    }
                   } else {
                     this.defeatEnemyByImpact(chain, Math.sign(pr.vx) || 1, 'FIRE');
                   }
@@ -6101,7 +6153,8 @@ export class GameEngine {
                 this.addScore(100, e.x + e.width / 2, e.y - 8, '#67e8f9', 'FROZEN!');
               } else {
                 this.defeatEnemyByImpact(e, Math.sign(pr.vx) || 1, 'SLAM');
-                this.coins.push({
+                const targetCoins = this.inSubArea ? this.subCoins : this.coins;
+                targetCoins.push({
                   id: this.nextEntityId++,
                   x: e.x + e.width / 2 - 12,
                   y: e.y,
@@ -6390,7 +6443,9 @@ export class GameEngine {
             this.damageBoss(oe, 1, dir, 'GROND BLAST!');
           }
         } else if (oe.hp > 2) {
-          this.damageHeavyEnemy(oe, 2, dir, 'SLAM');
+          if (!(oe.hitFlashTimer && oe.hitFlashTimer > 0)) {
+            this.damageHeavyEnemy(oe, 2, dir, 'SLAM');
+          }
         } else {
           this.defeatEnemyByImpact(oe, dir, 'SLAM');
         }
@@ -6402,7 +6457,7 @@ export class GameEngine {
     if (this.inSubArea) return;
     const grid = this.activeGrid();
     const p = this.player;
-    const eDt = p.phialTimer > 0 ? dt * 0.54 : dt;
+    const eDt = p.phialTimer > 0 || p.luthienTimer > 0 ? dt * 0.54 : dt;
     const isHobbitHero =
       this.selectedHero === 'HOBBIT' ||
       this.selectedHero === 'SAM' ||
@@ -6578,7 +6633,8 @@ export class GameEngine {
                 break;
               } else {
                 this.defeatEnemyByImpact(other, iceDir, 'SLAM');
-                this.coins.push({
+                const targetCoins = this.inSubArea ? this.subCoins : this.coins;
+                targetCoins.push({
                   id: this.nextEntityId++,
                   x: other.x + other.width / 2 - 12,
                   y: other.y,
@@ -6945,8 +7001,8 @@ export class GameEngine {
           if (e.patrolMin !== undefined && e.x < e.patrolMin) {
             e.x = e.patrolMin;
             e.vx = Math.abs(e.vx);
-          } else if (e.patrolMax !== undefined && e.x > e.patrolMax) {
-            e.x = e.patrolMax;
+          } else if (e.patrolMax !== undefined && e.x + e.width > e.patrolMax) {
+            e.x = e.patrolMax - e.width;
             e.vx = -Math.abs(e.vx);
           }
         }
@@ -7691,6 +7747,7 @@ export class GameEngine {
           if (
             !p.dead &&
             p.ringTimer <= 0 &&
+            p.starEarendilTimer <= 0 &&
             p.giantTimer <= 0 &&
             p.cloakTimer <= 0 &&
             p.slashTimer <= 0 &&
@@ -7739,6 +7796,7 @@ export class GameEngine {
           if (
             !p.dead &&
             p.ringTimer <= 0 &&
+            p.starEarendilTimer <= 0 &&
             p.invulnTimer <= 0 &&
             p.x + p.width > h.x + 6 &&
             p.x < h.x + h.width - 6 &&
@@ -7777,6 +7835,9 @@ export class GameEngine {
           p.starEarendilTimer <= 0 &&
           p.giantTimer <= 0 &&
           p.cloakTimer <= 0 &&
+          p.slashTimer <= 0 &&
+          p.bombadilTimer <= 0 &&
+          this.selectedHero !== 'BOMBADIL' &&
           p.invulnTimer <= 0
         ) {
           if (
@@ -7810,7 +7871,7 @@ export class GameEngine {
               if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
                 this.damageBoss(e, 1, hitDir, 'SAWED!', 'SLASH');
               }
-            } else if (e.kind === 'TROLL' && e.hp > 1) {
+            } else if (e.hp > 1) {
               if (!(e.hitFlashTimer && e.hitFlashTimer > 0)) {
                 this.damageHeavyEnemy(e, 1, hitDir, 'SLASH');
               }
@@ -7897,8 +7958,9 @@ export class GameEngine {
     if (this.killCombo === 5 || this.killCombo === 8) {
       this.sound.comboMilestone();
       this.player.cloakDashReady = true;
+      const targetCoins = this.inSubArea ? this.subCoins : this.coins;
       for (const vx of [-125, 0, 125]) {
-        this.coins.push({
+        targetCoins.push({
           id: this.nextEntityId++,
           x: x - 16,
           y: Math.min(y, VIEW_HEIGHT - 80),
@@ -7962,7 +8024,7 @@ export class GameEngine {
       }
       this.triggerShake(10, 0.36);
       this.hitStopTimer = Math.max(this.hitStopTimer, 0.065);
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x: e.x + e.width / 2,
         y: e.y - 18,
         vy: -48,
@@ -8199,11 +8261,20 @@ export class GameEngine {
     switch (kind) {
       case 'GOBLIN':
         return 100;
+      case 'SPIDER':
+        return 150;
       case 'CREBAIN':
+      case 'URUK':
+      case 'LAVA_SPARK':
         return 200;
       case 'CORSAIR':
+      case 'URUK_SHELL':
+      case 'ARCHER':
         return 250;
+      case 'NAZGUL_BAT':
+        return 300;
       case 'HARADRIM':
+      case 'WARG_RIDER':
         return 350;
       case 'BOMBER_ORC':
         return 400;
@@ -8321,8 +8392,9 @@ export class GameEngine {
         '#fbbf24'
       );
       this.pushParticles(createEnemyDefeatParticles(e, method, dir));
+      const targetCoins = this.inSubArea ? this.subCoins : this.coins;
       for (const vx of [-110, 0, 110]) {
-        this.coins.push({
+        targetCoins.push({
           id: this.nextEntityId++,
           x: e.x + e.width / 2 - 14,
           y: e.y + 8,
@@ -8598,7 +8670,7 @@ export class GameEngine {
       this.triggerShake(6, 0.2);
       this.damageFlashTimer = 0.16;
       this.spawnParticles(p.x + p.width / 2, p.y + p.height / 2, '#7dd3fc', 12, 150, false);
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x: p.x + p.width / 2,
         y: p.y - 10,
         vy: -42,
@@ -8618,7 +8690,7 @@ export class GameEngine {
       this.triggerShake(6, 0.22);
       this.damageFlashTimer = 0.16;
       this.spawnParticles(p.x + p.width / 2, p.y + p.height / 2, '#34d399', 14, 150, false);
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x: p.x + p.width / 2,
         y: p.y - 10,
         vy: -42,
@@ -8641,7 +8713,7 @@ export class GameEngine {
       if (p.armorHits <= 0) {
         p.form = 'LEMBAS';
       }
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x: p.x + p.width / 2,
         y: p.y - 10,
         vy: -42,
@@ -8666,7 +8738,7 @@ export class GameEngine {
       this.sound.hurt();
       this.triggerShake(7.5, 0.24);
       this.damageFlashTimer = 0.2;
-      this.floatingTexts.push({
+      this.pushFloatingText({
         x: p.x + p.width / 2,
         y: p.y - 10,
         vy: -42,
@@ -8742,7 +8814,7 @@ export class GameEngine {
     this.sound.floodWave();
     this.sound.death(0.2);
     this.pushParticles(createWaterSplashParticles(cx, cy));
-    this.floatingTexts.push({
+    this.pushFloatingText({
       x: cx,
       y: cy - 16,
       vy: -44,
@@ -8771,7 +8843,7 @@ export class GameEngine {
     this.damageFlashTimer = 0.48;
     this.hitStopTimer = 0.08;
     this.pushParticles(createFireExplosionParticles(cx, cy, 1.55));
-    this.floatingTexts.push({
+    this.pushFloatingText({
       x: cx,
       y: cy - 16,
       vy: -56,
@@ -8805,8 +8877,10 @@ export class GameEngine {
     }
 
     const crumbleShakeTiles = new Set<string>();
-    for (const [k, entry] of this.crumblingTiles.entries()) {
-      if (entry.state === 'SHAKING') crumbleShakeTiles.add(k);
+    for (const entry of this.crumblingTiles.values()) {
+      if (entry.state === 'SHAKING' && entry.inSubArea === this.inSubArea) {
+        crumbleShakeTiles.add(`${entry.col},${entry.row}`);
+      }
     }
 
     const pipeWarpLabels: Array<{ x: number; y: number; label: string }> = [];

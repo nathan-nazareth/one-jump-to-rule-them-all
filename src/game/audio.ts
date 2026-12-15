@@ -284,6 +284,8 @@ const SOUND_MUTED_KEY = 'fellowship_bros_muted';
 
 export class SoundEngine {
   private ctx: AudioContext | null = null;
+  private sfxMasterGain: GainNode | null = null;
+  private musicMasterGain: GainNode | null = null;
   private muted = false;
   private sfxEnabled = true;
   private musicEnabled = true;
@@ -303,9 +305,21 @@ export class SoundEngine {
     return this.muted || (!this.sfxEnabled && !this.musicEnabled);
   }
 
+  private syncMasterGains(): void {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.sfxMasterGain) {
+      this.sfxMasterGain.gain.setValueAtTime(this.muted || !this.sfxEnabled ? 0 : 1, t);
+    }
+    if (this.musicMasterGain) {
+      this.musicMasterGain.gain.setValueAtTime(this.muted || !this.musicEnabled ? 0 : 1, t);
+    }
+  }
+
   public setAudioPrefs(sfxEnabled: boolean, musicEnabled: boolean, resumeMusic = true): void {
     this.sfxEnabled = sfxEnabled;
     this.musicEnabled = musicEnabled;
+    this.syncMasterGains();
     if (!musicEnabled) {
       this.stopMusic();
     } else if (resumeMusic && !this.muted && this.currentTheme) {
@@ -317,6 +331,7 @@ export class SoundEngine {
 
   public setMuted(muted: boolean, resumeMusic = true): void {
     this.muted = muted;
+    this.syncMasterGains();
     try {
       localStorage.setItem(SOUND_MUTED_KEY, muted ? '1' : '0');
     } catch {
@@ -350,6 +365,15 @@ export class SoundEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
+    if (!this.sfxMasterGain && typeof this.ctx.createGain === 'function') {
+      this.sfxMasterGain = this.ctx.createGain();
+      this.sfxMasterGain.connect(this.ctx.destination);
+    }
+    if (!this.musicMasterGain && typeof this.ctx.createGain === 'function') {
+      this.musicMasterGain = this.ctx.createGain();
+      this.musicMasterGain.connect(this.ctx.destination);
+    }
+    this.syncMasterGains();
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
@@ -384,7 +408,7 @@ export class SoundEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect((isMusic ? this.musicMasterGain : this.sfxMasterGain) ?? ctx.destination);
 
     osc.start(now);
     osc.stop(now + duration + 0.02);
@@ -415,7 +439,7 @@ export class SoundEngine {
 
     noise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.sfxMasterGain ?? ctx.destination);
 
     noise.start();
   }

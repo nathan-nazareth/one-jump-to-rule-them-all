@@ -6417,7 +6417,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
         ctx.fillText('CAST THE RING!', gx + 16, brinkY - 40 + Math.sin(time * 4) * 2);
       }
     } else if (gKind === 'RIVENDELL_SHARDS') {
-      const terraceY = 12 * TILE_SIZE;
+      const terraceY = 10 * TILE_SIZE;
       const archX = level.castleX;
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(archX - 4, terraceY - 104, 72, 104);
@@ -6434,7 +6434,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
         ctx.fillText('REFORGE SHARDS!', gx + 16, terraceY - 52 + Math.sin(time * 4) * 2);
       }
     } else if (gKind === 'FANGORN_AWAKEN') {
-      const floorY = 12 * TILE_SIZE;
+      const floorY = 10 * TILE_SIZE;
       ctx.fillStyle = '#3f2e21';
       ctx.fillRect(gx + 4, floorY - 68, 24, 68);
       ctx.fillStyle = '#15803d';
@@ -6451,7 +6451,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: RenderContextSt
         ctx.fillText('ROUSE TREEBEARD!', gx + 16, floorY - 106 + Math.sin(time * 4) * 2);
       }
     } else if (gKind === 'ROHAN_BEACON') {
-      const floorY = 12 * TILE_SIZE;
+      const floorY = 11 * TILE_SIZE;
       const archX = level.castleX;
       ctx.fillStyle = '#78350f';
       ctx.fillRect(archX, floorY - 96, 68, 96);

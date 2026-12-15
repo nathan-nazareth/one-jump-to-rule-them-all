@@ -192,7 +192,7 @@ function buildShireLevel(): LevelDefinition {
   const subAreaCoins: Array<{ col: number; row: number }> = [];
   for (let c = 6; c <= 14; c++) {
     subAreaCoins.push({ col: c, row: 8 });
-    if (c % 2 === 0) subAreaCoins.push({ col: c, row: 6 });
+    if (c % 2 === 0) subAreaCoins.push({ col: c, row: c === 12 ? 5 : 6 });
   }
 
   return {
@@ -1147,7 +1147,7 @@ function buildIsengardLevel(): LevelDefinition {
       { kind: 'ARCHER', col: 28, row: 8, patrolCols: [25, 30] },
       { kind: 'GOBLIN', col: 28, row: 12 },
       { kind: 'WARG_RIDER', col: 32, row: 12, patrolCols: [25, 38] },
-      { kind: 'URUK_BERSERKER', col: 36, row: 12, patrolCols: [32, 46] },
+      { kind: 'URUK_BERSERKER', col: 38, row: 12, patrolCols: [37, 46] },
       { kind: 'STONE_TROLL', col: 42, row: 12, patrolCols: [36, 48] },
       { kind: 'GOBLIN', col: 40, row: 12 },
       { kind: 'URUK', col: 45, row: 12 },
@@ -2402,7 +2402,7 @@ function buildCirithUngolLevel(): LevelDefinition {
       { kind: 'SPIDER', col: 118, row: 10 },
       { kind: 'EASTERLING', col: 121, row: 12, patrolCols: [117, 127] },
       { kind: 'CORSAIR', col: 124, row: 12, patrolCols: [120, 130] },
-      { kind: 'ARCHER', col: 123, row: 8, patrolCols: [121, 127] },
+      { kind: 'ARCHER', col: 123, row: 12, patrolCols: [120, 127] },
       { kind: 'OLOG_HAI', col: 126, row: 12, patrolCols: [120, 132] },
       { kind: 'CAVE_DRAKE', col: 127, row: 12, patrolCols: [122, 133] },
       { kind: 'TROLL', col: 129, row: 12, patrolCols: [124, 134] },
@@ -2575,7 +2575,7 @@ function buildMordorLevel(): LevelDefinition {
       { kind: 'URUK', col: 20, row: 12 },
       { kind: 'LAVA_SPARK', col: 26, row: 13 },
       { kind: 'EASTERLING', col: 30, row: 12, patrolCols: [28, 35] },
-      { kind: 'HARADRIM', col: 33, row: 12, patrolCols: [28, 39] },
+      { kind: 'HARADRIM', col: 31, row: 12, patrolCols: [28, 32] },
       { kind: 'WARG_RIDER', col: 36, row: 12, patrolCols: [30, 44] },
       { kind: 'URUK', col: 38, row: 12 },
       { kind: 'ARCHER', col: 39, row: 12, patrolCols: [36, 42] },
@@ -2788,7 +2788,7 @@ function buildDoriathLevel(): LevelDefinition {
       { kind: 'ARCHER', col: 70, row: 8, patrolCols: [68, 72] },
       { kind: 'SPIDER', col: 76, row: 10 },
       { kind: 'UNGOLIANT_SPAWN', col: 78, row: 12, patrolCols: [73, 85] },
-      { kind: 'VAMPIRE_BAT', col: 84, row: 5, patrolCols: [77, 91] },
+      { kind: 'VAMPIRE_BAT', col: 84, row: 4, patrolCols: [77, 91] },
       { kind: 'TROLL', col: 89, row: 12, patrolCols: [83, 95] },
       { kind: 'STONE_TROLL', col: 91, row: 12, patrolCols: [85, 97] },
       { kind: 'WARG_RIDER', col: 93, row: 12, patrolCols: [87, 97] },
@@ -2800,7 +2800,7 @@ function buildDoriathLevel(): LevelDefinition {
       { kind: 'URUK_BERSERKER', col: 120, row: 12, patrolCols: [114, 126] },
       { kind: 'UNGOLIANT_SPAWN', col: 124, row: 12, patrolCols: [118, 130] },
       { kind: 'CAVE_DRAKE', col: 128, row: 12, patrolCols: [122, 134] },
-      { kind: 'VAMPIRE_BAT', col: 129, row: 5, patrolCols: [120, 135] },
+      { kind: 'VAMPIRE_BAT', col: 129, row: 4, patrolCols: [120, 135] },
       { kind: 'COLD_DRAKE', col: 132, row: 12, patrolCols: [125, 135] },
       { kind: 'FELL_BEAST', col: 140, row: 4, patrolCols: [136, 145] },
       { kind: 'WEREWOLF', col: 149, row: 12, patrolCols: [146, 155] },
@@ -3002,7 +3002,7 @@ function buildGondolinLevel(): LevelDefinition {
       { kind: 'COLD_DRAKE', col: 126, row: 12, patrolCols: [120, 131] },
       { kind: 'UNGOLIANT_SPAWN', col: 128, row: 12, patrolCols: [122, 132] },
       { kind: 'TROLL', col: 130, row: 12, patrolCols: [124, 133] },
-      { kind: 'OLOG_HAI', col: 132, row: 12, patrolCols: [125, 134] },
+      { kind: 'OLOG_HAI', col: 129, row: 12, patrolCols: [125, 131] },
       { kind: 'CAVE_DRAKE', col: 131, row: 12, patrolCols: [125, 134] },
       { kind: 'WARG_RIDER', col: 129, row: 12, patrolCols: [123, 134] },
       { kind: 'FELL_BEAST', col: 129, row: 4, patrolCols: [120, 135] },
@@ -3203,7 +3203,7 @@ function buildBragollachLevel(): LevelDefinition {
       { kind: 'COLD_DRAKE', col: 127, row: 12, patrolCols: [121, 131] },
       { kind: 'UNGOLIANT_SPAWN', col: 129, row: 12, patrolCols: [123, 132] },
       { kind: 'TROLL', col: 131, row: 12, patrolCols: [125, 134] },
-      { kind: 'OLOG_HAI', col: 126, row: 12, patrolCols: [121, 133] },
+      { kind: 'OLOG_HAI', col: 128, row: 12, patrolCols: [127, 133] },
       { kind: 'HARADRIM', col: 123, row: 12, patrolCols: [118, 129] },
       { kind: 'CAVE_DRAKE', col: 132, row: 10, patrolCols: [130, 135] },
       { kind: 'WARG_RIDER', col: 129, row: 12, patrolCols: [124, 134] },
@@ -3500,7 +3500,7 @@ function buildLothlorienLevel(): LevelDefinition {
     ],
     enemies: [
       { kind: 'HUORN', col: 17, row: 12, patrolCols: [13, 24] },
-      { kind: 'ARCHER', col: 21, row: 7, patrolCols: [18, 23] },
+      { kind: 'ARCHER', col: 21, row: 8, patrolCols: [18, 23] },
       { kind: 'GIANT_SPIDER', col: 27, row: 12, patrolCols: [23, 33] },
       { kind: 'CREBAIN', col: 35, row: 5, patrolCols: [30, 40] },
       { kind: 'NAZGUL_BAT', col: 45, row: 6, patrolCols: [40, 49] },
@@ -3610,7 +3610,7 @@ function buildEreborLevel(): LevelDefinition {
   const subAreaCoins: Array<{ col: number; row: number }> = [];
   for (let c = 6; c <= 14; c++) {
     subAreaCoins.push({ col: c, row: 8 });
-    subAreaCoins.push({ col: c, row: 6 });
+    subAreaCoins.push({ col: c, row: c === 6 || c === 8 || c === 10 || c === 12 ? 5 : 6 });
   }
 
   return {
