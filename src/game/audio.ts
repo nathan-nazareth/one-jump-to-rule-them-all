@@ -410,6 +410,15 @@ export class SoundEngine {
     osc.connect(gain);
     gain.connect((isMusic ? this.musicMasterGain : this.sfxMasterGain) ?? ctx.destination);
 
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch {
+        // ignore
+      }
+    };
+
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }

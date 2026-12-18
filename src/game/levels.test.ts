@@ -374,45 +374,29 @@ describe('LEVELS data integrity', () => {
     expect(hazardTotal(thangorodrim)).toBeGreaterThanOrEqual(hazardTotal(bragollach));
   });
 
-  it('distributes all 37 power-up rune blocks evenly across early, mid, and late sections of every realm', () => {
+  it('distributes all 21 power-up rune blocks evenly across early, mid, and late sections of every realm', () => {
     const ALL_POWERUP_RUNES: TileType[] = [
       TileType.RUNE_LEMBAS,
       TileType.RUNE_POWER,
-      TileType.RUNE_STAR,
       TileType.RUNE_1UP,
-      TileType.RUNE_ROCKET,
       TileType.RUNE_MITHRIL,
-      TileType.RUNE_EAGLE,
-      TileType.RUNE_BLADE,
       TileType.RUNE_ENT,
-      TileType.RUNE_PHIAL,
       TileType.RUNE_RING,
-      TileType.RUNE_STAFF,
       TileType.RUNE_HORN,
       TileType.RUNE_ATHELAS,
       TileType.RUNE_BOW,
       TileType.RUNE_DURIN,
-      TileType.RUNE_SHADOWFAX,
-      TileType.RUNE_MALLORN,
       TileType.RUNE_CLOAK,
       TileType.RUNE_AEGLOS,
       TileType.RUNE_NARSIL,
       TileType.RUNE_PALANTIR,
-      TileType.RUNE_ROHAN,
       TileType.RUNE_SILMARIL,
-      TileType.RUNE_RINGIL,
       TileType.RUNE_NAUGLAMIR,
-      TileType.RUNE_LUTHIEN,
-      TileType.RUNE_BOOMERANG,
-      TileType.RUNE_FROST_ORB,
-      TileType.RUNE_GROND,
-      TileType.RUNE_MIRROR,
+      TileType.RUNE_AEGIS_MIRROR,
       TileType.RUNE_BEORN,
       TileType.RUNE_RADAGAST,
-      TileType.RUNE_ELENDIL,
       TileType.RUNE_BOMBADIL,
       TileType.RUNE_THORIN_KEY,
-      TileType.RUNE_MANWE,
     ];
 
     for (const level of LEVELS) {

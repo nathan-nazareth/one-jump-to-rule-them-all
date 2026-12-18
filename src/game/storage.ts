@@ -1,4 +1,5 @@
 import {STAGE_RANKS, type GameSettings, type StageRank} from './types';
+import {LEVELS} from './levels';
 
 export const STAGE_RECORDS_KEY = 'fellowship_bros_stage_records';
 export const GAME_SETTINGS_KEY = 'fellowship_bros_settings';
@@ -37,7 +38,7 @@ export function loadStageRecords(): Record<number, StageRecord> {
     const out: Record<number, StageRecord> = {};
     for (const [k, v] of Object.entries(parsed)) {
       const idx = Number(k);
-      if (Number.isNaN(idx) || !Number.isInteger(idx) || idx < 0) continue;
+      if (Number.isNaN(idx) || !Number.isInteger(idx) || idx < 0 || idx >= LEVELS.length) continue;
       if (isStageRecord(v)) out[idx] = v;
     }
     return out;

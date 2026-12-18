@@ -33,21 +33,12 @@ export type HeroId =
 export type PowerUpForm =
   | 'HALFLING'
   | 'LEMBAS'
-  | 'ISTARI'
-  | 'ROCKET'
   | 'MITHRIL'
-  | 'EAGLE'
-  | 'BLADE'
-  | 'WIZARD_WHITE'
   | 'BOW'
   | 'HAMMER'
   | 'SPEAR'
   | 'NARSIL'
-  | 'SILMARIL'
-  | 'RINGIL'
-  | 'BOOMERANG'
-  | 'FROST_ORB'
-  | 'GROND';
+  | 'SILMARIL';
 
 export type BiomeType =
   | 'SHIRE'
@@ -100,7 +91,7 @@ export enum TileType {
   GROUND = 1,
   BRICK = 2,
   RUNE_COIN = 3,
-  RUNE_POWER = 4, // Spawns Lembas if Halfling, Flame of Anor if big
+  RUNE_POWER = 4, // Spawns Lembas (or Mithril Mail when already at max size)
   RUNE_RING = 5, // Spawns The One Ring
   RUNE_1UP = 6, // Hidden or visible 1-Up Miruvor
   USED_BLOCK = 7,
@@ -119,46 +110,30 @@ export enum TileType {
   GOAL_POLE = 20,
   GOAL_TOP = 21,
   CASTLE_STONE = 22,
-  RUNE_ROCKET = 24, // Spawns Gandalf's Firework Rocket
   RUNE_MITHRIL = 25, // Spawns Dwarven Mithril Mail
-  RUNE_STAR = 27, // Spawns Star of Earendil (Mario Starman equivalent)
   CRUMBLE_BRIDGE = 28, // Crumbling timber/stone plank that drops & respawns
   FLOODGATE_LEVER = 29, // Isengard Ent-dam floodgate switch
-  RUNE_EAGLE = 30, // Spawns Feather of Gwaihir (Great Eagle Glide & Triple Flap)
-  RUNE_BLADE = 31, // Spawns Sting / Anduril Elven Blade (Sword Slash + Deflect)
   RUNE_ENT = 32, // Spawns Ent-draught (Mega Giant Form)
-  RUNE_PHIAL = 33, // Spawns Phial of Galadriel (Time-Slow + Starlight Shield)
   SPIKE_TRAP = 34, // Biome-styled spikes/thorns/caltrops
-  WEB_SNARE = 35, // Mirkwood sticky cobweb snare (slows movement, cuttable with Sting)
+  WEB_SNARE = 35, // Mirkwood sticky cobweb snare (slows movement)
   ICE_PLANK = 36, // Lake-town black-ice frosted pier planks (low-friction slide)
   VENT_BASE = 37, // Solid grate/fissure base for periodic fire/magma jets
   RUNE_LEMBAS = 38, // Dedicated Lembas Bread block (always spawns Lembas)
-  RUNE_STAFF = 39, // Spawns Gandalf the White's Staff (piercing lightning beams)
   RUNE_HORN = 40, // Spawns Horn of Gondor (sonic blast + rally speed)
   RUNE_ATHELAS = 41, // Spawns Kingsfoil / Athelas Herb (ward shield + vitality)
   RUNE_BOW = 42, // Spawns Bow of Galadhrim (rapid multi-arrow Elven archery)
   RUNE_DURIN = 43, // Spawns Durin's Storm Hammer (brick-smashing warhammers & heavy slam)
-  RUNE_SHADOWFAX = 44, // Spawns Grace of Shadowfax (gale sprint speed + auto-trample)
-  RUNE_MALLORN = 45, // Spawns Golden Mallorn Bough (transmute nearby foes into gold coins)
   RUNE_CLOAK = 46, // Spawns Elven Cloak (stealth dash + spike/snare ward + high leap)
   RUNE_AEGLOS = 47, // Spawns Aeglos Frost-Spear (piercing silver ice-spears)
   RUNE_NARSIL = 48, // Spawns Shards of Narsil (golden shockwave arcs that shatter bricks)
   RUNE_PALANTIR = 49, // Spawns Palantir Orb (auto-zaps nearby foes & slows threats)
-  RUNE_ROHAN = 50, // Spawns Standard of Rohan (cavalry speed surge + hoofbeat blast + ward)
   RUNE_SILMARIL = 51, // Spawns Silmaril Jewel (piercing hallowed twin-rays + projectile purge)
-  RUNE_RINGIL = 52, // Spawns Ringil Frost-Blade (ice cleave + frost-waves, 2x heavy/boss damage)
   RUNE_NAUGLAMIR = 54, // Spawns Nauglamir Necklace (full-screen coin pull + Mithril hit + 2x gold burst)
-  RUNE_LUTHIEN = 55, // Spawns Cloak of Luthien (star-song aura dazes/slows nearby foes + safe contact)
-  RUNE_BOOMERANG = 56, // Spawns Returning War-Hatchet (boomerang axes that slice & return)
-  RUNE_FROST_ORB = 57, // Spawns Ered Mithrin Frost-Orb (freezes enemies solid for ice-bowling)
-  RUNE_GROND = 58, // Spawns Grond's Earth-Shaker (seismic shockwaves & heavy smash)
-  RUNE_MIRROR = 59, // Spawns Mirror of Galadriel (reflects incoming enemy shots as silver bolts)
+  RUNE_AEGIS_MIRROR = 59, // Spawns Aegis Reflecting Mirror (reflects incoming enemy shots as silver bolts)
   RUNE_BEORN = 60, // Spawns Beorn's Bear Fury (berserk speed + contact maul + coin burst)
   RUNE_RADAGAST = 61, // Spawns Flock of Radagast (circling woodland birds attack foes & fetch coins)
-  RUNE_ELENDIL = 62, // Spawns Star of Elendil (orbiting star-comets shred foes & shots)
   RUNE_BOMBADIL = 63, // Spawns Song of Tom Bombadil (immune to thorns/webs, turns bolts to coins)
   RUNE_THORIN_KEY = 64, // Spawns Key of Erebor (double coin value & treasure drops)
-  RUNE_MANWE = 65, // Spawns Wind of Manwe (soaring tailwinds + whirlwind launch on jumps)
 }
 
 export type HazardKind = 'TRAP_SPIKE' | 'FIRE_JET' | 'SAW_BLADE';
@@ -207,58 +182,33 @@ export type EnemyKind =
 
 export type ItemKind =
   | 'LEMBAS'
-  | 'FLAME_OF_ANOR'
   | 'ONE_RING'
   | 'MIRUVOR_1UP'
-  | 'FIREWORK_ROCKET'
   | 'MITHRIL_MAIL'
-  | 'STAR_EARENDIL'
-  | 'FEATHER_GWAIHIR'
-  | 'STING_BLADE'
   | 'ENT_DRAUGHT'
-  | 'PHIAL_GALADRIEL'
-  | 'STAFF_WHITE'
   | 'HORN_GONDOR'
   | 'ATHELAS_HERB'
   | 'BOW_GALADHRIM'
   | 'HAMMER_DURIN'
-  | 'SHADOWFAX_GRACE'
-  | 'GOLD_MALLORN'
   | 'ELVEN_CLOAK'
   | 'AEGLOS_SPEAR'
   | 'NARSIL_SHARD'
   | 'PALANTIR_ORB'
-  | 'ROHAN_STANDARD'
   | 'SILMARIL_JEWEL'
-  | 'RINGIL_BLADE'
   | 'NAUGLAMIR_NECKLACE'
-  | 'LUTHIEN_CLOAK'
-  | 'DWARVEN_HATCHET'
-  | 'MITHRIN_FROST_ORB'
-  | 'GROND_MACE'
-  | 'MIRROR_GALADRIEL'
+  | 'AEGIS_REFLECTING_MIRROR'
   | 'BEORNS_FURY'
   | 'RADAGAST_FLOCK'
-  | 'ELENDIL_STARLIGHT'
   | 'BOMBADIL_SONG'
-  | 'KEY_OF_EREBOR'
-  | 'WIND_OF_MANWE';
+  | 'KEY_OF_EREBOR';
 
 export type ProjectileKind =
-  | 'PLAYER_FIRE'
   | 'PLAYER_ARROW'
-  | 'PLAYER_AXE'
   | 'PLAYER_LIGHT'
-  | 'PLAYER_STING'
-  | 'PLAYER_PAN'
   | 'PLAYER_HAMMER'
   | 'PLAYER_SPEAR'
   | 'PLAYER_NARSIL'
   | 'PLAYER_SILMARIL'
-  | 'PLAYER_RINGIL'
-  | 'PLAYER_BOOMERANG'
-  | 'PLAYER_FROST_ORB'
-  | 'PLAYER_GROND'
   | 'ORC_AXE'
   | 'TROLL_BOULDER'
   | 'SHADOW_BOLT'
@@ -286,35 +236,19 @@ export interface PlayerState {
   form: PowerUpForm;
   sizeBonus: number;
   ringTimer: number;
-  starEarendilTimer: number;
-  starMeteorCooldown: number;
   armorHits: number;
   mithrilMastery: number;
   airSpringAvailable: boolean;
   airSpringsLeft: number;
-  rocketTimer: number;
-  rocketCooldown: number;
-  rocketAirAvailable: boolean;
-  rocketAirLeft: number;
-  rocketLevel: number;
-  istariLevel: number;
-  eagleFlaps: number;
-  maxEagleFlaps: number;
   slashTimer: number;
   slashCooldown: number;
-  bladeLevel: number;
   giantTimer: number;
   giantStacks: number;
-  phialTimer: number;
-  phialLevel: number;
-  phialWispCooldown: number;
-  wizardLevel: number;
   bowLevel: number;
   hammerLevel: number;
   spearLevel: number;
   narsilLevel: number;
   hornTimer: number;
-  shadowfaxTimer: number;
   athelasWard: number;
   shieldCharges: number;
   maxShieldCharges: number;
@@ -325,22 +259,14 @@ export interface PlayerState {
   relicActionCooldown?: number;
   palantirTimer: number;
   palantirZapCooldown: number;
-  rohanTimer: number;
   silmarilLevel: number;
-  ringilLevel: number;
   nauglamirTimer: number;
-  luthienTimer: number;
-  boomerangLevel: number;
-  frostLevel: number;
-  grondLevel: number;
-  mirrorTimer: number;
+  aegisMirrorTimer: number;
   beornTimer: number;
   radagastTimer: number;
   radagastCooldown: number;
-  elendilTimer: number;
   bombadilTimer: number;
   ereborTimer: number;
-  manweTimer: number;
   feverTimer: number;
   slamming: boolean;
   wasOnGround?: boolean;
@@ -610,36 +536,28 @@ export interface HudSnapshot {
   sizeBonus: number;
   hasRing: boolean;
   ringSeconds: number;
-  starEarendilSeconds: number;
   armorHits: number;
   mithrilMastery: number;
   showRunePreview: boolean;
-  rocketReady: boolean;
-  eagleFlaps: number;
   giantSeconds: number;
   giantStacks: number;
-  phialSeconds: number;
   hornSeconds: number;
-  shadowfaxSeconds: number;
   athelasWard: number;
   shieldCharges: number;
   meleeGuard: number;
   cloakSeconds: number;
   palantirSeconds: number;
-  rohanSeconds: number;
   nauglamirSeconds: number;
-  luthienSeconds: number;
-  mirrorSeconds: number;
+  aegisMirrorSeconds: number;
   beornSeconds: number;
   radagastSeconds: number;
-  elendilSeconds: number;
   bombadilSeconds: number;
   ereborSeconds: number;
-  manweSeconds: number;
   feverSeconds: number;
   muted: boolean;
   inSubArea: boolean;
   defeatedEnemies: number;
+  stageDefeatedEnemies: number;
   stageBonus: number;
   comboCount: number;
   comboProgress: number;

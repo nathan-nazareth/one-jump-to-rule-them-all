@@ -94,7 +94,7 @@ function buildShireLevel(): LevelDefinition {
   g[9][20] = TileType.BRICK;
   g[9][21] = TileType.RUNE_POWER; // Lembas Bread / Flame of Anor
   g[9][22] = TileType.BRICK;
-  g[9][23] = TileType.RUNE_BOOMERANG; // Spring Boots
+  g[9][23] = TileType.RUNE_DURIN; // Spring Boots
   g[9][24] = TileType.BRICK;
   g[5][22] = TileType.RUNE_COIN;
   g[5][24] = TileType.RUNE_HORN; // Horn of Gondor rally blast
@@ -102,14 +102,14 @@ function buildShireLevel(): LevelDefinition {
   // Pipes (Hobbit chimneys) & spring bounce pad
   g[12][26] = TileType.BOUNCE_PAD;
   placePipe(g, 28, 11, 12); // 2 tall
-  g[9][30] = TileType.RUNE_BLADE; // Early Sting Blade!
-  g[9][32] = TileType.RUNE_RINGIL;
-  g[9][34] = TileType.RUNE_STAR; // Star of Earendil
+  g[9][30] = TileType.RUNE_NARSIL; // Early Sting Blade!
+  g[9][32] = TileType.RUNE_AEGLOS;
+  g[9][34] = TileType.RUNE_SILMARIL; // Star of Earendil
   g[9][36] = TileType.RUNE_BOW; // Bow of the Galadhrim
-  g[5][36] = TileType.RUNE_FROST_ORB;
+  g[5][36] = TileType.RUNE_PALANTIR;
   placePipe(g, 38, 10, 12); // 3 tall
-  g[9][42] = TileType.RUNE_EAGLE; // Great Eagle Feather!
-  g[5][42] = TileType.RUNE_SHADOWFAX; // Grace of Shadowfax
+  g[9][42] = TileType.RUNE_CLOAK; // Great Eagle Feather!
+  g[5][42] = TileType.RUNE_HORN; // Grace of Shadowfax
   g[9][44] = TileType.RUNE_LEMBAS; // Extra Lembas for size stacking!
   placePipe(g, 46, 9, 12);  // 4 tall
   g[9][50] = TileType.RUNE_AEGLOS; // Aeglos Frost-Spear
@@ -119,8 +119,8 @@ function buildShireLevel(): LevelDefinition {
   g[9][72] = TileType.RUNE_NAUGLAMIR;
   g[9][74] = TileType.RUNE_LEMBAS;
   g[9][76] = TileType.BRICK;
-  g[9][77] = TileType.RUNE_BLADE; // Sting Elven Blade!
-  g[9][78] = TileType.RUNE_ROCKET; // Gandalf's Firework Rocket
+  g[9][77] = TileType.RUNE_NARSIL; // Sting Elven Blade!
+  g[9][78] = TileType.RUNE_BOW; // Gandalf's Firework Rocket
   g[9][79] = TileType.BRICK;
 
   // Elevated brick skyway
@@ -130,11 +130,11 @@ function buildShireLevel(): LevelDefinition {
   g[12][86] = TileType.BOUNCE_PAD;
 
   // Multi-coin block & Ring section
-  g[9][90] = TileType.RUNE_MALLORN; // Golden Mallorn Bough
+  g[9][90] = TileType.RUNE_ATHELAS; // Golden Mallorn Bough
   fillRect(g, 92, 9, 3, 1, TileType.BRICK);
-  g[9][93] = TileType.RUNE_STAFF; // White Staff lightning powerup!
+  g[9][93] = TileType.RUNE_SILMARIL; // White Staff lightning powerup!
   g[9][95] = TileType.MULTI_COIN_BRICK;
-  g[5][95] = TileType.RUNE_LUTHIEN;
+  g[5][95] = TileType.RUNE_CLOAK;
   g[9][98] = TileType.RUNE_DURIN; // Hammer of Durin
 
   g[9][101] = TileType.BRICK;
@@ -142,14 +142,14 @@ function buildShireLevel(): LevelDefinition {
   g[5][102] = TileType.RUNE_RING; // The One Ring!
   g[9][104] = TileType.RUNE_ENT; // Paired Ent-draught Giant Elixir!
   g[9][105] = TileType.RUNE_ENT; // Ent-draught Giant Elixir!
-  g[5][106] = TileType.RUNE_GROND; // Extra Spring Boots
+  g[5][106] = TileType.RUNE_BEORN; // Extra Spring Boots
 
-  g[9][108] = TileType.RUNE_MIRROR; // Lothlorien Starlight Magnet
+  g[9][108] = TileType.RUNE_AEGIS_MIRROR; // Lothlorien Starlight Magnet
   g[9][109] = TileType.RUNE_PALANTIR; // Seeing-stone Palantir Orb!
   g[9][111] = TileType.RUNE_POWER;
   g[5][111] = TileType.RUNE_MITHRIL; // Dwarven Mithril Mail
-  g[9][114] = TileType.RUNE_PHIAL; // Phial of Galadriel
-  g[5][114] = TileType.RUNE_PHIAL; // Paired Phial for stacking!
+  g[9][114] = TileType.RUNE_MITHRIL; // Phial of Galadriel
+  g[5][114] = TileType.RUNE_MITHRIL; // Paired Phial for stacking!
 
   // Pipe with Mirkwood Spider
   placePipe(g, 120, 10, 12);
@@ -161,17 +161,17 @@ function buildShireLevel(): LevelDefinition {
   // Exit pipe from secret Hobbit Cellar
   placePipe(g, 136, 11, 12);
   g[9][139] = TileType.RUNE_BOW;
-  g[9][141] = TileType.RUNE_ROHAN; // Standard of Rohan rally!
+  g[9][141] = TileType.RUNE_HORN; // Standard of Rohan rally!
 
   // Lobelia Sackville-Baggins Arena at Bag End Courtyard (cols 141..159)
   g[9][143] = TileType.RUNE_LEMBAS;
   g[5][143] = TileType.RUNE_1UP;
   fillRect(g, 144, 9, 5, 1, TileType.BRICK);
   g[9][146] = TileType.RUNE_POWER;
-  g[9][148] = TileType.RUNE_ROCKET;
-  g[5][146] = TileType.RUNE_BLADE;
+  g[9][148] = TileType.RUNE_BOW;
+  g[5][146] = TileType.RUNE_NARSIL;
   g[5][148] = TileType.RUNE_MITHRIL;
-  g[9][152] = TileType.RUNE_SHADOWFAX;
+  g[9][152] = TileType.RUNE_HORN;
   g[5][152] = TileType.RUNE_SILMARIL;
   g[9][155] = TileType.RUNE_BEORN;
 
@@ -186,7 +186,7 @@ function buildShireLevel(): LevelDefinition {
   fillRect(sub, 5, 10, 11, 3, TileType.BRICK);
   sub[6][7] = TileType.RUNE_LEMBAS;
   sub[6][9] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_BLADE;
+  sub[6][12] = TileType.RUNE_NARSIL;
   placePipe(sub, 20, 10, 12);
 
   const subAreaCoins: Array<{ col: number; row: number }> = [];
@@ -289,7 +289,7 @@ function buildMirkwoodLevel(): LevelDefinition {
   g[9][11] = TileType.RUNE_POWER;
   g[9][12] = TileType.BRICK;
   g[9][13] = TileType.RUNE_COIN;
-  g[9][14] = TileType.RUNE_BLADE; // Sting glows blue near Spiders!
+  g[9][14] = TileType.RUNE_NARSIL; // Sting glows blue near Spiders!
   g[9][16] = TileType.RUNE_ATHELAS;
   g[5][16] = TileType.RUNE_NAUGLAMIR;
   g[9][18] = TileType.RUNE_CLOAK;
@@ -297,17 +297,17 @@ function buildMirkwoodLevel(): LevelDefinition {
   // Canopy boughs & Spring Boots showcase
   fillRect(g, 20, 9, 6, 1, TileType.BRIDGE);
   g[9][23] = TileType.RUNE_RADAGAST;
-  g[5][23] = TileType.RUNE_ELENDIL;
+  g[5][23] = TileType.RUNE_NAUGLAMIR;
   g[9][26] = TileType.RUNE_BOW;
   g[12][27] = TileType.BOUNCE_PAD;
   fillRect(g, 28, 6, 5, 1, TileType.BRIDGE);
 
   // Hollow spider-pipes & Star of Earendil
   placePipe(g, 33, 10, 12);
-  g[9][37] = TileType.RUNE_MALLORN;
+  g[9][37] = TileType.RUNE_ATHELAS;
   g[9][38] = TileType.RUNE_AEGLOS;
-  g[5][38] = TileType.RUNE_RINGIL;
-  g[9][40] = TileType.RUNE_STAR;
+  g[5][38] = TileType.RUNE_AEGLOS;
+  g[9][40] = TileType.RUNE_SILMARIL;
 
   // First Enchanted River crossing
   fillRect(g, 45, 11, 3, 1, TileType.BRIDGE);
@@ -315,18 +315,18 @@ function buildMirkwoodLevel(): LevelDefinition {
   // Deep forest thickets
   g[9][53] = TileType.RUNE_LEMBAS;
   fillRect(g, 54, 9, 5, 1, TileType.BRICK);
-  g[9][55] = TileType.RUNE_STAFF;
+  g[9][55] = TileType.RUNE_SILMARIL;
   g[9][56] = TileType.MULTI_COIN_BRICK;
   g[5][56] = TileType.RUNE_BOMBADIL;
   g[9][59] = TileType.RUNE_DURIN;
   placePipe(g, 62, 10, 12); // Secret pipe to Thranduil's Barrel Vault!
-  g[9][65] = TileType.RUNE_ROCKET;
-  g[9][67] = TileType.RUNE_ROCKET;
+  g[9][65] = TileType.RUNE_BOW;
+  g[9][67] = TileType.RUNE_BOW;
   fillRect(g, 69, 6, 5, 1, TileType.BRIDGE);
-  g[6][71] = TileType.RUNE_PHIAL; // Phial of Galadriel lights the dark woods!
+  g[6][71] = TileType.RUNE_MITHRIL; // Phial of Galadriel lights the dark woods!
   placePipe(g, 76, 9, 12);
-  g[9][79] = TileType.RUNE_LUTHIEN;
-  g[9][81] = TileType.RUNE_SHADOWFAX;
+  g[9][79] = TileType.RUNE_CLOAK;
+  g[9][81] = TileType.RUNE_HORN;
   g[9][83] = TileType.RUNE_NARSIL;
   g[9][85] = TileType.RUNE_ENT; // Paired Ent-draught in Mirkwood!
   g[9][86] = TileType.RUNE_ENT;
@@ -340,20 +340,20 @@ function buildMirkwoodLevel(): LevelDefinition {
   g[5][106] = TileType.RUNE_HORN;
   fillRect(g, 107, 9, 4, 1, TileType.BRICK);
   g[9][108] = TileType.RUNE_THORIN_KEY;
-  g[5][108] = TileType.RUNE_MANWE;
-  g[9][110] = TileType.RUNE_BLADE;
+  g[5][108] = TileType.RUNE_RADAGAST;
+  g[9][110] = TileType.RUNE_NARSIL;
   g[9][112] = TileType.RUNE_PALANTIR;
   placePipe(g, 114, 10, 12);
-  g[5][116] = TileType.RUNE_EAGLE;
-  g[9][118] = TileType.RUNE_EAGLE;
+  g[5][116] = TileType.RUNE_CLOAK;
+  g[9][118] = TileType.RUNE_CLOAK;
   g[9][120] = TileType.RUNE_MITHRIL;
   g[9][122] = TileType.RUNE_MITHRIL;
   g[5][120] = TileType.RUNE_1UP;
   g[9][125] = TileType.RUNE_DURIN;
   g[5][125] = TileType.RUNE_SILMARIL;
-  g[9][127] = TileType.RUNE_MALLORN;
-  g[5][129] = TileType.RUNE_BOOMERANG;
-  g[9][131] = TileType.RUNE_ROHAN;
+  g[9][127] = TileType.RUNE_ATHELAS;
+  g[5][129] = TileType.RUNE_DURIN;
+  g[9][131] = TileType.RUNE_HORN;
 
   // Third river crossing
   fillRect(g, 135, 10, 4, 1, TileType.BRIDGE);
@@ -368,9 +368,9 @@ function buildMirkwoodLevel(): LevelDefinition {
 
   // Giant Mirkwood Spider Web-Nest Arena (cols 141..160)
   fillRect(g, 145, 8, 6, 1, TileType.BRIDGE);
-  g[8][148] = TileType.RUNE_BLADE;
+  g[8][148] = TileType.RUNE_NARSIL;
   g[4][146] = TileType.RUNE_LEMBAS;
-  g[4][148] = TileType.RUNE_PHIAL;
+  g[4][148] = TileType.RUNE_MITHRIL;
   g[5][144] = TileType.RUNE_RING;
 
   // Thranduil's Elven River Watergate & Wine Barrels at goalX = 169
@@ -520,31 +520,31 @@ function buildLaketownLevel(): LevelDefinition {
   g[9][12] = TileType.BRICK;
   g[9][13] = TileType.RUNE_COIN;
   g[9][15] = TileType.RUNE_ATHELAS;
-  g[5][15] = TileType.RUNE_RINGIL;
+  g[5][15] = TileType.RUNE_AEGLOS;
   g[9][16] = TileType.RUNE_CLOAK;
   fillRect(g, 18, 9, 5, 1, TileType.BRICK);
-  g[9][21] = TileType.RUNE_FROST_ORB;
-  g[9][23] = TileType.RUNE_GROND;
+  g[9][21] = TileType.RUNE_PALANTIR;
+  g[9][23] = TileType.RUNE_BEORN;
   g[9][25] = TileType.RUNE_BOW;
   placePipe(g, 27, 10, 12);
   g[12][30] = TileType.BOUNCE_PAD;
 
   // Marketplace Pier 2 (42..72)
-  g[9][44] = TileType.RUNE_MALLORN;
+  g[9][44] = TileType.RUNE_ATHELAS;
   g[9][47] = TileType.BRICK;
-  g[9][48] = TileType.RUNE_STAR;
-  g[9][49] = TileType.RUNE_EAGLE;
+  g[9][48] = TileType.RUNE_SILMARIL;
+  g[9][49] = TileType.RUNE_CLOAK;
   g[5][49] = TileType.RUNE_HORN;
-  g[9][51] = TileType.RUNE_EAGLE;
+  g[9][51] = TileType.RUNE_CLOAK;
   g[9][53] = TileType.RUNE_AEGLOS;
-  g[5][53] = TileType.RUNE_MIRROR;
+  g[5][53] = TileType.RUNE_AEGIS_MIRROR;
   fillRect(g, 55, 9, 6, 1, TileType.BRIDGE);
   g[9][56] = TileType.RUNE_DURIN;
   g[9][58] = TileType.MULTI_COIN_BRICK; // Alfrid's hidden tax stash!
   g[9][61] = TileType.RUNE_LEMBAS;
   fillRect(g, 62, 6, 5, 1, TileType.BRIDGE);
-  g[6][64] = TileType.RUNE_ROCKET;
-  g[9][64] = TileType.RUNE_ROCKET;
+  g[6][64] = TileType.RUNE_BOW;
+  g[9][64] = TileType.RUNE_BOW;
   placePipe(g, 68, 10, 12);
 
   // Canal 2 (73..84) stepping dock planks + crumbling dock boards
@@ -552,20 +552,20 @@ function buildLaketownLevel(): LevelDefinition {
   fillRect(g, 79, 10, 4, 1, TileType.CRUMBLE_BRIDGE);
 
   // Checkpoint Pier 3 (85..114)
-  g[9][89] = TileType.RUNE_SHADOWFAX;
+  g[9][89] = TileType.RUNE_HORN;
   g[9][91] = TileType.RUNE_NARSIL;
   g[5][91] = TileType.RUNE_NAUGLAMIR;
   g[9][93] = TileType.BRICK;
   g[9][94] = TileType.RUNE_BEORN;
-  g[9][95] = TileType.RUNE_STAFF;
+  g[9][95] = TileType.RUNE_SILMARIL;
   g[5][95] = TileType.RUNE_1UP;
-  g[9][96] = TileType.RUNE_BLADE;
+  g[9][96] = TileType.RUNE_NARSIL;
   fillRect(g, 99, 5, 4, 1, TileType.BRICK);
   g[5][100] = TileType.RUNE_RING;
-  g[9][103] = TileType.RUNE_PHIAL;
+  g[9][103] = TileType.RUNE_MITHRIL;
   g[5][103] = TileType.RUNE_PALANTIR;
   g[9][105] = TileType.RUNE_MITHRIL;
-  g[5][105] = TileType.RUNE_LUTHIEN;
+  g[5][105] = TileType.RUNE_CLOAK;
   g[9][107] = TileType.RUNE_MITHRIL;
   g[5][107] = TileType.RUNE_RADAGAST;
   placePipe(g, 111, 10, 12);
@@ -583,8 +583,8 @@ function buildLaketownLevel(): LevelDefinition {
   g[12][109] = TileType.SPIKE_TRAP;
 
   // Master of Lake-town's Grand Pier (130..181)
-  g[9][133] = TileType.RUNE_ROHAN;
-  g[5][133] = TileType.RUNE_ELENDIL;
+  g[9][133] = TileType.RUNE_HORN;
+  g[5][133] = TileType.RUNE_NAUGLAMIR;
   g[9][135] = TileType.RUNE_ENT; // Paired Ent-draught to smash the Master's pier!
   g[9][136] = TileType.RUNE_POWER;
   g[9][137] = TileType.RUNE_ENT; // Smash the Master's pier with Ent-draught!
@@ -606,8 +606,8 @@ function buildLaketownLevel(): LevelDefinition {
   fillRect(sub, 0, 0, 25, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 11, 3, TileType.BRICK);
   sub[6][8] = TileType.RUNE_LEMBAS;
-  sub[6][10] = TileType.RUNE_STAR;
-  sub[6][12] = TileType.RUNE_BLADE;
+  sub[6][10] = TileType.RUNE_SILMARIL;
+  sub[6][12] = TileType.RUNE_NARSIL;
   placePipe(sub, 20, 10, 12);
 
   const subAreaCoins: Array<{ col: number; row: number }> = [];
@@ -739,7 +739,7 @@ function buildMoriaLevel(): LevelDefinition {
   g[9][13] = TileType.RUNE_COIN;
   g[9][14] = TileType.RUNE_THORIN_KEY;
   g[9][15] = TileType.RUNE_ATHELAS;
-  g[5][15] = TileType.RUNE_RINGIL;
+  g[5][15] = TileType.RUNE_AEGLOS;
   g[9][17] = TileType.RUNE_DURIN; // Hammer of Durin in Khazad-dûm!
 
   // Stepped Dwarven columns
@@ -753,17 +753,17 @@ function buildMoriaLevel(): LevelDefinition {
   g[9][38] = TileType.RUNE_BOW;
   fillRect(g, 40, 9, 7, 1, TileType.BRICK);
   g[9][40] = TileType.RUNE_ENT; // Paired Ent-draught in Moria!
-  g[9][41] = TileType.RUNE_PHIAL; // Light of Earendil in dark Moria!
+  g[9][41] = TileType.RUNE_MITHRIL; // Light of Earendil in dark Moria!
   g[9][42] = TileType.RUNE_ENT;
   g[9][43] = TileType.MULTI_COIN_BRICK;
-  g[9][45] = TileType.RUNE_STAR;
-  g[9][46] = TileType.RUNE_PHIAL;
+  g[9][45] = TileType.RUNE_SILMARIL;
+  g[9][46] = TileType.RUNE_MITHRIL;
   g[9][48] = TileType.RUNE_AEGLOS;
-  g[9][50] = TileType.RUNE_MANWE;
+  g[9][50] = TileType.RUNE_RADAGAST;
   fillRect(g, 42, 5, 5, 1, TileType.BRICK);
-  g[5][42] = TileType.RUNE_ROCKET;
+  g[5][42] = TileType.RUNE_BOW;
   g[5][43] = TileType.RUNE_HORN;
-  g[5][44] = TileType.RUNE_ROCKET;
+  g[5][44] = TileType.RUNE_BOW;
 
   // Stone pipes with Mirkwood spiders
   placePipe(g, 52, 10, 12);
@@ -771,14 +771,14 @@ function buildMoriaLevel(): LevelDefinition {
 
   // Beyond first chasm
   fillRect(g, 78, 9, 5, 1, TileType.BRICK);
-  g[9][78] = TileType.RUNE_EAGLE;
-  g[5][78] = TileType.RUNE_EAGLE;
+  g[9][78] = TileType.RUNE_CLOAK;
+  g[5][78] = TileType.RUNE_CLOAK;
   g[9][80] = TileType.RUNE_MITHRIL;
   g[9][82] = TileType.RUNE_MITHRIL;
   g[5][80] = TileType.RUNE_1UP;
-  g[9][85] = TileType.RUNE_SHADOWFAX;
+  g[9][85] = TileType.RUNE_HORN;
   g[5][85] = TileType.RUNE_NAUGLAMIR;
-  g[9][87] = TileType.RUNE_STAFF;
+  g[9][87] = TileType.RUNE_SILMARIL;
   g[5][87] = TileType.RUNE_NARSIL;
   g[9][89] = TileType.RUNE_LEMBAS;
 
@@ -787,8 +787,8 @@ function buildMoriaLevel(): LevelDefinition {
   fillRect(g, 94, 5, 4, 1, TileType.BRICK);
   g[5][95] = TileType.RUNE_RING; // One Ring in high alcove!
   g[9][98] = TileType.RUNE_PALANTIR;
-  g[9][100] = TileType.RUNE_MALLORN;
-  g[5][100] = TileType.RUNE_LUTHIEN;
+  g[9][100] = TileType.RUNE_ATHELAS;
+  g[5][100] = TileType.RUNE_CLOAK;
 
   placePipe(g, 102, 10, 12); // Secret pipe to Chamber of Mazarbul!
   g[12][105] = TileType.BOUNCE_PAD;
@@ -796,16 +796,16 @@ function buildMoriaLevel(): LevelDefinition {
   // Post-platform stretch & East-gate approach
   g[9][119] = TileType.RUNE_BOW;
   fillRect(g, 121, 9, 4, 1, TileType.BRICK);
-  g[9][121] = TileType.RUNE_BLADE;
+  g[9][121] = TileType.RUNE_NARSIL;
   g[5][121] = TileType.RUNE_SILMARIL;
-  g[9][122] = TileType.RUNE_BLADE;
-  g[5][123] = TileType.RUNE_BOOMERANG;
-  g[9][124] = TileType.RUNE_FROST_ORB;
+  g[9][122] = TileType.RUNE_NARSIL;
+  g[5][123] = TileType.RUNE_DURIN;
+  g[9][124] = TileType.RUNE_PALANTIR;
   g[9][125] = TileType.RUNE_LEMBAS;
   g[5][125] = TileType.RUNE_DURIN;
   placePipe(g, 127, 10, 12); // Exit pipe from Chamber of Mazarbul!
-  g[9][130] = TileType.RUNE_ROHAN;
-  g[5][130] = TileType.RUNE_GROND;
+  g[9][130] = TileType.RUNE_HORN;
+  g[5][130] = TileType.RUNE_BEORN;
 
   // THE BRIDGE OF KHAZAD-DUM (cols 136..153, row 11) — Durin's Bane Awaits!
   fillRect(g, 136, 11, 18, 1, TileType.BOSS_BRIDGE);
@@ -828,8 +828,8 @@ function buildMoriaLevel(): LevelDefinition {
   fillRect(sub, 4, 10, 10, 3, TileType.BRICK);
   sub[6][6] = TileType.RUNE_LEMBAS;
   sub[6][8] = TileType.RUNE_1UP;
-  sub[6][11] = TileType.RUNE_PHIAL;
-  sub[6][13] = TileType.RUNE_STAFF;
+  sub[6][11] = TileType.RUNE_MITHRIL;
+  sub[6][13] = TileType.RUNE_SILMARIL;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -968,17 +968,17 @@ function buildIsengardLevel(): LevelDefinition {
   g[9][13] = TileType.RUNE_COIN;
   g[9][14] = TileType.RUNE_ATHELAS;
   g[9][16] = TileType.RUNE_BOW;
-  g[5][16] = TileType.RUNE_RINGIL;
+  g[5][16] = TileType.RUNE_AEGLOS;
   fillRect(g, 18, 10, 2, 3, TileType.STONE_STEP);
   g[9][22] = TileType.RUNE_CLOAK;
   fillRect(g, 25, 9, 6, 1, TileType.BRICK);
-  g[9][26] = TileType.RUNE_ROCKET;
-  g[9][28] = TileType.RUNE_ROCKET;
-  g[9][32] = TileType.RUNE_SHADOWFAX;
+  g[9][26] = TileType.RUNE_BOW;
+  g[9][28] = TileType.RUNE_BOW;
+  g[9][32] = TileType.RUNE_HORN;
   placePipe(g, 35, 10, 12); // Secret pipe to Orthanc Vault!
-  g[9][42] = TileType.RUNE_STAR;
-  g[9][45] = TileType.RUNE_MALLORN;
-  g[5][45] = TileType.RUNE_MIRROR;
+  g[9][42] = TileType.RUNE_SILMARIL;
+  g[9][45] = TileType.RUNE_ATHELAS;
+  g[5][45] = TileType.RUNE_AEGIS_MIRROR;
   g[9][47] = TileType.RUNE_AEGLOS;
   g[12][48] = TileType.BOUNCE_PAD;
 
@@ -997,9 +997,9 @@ function buildIsengardLevel(): LevelDefinition {
   g[9][74] = TileType.MULTI_COIN_BRICK;
   fillRect(g, 76, 5, 5, 1, TileType.BRICK);
   g[5][78] = TileType.RUNE_RING;
-  g[9][82] = TileType.RUNE_EAGLE;
+  g[9][82] = TileType.RUNE_CLOAK;
   g[9][85] = TileType.RUNE_NARSIL;
-  g[5][85] = TileType.RUNE_LUTHIEN;
+  g[5][85] = TileType.RUNE_CLOAK;
 
   // Checkpoint at col 88
   placePipe(g, 92, 10, 12);
@@ -1015,23 +1015,23 @@ function buildIsengardLevel(): LevelDefinition {
 
   // Approach to Orthanc & Ent-dam Floodgate Gantry
   fillRect(g, 121, 9, 5, 1, TileType.BRICK);
-  g[9][121] = TileType.RUNE_PHIAL;
-  g[5][121] = TileType.RUNE_PHIAL;
-  g[9][122] = TileType.RUNE_STAFF;
-  g[9][123] = TileType.RUNE_ELENDIL;
+  g[9][121] = TileType.RUNE_MITHRIL;
+  g[5][121] = TileType.RUNE_MITHRIL;
+  g[9][122] = TileType.RUNE_SILMARIL;
+  g[9][123] = TileType.RUNE_NAUGLAMIR;
   g[5][123] = TileType.RUNE_BOMBADIL;
-  g[9][125] = TileType.RUNE_BLADE;
+  g[9][125] = TileType.RUNE_NARSIL;
   g[5][125] = TileType.RUNE_THORIN_KEY;
   g[9][128] = TileType.RUNE_BOW;
   placePipe(g, 130, 10, 12);
-  g[9][133] = TileType.RUNE_ROHAN;
+  g[9][133] = TileType.RUNE_HORN;
   g[5][133] = TileType.RUNE_SILMARIL;
   fillRect(g, 136, 9, 5, 1, TileType.BRIDGE);
   g[9][136] = TileType.RUNE_POWER;
   g[5][136] = TileType.RUNE_LEMBAS;
   g[8][139] = TileType.FLOODGATE_LEVER;
   g[9][143] = TileType.RUNE_DURIN;
-  g[5][143] = TileType.RUNE_SHADOWFAX;
+  g[5][143] = TileType.RUNE_HORN;
 
   // Isengard Uruk Iron Spikes & Foundry Furnace Vent Grates
   g[13][31] = TileType.VENT_BASE;
@@ -1055,8 +1055,8 @@ function buildIsengardLevel(): LevelDefinition {
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 9, 3, TileType.BRICK);
   sub[6][6] = TileType.RUNE_LEMBAS;
-  sub[6][8] = TileType.RUNE_EAGLE;
-  sub[6][9] = TileType.RUNE_EAGLE;
+  sub[6][8] = TileType.RUNE_CLOAK;
+  sub[6][9] = TileType.RUNE_CLOAK;
   sub[6][11] = TileType.RUNE_1UP;
   sub[6][13] = TileType.RUNE_HORN;
   placePipe(sub, 16, 10, 12);
@@ -1198,16 +1198,16 @@ function buildRivendellLevel(): LevelDefinition {
   g[9][10] = TileType.RUNE_CLOAK;
   g[9][12] = TileType.RUNE_POWER;
   g[9][14] = TileType.RUNE_ATHELAS;
-  g[5][14] = TileType.RUNE_RINGIL;
+  g[5][14] = TileType.RUNE_AEGLOS;
   g[9][16] = TileType.RUNE_AEGLOS;
   fillRect(g, 19, 9, 6, 1, TileType.BRICK);
   g[9][20] = TileType.RUNE_BOW;
-  g[9][22] = TileType.RUNE_PHIAL;
-  g[9][24] = TileType.RUNE_MANWE;
-  g[5][22] = TileType.RUNE_STAR;
-  g[9][29] = TileType.RUNE_SHADOWFAX;
-  g[9][32] = TileType.RUNE_MALLORN;
-  g[5][32] = TileType.RUNE_BOOMERANG;
+  g[9][22] = TileType.RUNE_MITHRIL;
+  g[9][24] = TileType.RUNE_RADAGAST;
+  g[5][22] = TileType.RUNE_SILMARIL;
+  g[9][29] = TileType.RUNE_HORN;
+  g[9][32] = TileType.RUNE_ATHELAS;
+  g[5][32] = TileType.RUNE_DURIN;
   g[12][34] = TileType.BOUNCE_PAD;
 
   // Bruinen Gorge 1 (36..43)
@@ -1215,17 +1215,17 @@ function buildRivendellLevel(): LevelDefinition {
 
   // Last Homely House Gardens (mid)
   g[9][47] = TileType.RUNE_DURIN;
-  g[9][49] = TileType.RUNE_ROCKET;
+  g[9][49] = TileType.RUNE_BOW;
   g[9][51] = TileType.RUNE_HORN;
   g[5][51] = TileType.RUNE_NAUGLAMIR;
   fillRect(g, 54, 9, 5, 1, TileType.STONE_STEP);
-  g[9][55] = TileType.RUNE_BLADE;
+  g[9][55] = TileType.RUNE_NARSIL;
   g[9][57] = TileType.MULTI_COIN_BRICK;
   g[5][56] = TileType.RUNE_RING;
   placePipe(g, 62, 10, 12); // Secret pipe to Hall of Fire Vault!
   g[9][66] = TileType.RUNE_ENT;
   g[9][67] = TileType.RUNE_ENT;
-  g[9][69] = TileType.RUNE_EAGLE;
+  g[9][69] = TileType.RUNE_CLOAK;
   g[5][69] = TileType.RUNE_1UP;
   g[12][72] = TileType.BOUNCE_PAD;
 
@@ -1235,12 +1235,12 @@ function buildRivendellLevel(): LevelDefinition {
   // Checkpoint at col 88 + Council Courtyard
   g[9][91] = TileType.RUNE_NARSIL;
   g[9][93] = TileType.RUNE_MITHRIL;
-  g[9][95] = TileType.RUNE_FROST_ORB;
-  g[5][93] = TileType.RUNE_STAFF;
+  g[9][95] = TileType.RUNE_PALANTIR;
+  g[5][93] = TileType.RUNE_SILMARIL;
   fillRect(g, 99, 9, 5, 1, TileType.BRICK);
   g[9][101] = TileType.RUNE_PALANTIR;
-  g[9][106] = TileType.RUNE_ROHAN;
-  g[5][106] = TileType.RUNE_LUTHIEN;
+  g[9][106] = TileType.RUNE_HORN;
+  g[5][106] = TileType.RUNE_CLOAK;
   g[12][112] = TileType.BOUNCE_PAD;
 
   // Waterfall Gorge 3 (114..125)
@@ -1250,11 +1250,11 @@ function buildRivendellLevel(): LevelDefinition {
   g[9][129] = TileType.RUNE_LEMBAS;
   g[9][131] = TileType.RUNE_NARSIL;
   g[9][133] = TileType.RUNE_AEGLOS;
-  g[5][131] = TileType.RUNE_PHIAL;
+  g[5][131] = TileType.RUNE_MITHRIL;
   placePipe(g, 136, 10, 12);
   g[9][140] = TileType.RUNE_CLOAK;
-  g[5][140] = TileType.RUNE_GROND;
-  g[9][142] = TileType.RUNE_ROHAN;
+  g[5][140] = TileType.RUNE_BEORN;
+  g[9][142] = TileType.RUNE_HORN;
   g[5][142] = TileType.RUNE_SILMARIL;
   fillRect(g, 146, 8, 8, 1, TileType.BRIDGE);
 
@@ -1388,18 +1388,18 @@ function buildFangornLevel(): LevelDefinition {
   g[9][8] = TileType.RUNE_LEMBAS;
   g[9][10] = TileType.RUNE_POWER;
   g[9][12] = TileType.RUNE_ATHELAS;
-  g[5][12] = TileType.RUNE_RINGIL;
+  g[5][12] = TileType.RUNE_AEGLOS;
   g[9][14] = TileType.RUNE_ENT;
   g[9][15] = TileType.RUNE_ENT;
   fillRect(g, 18, 9, 5, 1, TileType.BRICK);
   g[9][19] = TileType.RUNE_CLOAK;
-  g[9][21] = TileType.RUNE_BLADE;
+  g[9][21] = TileType.RUNE_NARSIL;
   g[12][22] = TileType.BOUNCE_PAD;
   fillRect(g, 23, 6, 5, 1, TileType.BRIDGE);
-  g[6][25] = TileType.RUNE_EAGLE;
-  g[9][29] = TileType.RUNE_MALLORN;
+  g[6][25] = TileType.RUNE_CLOAK;
+  g[9][29] = TileType.RUNE_ATHELAS;
   g[9][32] = TileType.RUNE_AEGLOS;
-  g[5][32] = TileType.RUNE_MIRROR;
+  g[5][32] = TileType.RUNE_AEGIS_MIRROR;
   g[9][35] = TileType.RUNE_BEORN;
 
   // Entwash Crossing 1 (38..46)
@@ -1407,17 +1407,17 @@ function buildFangornLevel(): LevelDefinition {
 
   // Deep Canopy & Root-Snares (mid)
   g[9][50] = TileType.RUNE_BOW;
-  g[9][52] = TileType.RUNE_STAR;
-  g[9][54] = TileType.RUNE_ROCKET;
+  g[9][52] = TileType.RUNE_SILMARIL;
+  g[9][54] = TileType.RUNE_BOW;
   fillRect(g, 57, 9, 6, 1, TileType.STONE_STEP);
   g[9][58] = TileType.RUNE_DURIN;
   g[9][60] = TileType.MULTI_COIN_BRICK;
   g[5][59] = TileType.RUNE_RING;
   placePipe(g, 66, 10, 12); // Secret pipe to Entmoot Amber Vault!
-  g[9][70] = TileType.RUNE_SHADOWFAX;
+  g[9][70] = TileType.RUNE_HORN;
   g[5][70] = TileType.RUNE_NAUGLAMIR;
   g[9][73] = TileType.RUNE_NARSIL;
-  g[9][76] = TileType.RUNE_PHIAL;
+  g[9][76] = TileType.RUNE_MITHRIL;
   g[5][73] = TileType.RUNE_1UP;
   g[12][82] = TileType.BOUNCE_PAD;
 
@@ -1427,11 +1427,11 @@ function buildFangornLevel(): LevelDefinition {
   // Checkpoint at col 98 + Wellinghall Glade
   g[9][102] = TileType.RUNE_MITHRIL;
   g[9][104] = TileType.RUNE_RADAGAST;
-  g[9][106] = TileType.RUNE_STAFF;
+  g[9][106] = TileType.RUNE_SILMARIL;
   g[5][104] = TileType.RUNE_HORN;
   g[9][110] = TileType.RUNE_PALANTIR;
-  g[9][114] = TileType.RUNE_ROHAN;
-  g[5][114] = TileType.RUNE_LUTHIEN;
+  g[9][114] = TileType.RUNE_HORN;
+  g[5][114] = TileType.RUNE_CLOAK;
   g[12][120] = TileType.BOUNCE_PAD;
 
   // Entwash Crossing 3 (122..132)
@@ -1439,14 +1439,14 @@ function buildFangornLevel(): LevelDefinition {
 
   // Derndingle Approach (late)
   g[9][136] = TileType.RUNE_LEMBAS;
-  g[5][136] = TileType.RUNE_ELENDIL;
-  g[9][138] = TileType.RUNE_ROHAN;
+  g[5][136] = TileType.RUNE_NAUGLAMIR;
+  g[9][138] = TileType.RUNE_HORN;
   g[9][140] = TileType.RUNE_NARSIL;
   g[5][140] = TileType.RUNE_SILMARIL;
   g[5][138] = TileType.RUNE_PALANTIR;
   placePipe(g, 143, 10, 12);
   fillRect(g, 148, 8, 7, 1, TileType.BRIDGE);
-  g[8][151] = TileType.RUNE_MALLORN;
+  g[8][151] = TileType.RUNE_ATHELAS;
   g[8][153] = TileType.RUNE_CLOAK;
 
   // Sticky root-webs & bramble thorns
@@ -1470,7 +1470,7 @@ function buildFangornLevel(): LevelDefinition {
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
   sub[6][6] = TileType.RUNE_ENT;
-  sub[6][8] = TileType.RUNE_ROHAN;
+  sub[6][8] = TileType.RUNE_HORN;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_PALANTIR;
   placePipe(sub, 16, 10, 12);
@@ -1580,29 +1580,29 @@ function buildRohanLevel(): LevelDefinition {
   // Westfold Plains (early)
   g[9][6] = TileType.RUNE_SILMARIL;
   g[9][8] = TileType.RUNE_LEMBAS;
-  g[9][10] = TileType.RUNE_ROHAN;
-  g[9][12] = TileType.RUNE_SHADOWFAX;
+  g[9][10] = TileType.RUNE_HORN;
+  g[9][12] = TileType.RUNE_HORN;
   g[9][14] = TileType.RUNE_POWER;
   g[9][16] = TileType.RUNE_ATHELAS;
-  g[5][16] = TileType.RUNE_RINGIL;
+  g[5][16] = TileType.RUNE_AEGLOS;
   fillRect(g, 20, 9, 6, 1, TileType.BRICK);
   g[9][21] = TileType.RUNE_CLOAK;
   g[9][23] = TileType.RUNE_BOW;
   g[9][25] = TileType.RUNE_BOMBADIL;
   g[5][23] = TileType.RUNE_HORN;
   g[9][30] = TileType.RUNE_AEGLOS;
-  g[9][34] = TileType.RUNE_MALLORN;
+  g[9][34] = TileType.RUNE_ATHELAS;
   g[5][34] = TileType.RUNE_THORIN_KEY;
-  g[9][37] = TileType.RUNE_STAR;
+  g[9][37] = TileType.RUNE_SILMARIL;
   g[12][40] = TileType.BOUNCE_PAD;
 
   // Snowbourn Ford 1 (42..50)
   fillRect(g, 44, 11, 5, 1, TileType.BRIDGE);
 
   // Horse-lord Watchtower Plains (mid)
-  g[9][54] = TileType.RUNE_BLADE;
+  g[9][54] = TileType.RUNE_NARSIL;
   g[9][56] = TileType.RUNE_DURIN;
-  g[9][58] = TileType.RUNE_ROCKET;
+  g[9][58] = TileType.RUNE_BOW;
   fillRect(g, 61, 9, 5, 1, TileType.STONE_STEP);
   g[9][62] = TileType.RUNE_NARSIL;
   g[9][64] = TileType.MULTI_COIN_BRICK;
@@ -1610,9 +1610,9 @@ function buildRohanLevel(): LevelDefinition {
   placePipe(g, 70, 10, 12); // Secret pipe to Meduseld Vault!
   g[9][74] = TileType.RUNE_ENT;
   g[9][75] = TileType.RUNE_ENT;
-  g[9][78] = TileType.RUNE_EAGLE;
+  g[9][78] = TileType.RUNE_CLOAK;
   g[5][78] = TileType.RUNE_1UP;
-  g[9][81] = TileType.RUNE_PHIAL;
+  g[9][81] = TileType.RUNE_MITHRIL;
   g[5][81] = TileType.RUNE_NAUGLAMIR;
   g[12][86] = TileType.BOUNCE_PAD;
 
@@ -1621,12 +1621,12 @@ function buildRohanLevel(): LevelDefinition {
 
   // Checkpoint at col 102 + Harrowdale Steps
   g[9][104] = TileType.RUNE_MITHRIL;
-  g[9][106] = TileType.RUNE_MANWE;
-  g[9][108] = TileType.RUNE_STAFF;
+  g[9][106] = TileType.RUNE_RADAGAST;
+  g[9][108] = TileType.RUNE_SILMARIL;
   g[5][106] = TileType.RUNE_PALANTIR;
   g[9][113] = TileType.RUNE_PALANTIR;
-  g[9][116] = TileType.RUNE_ROHAN;
-  g[5][116] = TileType.RUNE_LUTHIEN;
+  g[9][116] = TileType.RUNE_HORN;
+  g[5][116] = TileType.RUNE_CLOAK;
   g[12][122] = TileType.BOUNCE_PAD;
 
   // Snowbourn Gorge 3 (124..134)
@@ -1634,7 +1634,7 @@ function buildRohanLevel(): LevelDefinition {
 
   // Edoras Citadel Causeway (late)
   g[9][138] = TileType.RUNE_LEMBAS;
-  g[5][138] = TileType.RUNE_BOOMERANG;
+  g[5][138] = TileType.RUNE_DURIN;
   g[9][140] = TileType.RUNE_NARSIL;
   g[9][142] = TileType.RUNE_AEGLOS;
   g[5][142] = TileType.RUNE_SILMARIL;
@@ -1642,7 +1642,7 @@ function buildRohanLevel(): LevelDefinition {
   placePipe(g, 145, 10, 12);
   fillRect(g, 149, 8, 7, 1, TileType.BRIDGE);
   g[8][151] = TileType.RUNE_PALANTIR;
-  g[8][153] = TileType.RUNE_ROHAN;
+  g[8][153] = TileType.RUNE_HORN;
 
   // Rohan siege stakes & signal fires
   g[12][28] = TileType.SPIKE_TRAP;
@@ -1663,8 +1663,8 @@ function buildRohanLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_ROHAN;
-  sub[6][8] = TileType.RUNE_SHADOWFAX;
+  sub[6][6] = TileType.RUNE_HORN;
+  sub[6][8] = TileType.RUNE_HORN;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_NARSIL;
   placePipe(sub, 16, 10, 12);
@@ -1775,15 +1775,15 @@ function buildHelmsDeepLevel(): LevelDefinition {
   g[9][11] = TileType.RUNE_POWER;
   g[9][13] = TileType.RUNE_ATHELAS;
   g[9][15] = TileType.RUNE_BOW;
-  g[5][15] = TileType.RUNE_RINGIL;
+  g[5][15] = TileType.RUNE_AEGLOS;
   g[9][17] = TileType.RUNE_CLOAK;
   fillRect(g, 21, 9, 6, 1, TileType.BRICK);
-  g[9][23] = TileType.RUNE_BLADE;
-  g[9][25] = TileType.RUNE_FROST_ORB;
-  g[5][24] = TileType.RUNE_GROND;
-  g[9][36] = TileType.RUNE_STAR;
-  g[9][40] = TileType.RUNE_MALLORN;
-  g[5][40] = TileType.RUNE_MIRROR;
+  g[9][23] = TileType.RUNE_NARSIL;
+  g[9][25] = TileType.RUNE_PALANTIR;
+  g[5][24] = TileType.RUNE_BEORN;
+  g[9][36] = TileType.RUNE_SILMARIL;
+  g[9][40] = TileType.RUNE_ATHELAS;
+  g[5][40] = TileType.RUNE_AEGIS_MIRROR;
   g[9][42] = TileType.RUNE_AEGLOS;
   g[12][43] = TileType.BOUNCE_PAD;
 
@@ -1794,10 +1794,10 @@ function buildHelmsDeepLevel(): LevelDefinition {
   // Middle Hornburg Ramparts & Armory
   g[9][57] = TileType.RUNE_DURIN;
   g[9][59] = TileType.RUNE_HORN;
-  g[9][61] = TileType.RUNE_SHADOWFAX;
+  g[9][61] = TileType.RUNE_HORN;
   fillRect(g, 62, 9, 5, 1, TileType.STONE_STEP);
-  g[9][63] = TileType.RUNE_ROCKET;
-  g[9][65] = TileType.RUNE_ROCKET;
+  g[9][63] = TileType.RUNE_BOW;
+  g[9][65] = TileType.RUNE_BOW;
   g[5][64] = TileType.RUNE_RING;
   fillRect(g, 70, 5, 5, 1, TileType.BRICK);
   g[9][70] = TileType.RUNE_NARSIL;
@@ -1810,10 +1810,10 @@ function buildHelmsDeepLevel(): LevelDefinition {
   g[9][84] = TileType.RUNE_MITHRIL;
   g[5][84] = TileType.RUNE_1UP;
   g[9][86] = TileType.MULTI_COIN_BRICK;
-  g[9][96] = TileType.RUNE_EAGLE;
-  g[5][96] = TileType.RUNE_EAGLE;
+  g[9][96] = TileType.RUNE_CLOAK;
+  g[5][96] = TileType.RUNE_CLOAK;
   g[9][99] = TileType.RUNE_PALANTIR;
-  g[5][99] = TileType.RUNE_LUTHIEN;
+  g[5][99] = TileType.RUNE_CLOAK;
   g[12][100] = TileType.BOUNCE_PAD;
 
   // Siege Gap 2 (cols 102..113) crossed via siege lift & upper battlement walkway
@@ -1821,18 +1821,18 @@ function buildHelmsDeepLevel(): LevelDefinition {
 
   // Inner Bailey & Great Hall Causeway
   fillRect(g, 118, 9, 7, 1, TileType.BRICK);
-  g[9][119] = TileType.RUNE_PHIAL;
-  g[5][119] = TileType.RUNE_PHIAL;
-  g[9][121] = TileType.RUNE_STAFF;
+  g[9][119] = TileType.RUNE_MITHRIL;
+  g[5][119] = TileType.RUNE_MITHRIL;
+  g[9][121] = TileType.RUNE_SILMARIL;
   g[9][123] = TileType.RUNE_BEORN;
   g[5][123] = TileType.RUNE_RADAGAST;
-  g[9][126] = TileType.RUNE_ROHAN;
+  g[9][126] = TileType.RUNE_HORN;
   placePipe(g, 132, 10, 12);
   g[9][136] = TileType.RUNE_BOW;
-  g[5][136] = TileType.RUNE_ELENDIL;
+  g[5][136] = TileType.RUNE_NAUGLAMIR;
   g[9][138] = TileType.RUNE_DURIN;
   g[5][138] = TileType.RUNE_LEMBAS;
-  g[9][140] = TileType.RUNE_SHADOWFAX;
+  g[9][140] = TileType.RUNE_HORN;
   g[5][140] = TileType.RUNE_SILMARIL;
   fillRect(g, 146, 8, 7, 1, TileType.BRIDGE);
 
@@ -1857,7 +1857,7 @@ function buildHelmsDeepLevel(): LevelDefinition {
   sub[6][6] = TileType.RUNE_DURIN;
   sub[6][8] = TileType.RUNE_BOW;
   sub[6][10] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_SHADOWFAX;
+  sub[6][12] = TileType.RUNE_HORN;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -2000,14 +2000,14 @@ function buildMinasTirithLevel(): LevelDefinition {
   g[9][9] = TileType.RUNE_LEMBAS;
   g[9][11] = TileType.RUNE_POWER;
   g[9][13] = TileType.RUNE_ATHELAS;
-  g[9][15] = TileType.RUNE_SHADOWFAX;
-  g[5][15] = TileType.RUNE_RINGIL;
+  g[9][15] = TileType.RUNE_HORN;
+  g[5][15] = TileType.RUNE_AEGLOS;
   g[9][17] = TileType.RUNE_CLOAK;
   fillRect(g, 21, 9, 5, 1, TileType.BRICK);
-  g[9][22] = TileType.RUNE_STAFF;
+  g[9][22] = TileType.RUNE_SILMARIL;
   g[9][24] = TileType.RUNE_DURIN;
-  g[9][36] = TileType.RUNE_STAR;
-  g[9][41] = TileType.RUNE_MALLORN;
+  g[9][36] = TileType.RUNE_SILMARIL;
+  g[9][41] = TileType.RUNE_ATHELAS;
   g[5][41] = TileType.RUNE_BOMBADIL;
   g[9][44] = TileType.RUNE_AEGLOS;
   g[12][45] = TileType.BOUNCE_PAD;
@@ -2018,10 +2018,10 @@ function buildMinasTirithLevel(): LevelDefinition {
 
   // Mid Citadel Terraces
   g[9][60] = TileType.RUNE_BOW;
-  g[9][62] = TileType.RUNE_ROCKET;
+  g[9][62] = TileType.RUNE_BOW;
   g[5][62] = TileType.RUNE_HORN;
   g[9][64] = TileType.RUNE_THORIN_KEY;
-  g[5][64] = TileType.RUNE_MANWE;
+  g[5][64] = TileType.RUNE_RADAGAST;
   g[9][68] = TileType.RUNE_NARSIL;
   g[5][68] = TileType.RUNE_NAUGLAMIR;
   placePipe(g, 70, 10, 12); // Secret pipe down to Citadel Treasury Vault!
@@ -2034,12 +2034,12 @@ function buildMinasTirithLevel(): LevelDefinition {
   g[9][84] = TileType.RUNE_MITHRIL;
   g[5][84] = TileType.RUNE_1UP;
   g[9][86] = TileType.MULTI_COIN_BRICK;
-  g[9][95] = TileType.RUNE_EAGLE;
-  g[5][95] = TileType.RUNE_EAGLE;
+  g[9][95] = TileType.RUNE_CLOAK;
+  g[5][95] = TileType.RUNE_CLOAK;
   g[9][99] = TileType.RUNE_ENT;
   g[9][100] = TileType.RUNE_ENT;
   g[9][101] = TileType.RUNE_PALANTIR;
-  g[5][101] = TileType.RUNE_LUTHIEN;
+  g[5][101] = TileType.RUNE_CLOAK;
   g[12][102] = TileType.BOUNCE_PAD;
 
   // Siege Fire Trench 2 (cols 104..116)
@@ -2047,20 +2047,20 @@ function buildMinasTirithLevel(): LevelDefinition {
 
   // Sixth Circle & Court of the Fountain
   fillRect(g, 121, 9, 6, 1, TileType.BRICK);
-  g[9][122] = TileType.RUNE_BLADE;
-  g[9][124] = TileType.RUNE_PHIAL;
-  g[5][124] = TileType.RUNE_PHIAL;
-  g[9][126] = TileType.RUNE_BOOMERANG;
-  g[5][126] = TileType.RUNE_FROST_ORB;
-  g[9][129] = TileType.RUNE_ROHAN;
+  g[9][122] = TileType.RUNE_NARSIL;
+  g[9][124] = TileType.RUNE_MITHRIL;
+  g[5][124] = TileType.RUNE_MITHRIL;
+  g[9][126] = TileType.RUNE_DURIN;
+  g[5][126] = TileType.RUNE_PALANTIR;
+  g[9][129] = TileType.RUNE_HORN;
   g[5][129] = TileType.RUNE_SILMARIL;
   placePipe(g, 134, 10, 12);
 
   g[9][140] = TileType.RUNE_DURIN;
-  g[5][140] = TileType.RUNE_GROND;
-  g[9][142] = TileType.RUNE_SHADOWFAX;
+  g[5][140] = TileType.RUNE_BEORN;
+  g[9][142] = TileType.RUNE_HORN;
   g[5][142] = TileType.RUNE_LEMBAS;
-  g[9][144] = TileType.RUNE_MALLORN;
+  g[9][144] = TileType.RUNE_ATHELAS;
   g[5][144] = TileType.RUNE_AEGLOS;
   g[4][152] = TileType.RUNE_CLOAK;
   fillRect(g, 148, 8, 8, 1, TileType.STONE_STEP);
@@ -2084,8 +2084,8 @@ function buildMinasTirithLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_MALLORN;
-  sub[6][8] = TileType.RUNE_SHADOWFAX;
+  sub[6][6] = TileType.RUNE_ATHELAS;
+  sub[6][8] = TileType.RUNE_HORN;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_HORN;
   placePipe(sub, 16, 10, 12);
@@ -2235,18 +2235,18 @@ function buildCirithUngolLevel(): LevelDefinition {
   // Shelob's Tunnel Entrance (early)
   g[9][6] = TileType.RUNE_SILMARIL;
   g[9][8] = TileType.RUNE_LEMBAS;
-  g[9][10] = TileType.RUNE_PHIAL; // Starlight against Shelob's gloom!
-  g[9][12] = TileType.RUNE_BLADE; // Sting glows fiercely!
+  g[9][10] = TileType.RUNE_MITHRIL; // Starlight against Shelob's gloom!
+  g[9][12] = TileType.RUNE_NARSIL; // Sting glows fiercely!
   g[9][14] = TileType.RUNE_CLOAK;
   g[9][16] = TileType.RUNE_POWER;
-  g[5][16] = TileType.RUNE_RINGIL;
+  g[5][16] = TileType.RUNE_AEGLOS;
   g[9][18] = TileType.RUNE_ATHELAS;
   fillRect(g, 21, 9, 6, 1, TileType.BRICK);
   g[9][22] = TileType.RUNE_AEGLOS;
-  g[9][24] = TileType.RUNE_MIRROR;
-  g[5][24] = TileType.RUNE_STAR;
+  g[9][24] = TileType.RUNE_AEGIS_MIRROR;
+  g[5][24] = TileType.RUNE_SILMARIL;
   g[9][33] = TileType.RUNE_BOW;
-  g[9][37] = TileType.RUNE_MALLORN;
+  g[9][37] = TileType.RUNE_ATHELAS;
   g[5][37] = TileType.RUNE_BEORN;
   g[12][42] = TileType.BOUNCE_PAD;
 
@@ -2257,8 +2257,8 @@ function buildCirithUngolLevel(): LevelDefinition {
   // Webbed Cavern Crossings (mid)
   g[9][57] = TileType.RUNE_DURIN;
   g[9][59] = TileType.RUNE_HORN;
-  g[9][61] = TileType.RUNE_ROCKET;
-  g[9][63] = TileType.RUNE_SHADOWFAX;
+  g[9][61] = TileType.RUNE_BOW;
+  g[9][63] = TileType.RUNE_HORN;
   fillRect(g, 66, 9, 5, 1, TileType.STONE_STEP);
   g[9][67] = TileType.RUNE_NARSIL;
   g[9][69] = TileType.MULTI_COIN_BRICK;
@@ -2269,7 +2269,7 @@ function buildCirithUngolLevel(): LevelDefinition {
   g[5][78] = TileType.RUNE_1UP;
 
   // Checkpoint at col 84
-  g[9][87] = TileType.RUNE_EAGLE;
+  g[9][87] = TileType.RUNE_CLOAK;
   g[9][89] = TileType.RUNE_MITHRIL;
   g[9][91] = TileType.RUNE_RADAGAST;
   g[5][91] = TileType.RUNE_NAUGLAMIR;
@@ -2280,20 +2280,20 @@ function buildCirithUngolLevel(): LevelDefinition {
   fillRect(g, 99, 7, 5, 1, TileType.BRIDGE);
 
   // Watchtower Bastion & Witch-king Bridge Approach (late)
-  g[9][111] = TileType.RUNE_STAFF;
-  g[9][113] = TileType.RUNE_ROHAN;
+  g[9][111] = TileType.RUNE_SILMARIL;
+  g[9][113] = TileType.RUNE_HORN;
   g[9][115] = TileType.RUNE_NARSIL;
-  g[5][115] = TileType.RUNE_LUTHIEN;
-  g[5][113] = TileType.RUNE_PHIAL;
+  g[5][115] = TileType.RUNE_CLOAK;
+  g[5][113] = TileType.RUNE_MITHRIL;
   placePipe(g, 118, 10, 12);
   g[9][122] = TileType.RUNE_CLOAK;
   g[9][124] = TileType.RUNE_AEGLOS;
-  g[5][125] = TileType.RUNE_ELENDIL;
+  g[5][125] = TileType.RUNE_NAUGLAMIR;
   g[9][126] = TileType.RUNE_LEMBAS;
   g[5][124] = TileType.RUNE_MITHRIL;
   g[5][126] = TileType.RUNE_PALANTIR;
-  g[9][128] = TileType.RUNE_ROHAN;
-  g[5][128] = TileType.RUNE_PHIAL;
+  g[9][128] = TileType.RUNE_HORN;
+  g[5][128] = TileType.RUNE_MITHRIL;
   g[5][129] = TileType.RUNE_SILMARIL;
 
   // Web snares, Morgul spikes & magma vents
@@ -2320,10 +2320,10 @@ function buildCirithUngolLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_PHIAL;
+  sub[6][6] = TileType.RUNE_MITHRIL;
   sub[6][8] = TileType.RUNE_NARSIL;
   sub[6][10] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_ROHAN;
+  sub[6][12] = TileType.RUNE_HORN;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -2444,29 +2444,29 @@ function buildMordorLevel(): LevelDefinition {
   g[9][14] = TileType.BRICK;
   g[9][15] = TileType.RUNE_BOMBADIL;
   g[5][15] = TileType.RUNE_THORIN_KEY;
-  g[9][16] = TileType.RUNE_EAGLE; // Great Eagle Feather!
-  g[9][17] = TileType.RUNE_EAGLE;
+  g[9][16] = TileType.RUNE_CLOAK; // Great Eagle Feather!
+  g[9][17] = TileType.RUNE_CLOAK;
   g[9][19] = TileType.RUNE_BOW;
-  g[5][19] = TileType.RUNE_RINGIL;
+  g[5][19] = TileType.RUNE_AEGLOS;
   g[9][21] = TileType.RUNE_CLOAK;
   g[12][23] = TileType.BOUNCE_PAD;
 
   // Obsidian wall obstacle
-  g[8][31] = TileType.RUNE_MALLORN;
+  g[8][31] = TileType.RUNE_ATHELAS;
   fillRect(g, 33, 10, 2, 3, TileType.STONE_STEP);
   g[8][35] = TileType.RUNE_LEMBAS;
-  g[8][37] = TileType.RUNE_STAR;
+  g[8][37] = TileType.RUNE_SILMARIL;
   g[8][39] = TileType.RUNE_POWER;
-  g[5][39] = TileType.RUNE_MANWE;
-  g[8][41] = TileType.RUNE_ROCKET;
-  g[8][42] = TileType.RUNE_ROCKET;
+  g[5][39] = TileType.RUNE_RADAGAST;
+  g[8][41] = TileType.RUNE_BOW;
+  g[8][42] = TileType.RUNE_BOW;
   g[8][44] = TileType.RUNE_AEGLOS;
 
   // Mid-section obsidian battlements
   fillRect(g, 62, 9, 5, 1, TileType.STONE_STEP);
   g[9][63] = TileType.RUNE_DURIN;
-  g[9][65] = TileType.RUNE_SHADOWFAX;
-  g[5][62] = TileType.RUNE_BLADE;
+  g[9][65] = TileType.RUNE_HORN;
+  g[5][62] = TileType.RUNE_NARSIL;
   g[5][64] = TileType.RUNE_RING; // One Ring before the big push!
   g[5][66] = TileType.RUNE_HORN;
   g[9][68] = TileType.RUNE_NARSIL;
@@ -2475,14 +2475,14 @@ function buildMordorLevel(): LevelDefinition {
 
   // Checkpoint at col 83
   fillRect(g, 88, 9, 5, 1, TileType.BRICK);
-  g[9][88] = TileType.RUNE_PHIAL;
-  g[9][89] = TileType.RUNE_BOOMERANG;
+  g[9][88] = TileType.RUNE_MITHRIL;
+  g[9][89] = TileType.RUNE_DURIN;
   g[9][90] = TileType.MULTI_COIN_BRICK;
   g[5][90] = TileType.RUNE_1UP;
-  g[9][91] = TileType.RUNE_PHIAL;
-  g[9][92] = TileType.RUNE_FROST_ORB;
+  g[9][91] = TileType.RUNE_MITHRIL;
+  g[9][92] = TileType.RUNE_PALANTIR;
   g[9][94] = TileType.RUNE_PALANTIR;
-  g[5][94] = TileType.RUNE_LUTHIEN;
+  g[5][94] = TileType.RUNE_CLOAK;
   fillRect(g, 96, 8, 4, 1, TileType.CRUMBLE_BRIDGE);
   g[12][104] = TileType.BOUNCE_PAD;
 
@@ -2497,13 +2497,13 @@ function buildMordorLevel(): LevelDefinition {
   g[13][125] = TileType.VENT_BASE;
 
   // Approach to Sammath Naur Bridge
-  g[9][118] = TileType.RUNE_ROHAN;
-  g[5][118] = TileType.RUNE_GROND;
+  g[9][118] = TileType.RUNE_HORN;
+  g[5][118] = TileType.RUNE_BEORN;
   fillRect(g, 120, 9, 5, 1, TileType.STONE_STEP);
-  g[9][120] = TileType.RUNE_BLADE;
-  g[9][121] = TileType.RUNE_STAFF;
+  g[9][120] = TileType.RUNE_NARSIL;
+  g[9][121] = TileType.RUNE_SILMARIL;
   g[5][121] = TileType.RUNE_BOW;
-  g[9][122] = TileType.RUNE_BLADE; // Anduril Flame of the West!
+  g[9][122] = TileType.RUNE_NARSIL; // Anduril Flame of the West!
   g[5][123] = TileType.RUNE_DURIN;
   g[9][124] = TileType.RUNE_MITHRIL;
   g[5][124] = TileType.RUNE_SILMARIL;
@@ -2632,18 +2632,18 @@ function buildDoriathLevel(): LevelDefinition {
   fillRect(g, 146, 13, 17, 2, TileType.GROUND);
 
   // Early Girdle of Melian Entrance (cols 0..62)
-  g[9][7] = TileType.RUNE_LUTHIEN;
+  g[9][7] = TileType.RUNE_CLOAK;
   g[9][9] = TileType.RUNE_LEMBAS;
   g[9][11] = TileType.RUNE_SILMARIL;
-  g[9][13] = TileType.RUNE_RINGIL;
+  g[9][13] = TileType.RUNE_AEGLOS;
   g[9][15] = TileType.RUNE_POWER;
   g[9][17] = TileType.RUNE_ATHELAS;
   fillRect(g, 20, 9, 6, 1, TileType.BRICK);
   g[9][21] = TileType.RUNE_BOW;
   g[9][23] = TileType.RUNE_CLOAK;
-  g[9][25] = TileType.RUNE_MIRROR;
+  g[9][25] = TileType.RUNE_AEGIS_MIRROR;
   g[5][23] = TileType.RUNE_BEORN;
-  g[9][33] = TileType.RUNE_STAR;
+  g[9][33] = TileType.RUNE_SILMARIL;
   g[9][37] = TileType.RUNE_NAUGLAMIR;
   g[12][43] = TileType.BOUNCE_PAD;
 
@@ -2653,18 +2653,18 @@ function buildDoriathLevel(): LevelDefinition {
   // Hidden Starlight Canopy & Werewolf March (mid: cols 63..124)
   g[9][58] = TileType.RUNE_DURIN;
   g[9][60] = TileType.RUNE_HORN;
-  g[9][64] = TileType.RUNE_ROCKET;
-  g[9][66] = TileType.RUNE_MALLORN;
+  g[9][64] = TileType.RUNE_BOW;
+  g[9][66] = TileType.RUNE_ATHELAS;
   fillRect(g, 68, 9, 5, 1, TileType.STONE_STEP);
-  g[9][69] = TileType.RUNE_BLADE;
+  g[9][69] = TileType.RUNE_NARSIL;
   g[9][71] = TileType.MULTI_COIN_BRICK;
   g[5][70] = TileType.RUNE_RING;
   placePipe(g, 76, 10, 12); // Secret pipe to Thousand Caves Vault
   g[9][80] = TileType.RUNE_ENT;
   g[9][81] = TileType.RUNE_ENT;
-  g[9][84] = TileType.RUNE_EAGLE;
+  g[9][84] = TileType.RUNE_CLOAK;
   g[5][84] = TileType.RUNE_1UP;
-  g[9][88] = TileType.RUNE_SHADOWFAX;
+  g[9][88] = TileType.RUNE_HORN;
   g[9][92] = TileType.RUNE_AEGLOS;
   g[12][95] = TileType.BOUNCE_PAD;
 
@@ -2675,8 +2675,8 @@ function buildDoriathLevel(): LevelDefinition {
   g[9][115] = TileType.RUNE_MITHRIL;
   g[9][117] = TileType.RUNE_RADAGAST;
   g[9][119] = TileType.RUNE_NARSIL;
-  g[5][117] = TileType.RUNE_PHIAL;
-  g[9][122] = TileType.RUNE_STAFF;
+  g[5][117] = TileType.RUNE_MITHRIL;
+  g[9][122] = TileType.RUNE_SILMARIL;
   g[9][124] = TileType.RUNE_PALANTIR;
   g[12][134] = TileType.BOUNCE_PAD;
 
@@ -2684,13 +2684,13 @@ function buildDoriathLevel(): LevelDefinition {
   fillRect(g, 138, 7, 5, 1, TileType.BRIDGE);
 
   // Menegroth Starlit Causeway (late: cols 125..187)
-  g[9][127] = TileType.RUNE_ROHAN;
+  g[9][127] = TileType.RUNE_HORN;
   g[9][130] = TileType.RUNE_LEMBAS;
   g[5][129] = TileType.RUNE_NAUGLAMIR;
   g[9][148] = TileType.RUNE_SILMARIL;
-  g[9][150] = TileType.RUNE_RINGIL;
-  g[5][149] = TileType.RUNE_ELENDIL;
-  g[9][153] = TileType.RUNE_LUTHIEN;
+  g[9][150] = TileType.RUNE_AEGLOS;
+  g[5][149] = TileType.RUNE_NAUGLAMIR;
+  g[9][153] = TileType.RUNE_CLOAK;
   placePipe(g, 156, 10, 12);
   fillRect(g, 159, 8, 4, 1, TileType.BRIDGE);
 
@@ -2718,7 +2718,7 @@ function buildDoriathLevel(): LevelDefinition {
   sub[6][6] = TileType.RUNE_SILMARIL;
   sub[6][8] = TileType.RUNE_NAUGLAMIR;
   sub[6][10] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_LUTHIEN;
+  sub[6][12] = TileType.RUNE_CLOAK;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -2837,7 +2837,7 @@ function buildGondolinLevel(): LevelDefinition {
   fillRect(g, 132, 11, 4, 2, TileType.STONE_STEP);
 
   // Outer Gates & Square of the Fountain (early: 0..62)
-  g[9][7] = TileType.RUNE_RINGIL;
+  g[9][7] = TileType.RUNE_AEGLOS;
   g[9][9] = TileType.RUNE_LEMBAS;
   g[9][11] = TileType.RUNE_SILMARIL;
   g[9][13] = TileType.RUNE_POWER;
@@ -2848,8 +2848,8 @@ function buildGondolinLevel(): LevelDefinition {
   g[9][24] = TileType.RUNE_THORIN_KEY;
   g[5][22] = TileType.RUNE_BOW;
   g[9][30] = TileType.RUNE_AEGLOS;
-  g[9][34] = TileType.RUNE_STAR;
-  g[9][38] = TileType.RUNE_MALLORN;
+  g[9][34] = TileType.RUNE_SILMARIL;
+  g[9][38] = TileType.RUNE_ATHELAS;
   g[12][44] = TileType.BOUNCE_PAD;
 
   // Aqueduct Chasm 1 (46..55)
@@ -2859,10 +2859,10 @@ function buildGondolinLevel(): LevelDefinition {
   // Plaza of the Seven Names (mid: 63..124)
   g[9][59] = TileType.RUNE_DURIN;
   g[9][61] = TileType.RUNE_HORN;
-  g[9][64] = TileType.RUNE_ROCKET;
-  g[9][66] = TileType.RUNE_SHADOWFAX;
+  g[9][64] = TileType.RUNE_BOW;
+  g[9][66] = TileType.RUNE_HORN;
   fillRect(g, 68, 9, 5, 1, TileType.BRICK);
-  g[9][69] = TileType.RUNE_BLADE;
+  g[9][69] = TileType.RUNE_NARSIL;
   g[9][71] = TileType.MULTI_COIN_BRICK;
   g[5][70] = TileType.RUNE_RING;
   placePipe(g, 76, 10, 12);
@@ -2870,7 +2870,7 @@ function buildGondolinLevel(): LevelDefinition {
   g[9][81] = TileType.RUNE_ENT;
   g[5][80] = TileType.RUNE_1UP;
   g[9][85] = TileType.RUNE_NAUGLAMIR;
-  g[9][89] = TileType.RUNE_EAGLE;
+  g[9][89] = TileType.RUNE_CLOAK;
   g[9][93] = TileType.RUNE_NARSIL;
   g[12][96] = TileType.BOUNCE_PAD;
 
@@ -2879,19 +2879,19 @@ function buildGondolinLevel(): LevelDefinition {
 
   // Checkpoint at col 112 + Tower of the King Approach
   g[9][115] = TileType.RUNE_MITHRIL;
-  g[9][117] = TileType.RUNE_MANWE;
-  g[9][119] = TileType.RUNE_PHIAL;
-  g[5][117] = TileType.RUNE_LUTHIEN;
-  g[9][121] = TileType.RUNE_STAFF;
+  g[9][117] = TileType.RUNE_RADAGAST;
+  g[9][119] = TileType.RUNE_MITHRIL;
+  g[5][117] = TileType.RUNE_CLOAK;
+  g[9][121] = TileType.RUNE_SILMARIL;
   placePipe(g, 124, 10, 12);
 
   // Late Siege Battery before Gothmog's Bridge (126..134)
   g[9][127] = TileType.RUNE_PALANTIR;
-  g[9][129] = TileType.RUNE_ROHAN;
+  g[9][129] = TileType.RUNE_HORN;
   g[5][127] = TileType.RUNE_SILMARIL;
-  g[5][129] = TileType.RUNE_RINGIL;
+  g[5][129] = TileType.RUNE_AEGLOS;
   g[9][131] = TileType.RUNE_LEMBAS;
-  g[5][131] = TileType.RUNE_BOOMERANG;
+  g[5][131] = TileType.RUNE_DURIN;
 
   // Siege traps & dragon-fire vents
   g[13][17] = TileType.VENT_BASE;
@@ -2916,8 +2916,8 @@ function buildGondolinLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_RINGIL;
-  sub[6][8] = TileType.RUNE_FROST_ORB;
+  sub[6][6] = TileType.RUNE_AEGLOS;
+  sub[6][8] = TileType.RUNE_PALANTIR;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_SILMARIL;
   placePipe(sub, 16, 10, 12);
@@ -3038,17 +3038,17 @@ function buildBragollachLevel(): LevelDefinition {
   // Western Vanguard of Fingolfin (early: 0..62)
   g[9][7] = TileType.RUNE_SILMARIL;
   g[9][9] = TileType.RUNE_LEMBAS;
-  g[9][11] = TileType.RUNE_RINGIL;
+  g[9][11] = TileType.RUNE_AEGLOS;
   g[9][13] = TileType.RUNE_POWER;
   g[9][15] = TileType.RUNE_ATHELAS;
   fillRect(g, 19, 9, 6, 1, TileType.BRICK);
-  g[9][20] = TileType.RUNE_GROND;
+  g[9][20] = TileType.RUNE_BEORN;
   g[9][22] = TileType.RUNE_CLOAK;
-  g[9][24] = TileType.RUNE_MIRROR;
+  g[9][24] = TileType.RUNE_AEGIS_MIRROR;
   g[5][22] = TileType.RUNE_BOW;
   g[9][30] = TileType.RUNE_AEGLOS;
-  g[9][34] = TileType.RUNE_STAR;
-  g[9][38] = TileType.RUNE_MALLORN;
+  g[9][34] = TileType.RUNE_SILMARIL;
+  g[9][38] = TileType.RUNE_ATHELAS;
   g[12][44] = TileType.BOUNCE_PAD;
 
   // Fire River 1 (46..55)
@@ -3058,10 +3058,10 @@ function buildBragollachLevel(): LevelDefinition {
   // Ard-galen Ash Plains (mid: 63..126)
   g[9][59] = TileType.RUNE_DURIN;
   g[9][61] = TileType.RUNE_HORN;
-  g[9][64] = TileType.RUNE_ROCKET;
-  g[9][66] = TileType.RUNE_SHADOWFAX;
+  g[9][64] = TileType.RUNE_BOW;
+  g[9][66] = TileType.RUNE_HORN;
   fillRect(g, 68, 9, 5, 1, TileType.STONE_STEP);
-  g[9][69] = TileType.RUNE_BLADE;
+  g[9][69] = TileType.RUNE_NARSIL;
   g[9][71] = TileType.MULTI_COIN_BRICK;
   g[5][70] = TileType.RUNE_RING;
   placePipe(g, 76, 10, 12);
@@ -3069,7 +3069,7 @@ function buildBragollachLevel(): LevelDefinition {
   g[9][81] = TileType.RUNE_ENT;
   g[5][80] = TileType.RUNE_1UP;
   g[9][85] = TileType.RUNE_NAUGLAMIR;
-  g[9][89] = TileType.RUNE_EAGLE;
+  g[9][89] = TileType.RUNE_CLOAK;
   g[9][93] = TileType.RUNE_NARSIL;
   g[12][96] = TileType.BOUNCE_PAD;
 
@@ -3079,16 +3079,16 @@ function buildBragollachLevel(): LevelDefinition {
   // Checkpoint at col 113 + Hithlum Approach
   g[9][115] = TileType.RUNE_MITHRIL;
   g[9][117] = TileType.RUNE_BEORN;
-  g[9][119] = TileType.RUNE_PHIAL;
-  g[5][117] = TileType.RUNE_LUTHIEN;
-  g[9][121] = TileType.RUNE_STAFF;
+  g[9][119] = TileType.RUNE_MITHRIL;
+  g[5][117] = TileType.RUNE_CLOAK;
+  g[9][121] = TileType.RUNE_SILMARIL;
   placePipe(g, 125, 10, 12);
 
   // Late Assault on Anfauglith (127..135)
   g[9][128] = TileType.RUNE_PALANTIR;
-  g[9][130] = TileType.RUNE_ROHAN;
+  g[9][130] = TileType.RUNE_HORN;
   g[5][128] = TileType.RUNE_SILMARIL;
-  g[5][130] = TileType.RUNE_RINGIL;
+  g[5][130] = TileType.RUNE_AEGLOS;
   g[9][132] = TileType.RUNE_LEMBAS;
   g[5][132] = TileType.RUNE_RADAGAST;
 
@@ -3116,9 +3116,9 @@ function buildBragollachLevel(): LevelDefinition {
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
   sub[6][6] = TileType.RUNE_SILMARIL;
-  sub[6][8] = TileType.RUNE_RINGIL;
+  sub[6][8] = TileType.RUNE_AEGLOS;
   sub[6][10] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_LUTHIEN;
+  sub[6][12] = TileType.RUNE_CLOAK;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -3206,7 +3206,6 @@ function buildBragollachLevel(): LevelDefinition {
       { kind: 'OLOG_HAI', col: 128, row: 12, patrolCols: [127, 133] },
       { kind: 'HARADRIM', col: 123, row: 12, patrolCols: [118, 129] },
       { kind: 'CAVE_DRAKE', col: 132, row: 10, patrolCols: [130, 135] },
-      { kind: 'WARG_RIDER', col: 129, row: 12, patrolCols: [124, 134] },
       { kind: 'FELL_BEAST', col: 129, row: 4, patrolCols: [120, 135] },
       { kind: 'RINGWRAITH', col: 132, row: 6, patrolCols: [123, 135] },
       { kind: 'VAMPIRE_BAT', col: 134, row: 5, patrolCols: [126, 138] },
@@ -3236,16 +3235,16 @@ function buildWeathertopLevel(): LevelDefinition {
 
   g[9][6] = TileType.RUNE_SILMARIL;
   g[9][8] = TileType.RUNE_LEMBAS;
-  g[9][10] = TileType.RUNE_PHIAL;
+  g[9][10] = TileType.RUNE_MITHRIL;
   g[9][12] = TileType.RUNE_POWER;
   g[9][14] = TileType.RUNE_ATHELAS;
   fillRect(g, 18, 9, 6, 1, TileType.STONE_STEP);
-  g[9][19] = TileType.RUNE_BLADE;
+  g[9][19] = TileType.RUNE_NARSIL;
   g[9][21] = TileType.RUNE_CLOAK;
   g[9][23] = TileType.RUNE_BOW;
-  g[5][21] = TileType.RUNE_STAR;
+  g[5][21] = TileType.RUNE_SILMARIL;
   g[9][30] = TileType.RUNE_NARSIL;
-  g[9][34] = TileType.RUNE_MALLORN;
+  g[9][34] = TileType.RUNE_ATHELAS;
   g[12][40] = TileType.BOUNCE_PAD;
 
   fillRect(g, 44, 11, 5, 1, TileType.BRIDGE);
@@ -3253,30 +3252,30 @@ function buildWeathertopLevel(): LevelDefinition {
   g[9][57] = TileType.RUNE_DURIN;
   g[9][59] = TileType.MULTI_COIN_BRICK;
   g[5][58] = TileType.RUNE_RING;
-  g[9][64] = TileType.RUNE_ROCKET;
-  g[9][67] = TileType.RUNE_SHADOWFAX;
+  g[9][64] = TileType.RUNE_BOW;
+  g[9][67] = TileType.RUNE_HORN;
   placePipe(g, 72, 10, 12);
   g[9][78] = TileType.RUNE_ENT;
   g[9][79] = TileType.RUNE_ENT;
   g[5][78] = TileType.RUNE_1UP;
-  g[9][84] = TileType.RUNE_EAGLE;
+  g[9][84] = TileType.RUNE_CLOAK;
   g[12][90] = TileType.BOUNCE_PAD;
 
   fillRect(g, 94, 8, 5, 1, TileType.CRUMBLE_BRIDGE);
   g[9][108] = TileType.RUNE_MITHRIL;
   g[9][110] = TileType.RUNE_HORN;
   g[5][110] = TileType.RUNE_NAUGLAMIR;
-  g[9][114] = TileType.RUNE_STAFF;
-  g[9][118] = TileType.RUNE_ROHAN;
+  g[9][114] = TileType.RUNE_SILMARIL;
+  g[9][118] = TileType.RUNE_HORN;
   g[12][128] = TileType.BOUNCE_PAD;
 
   fillRect(g, 132, 7, 5, 1, TileType.BRIDGE);
   g[9][143] = TileType.RUNE_PALANTIR;
   g[9][146] = TileType.RUNE_SILMARIL;
-  g[5][146] = TileType.RUNE_LUTHIEN;
+  g[5][146] = TileType.RUNE_CLOAK;
   placePipe(g, 149, 10, 12);
   fillRect(g, 152, 8, 7, 1, TileType.STONE_STEP);
-  g[8][154] = TileType.RUNE_RINGIL;
+  g[8][154] = TileType.RUNE_AEGLOS;
   g[8][156] = TileType.RUNE_AEGLOS;
 
   g[12][26] = TileType.SPIKE_TRAP;
@@ -3294,8 +3293,8 @@ function buildWeathertopLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_BLADE;
-  sub[6][8] = TileType.RUNE_PHIAL;
+  sub[6][6] = TileType.RUNE_NARSIL;
+  sub[6][8] = TileType.RUNE_MITHRIL;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_NARSIL;
   placePipe(sub, 16, 10, 12);
@@ -3388,45 +3387,45 @@ function buildLothlorienLevel(): LevelDefinition {
   fillRect(g, 100, 13, 28, 2, TileType.GROUND);
   fillRect(g, 138, 13, 48, 2, TileType.GROUND);
 
-  g[9][6] = TileType.RUNE_MALLORN;
+  g[9][6] = TileType.RUNE_ATHELAS;
   g[9][8] = TileType.RUNE_LEMBAS;
-  g[9][10] = TileType.RUNE_PHIAL;
-  g[9][12] = TileType.RUNE_MIRROR;
+  g[9][10] = TileType.RUNE_MITHRIL;
+  g[9][12] = TileType.RUNE_AEGIS_MIRROR;
   g[9][14] = TileType.RUNE_CLOAK;
   fillRect(g, 18, 9, 6, 1, TileType.BRIDGE);
   g[9][20] = TileType.RUNE_BOW;
   g[9][22] = TileType.RUNE_SILMARIL;
-  g[5][22] = TileType.RUNE_ELENDIL;
-  g[9][30] = TileType.RUNE_STAR;
+  g[5][22] = TileType.RUNE_NAUGLAMIR;
+  g[9][30] = TileType.RUNE_SILMARIL;
   g[12][38] = TileType.BOUNCE_PAD;
 
   fillRect(g, 42, 11, 5, 1, TileType.BRIDGE);
   fillRect(g, 54, 9, 6, 1, TileType.BRIDGE);
-  g[9][56] = TileType.RUNE_LUTHIEN;
+  g[9][56] = TileType.RUNE_CLOAK;
   g[9][58] = TileType.MULTI_COIN_BRICK;
   g[5][57] = TileType.RUNE_RING;
   g[9][64] = TileType.RUNE_RADAGAST;
-  g[9][67] = TileType.RUNE_SHADOWFAX;
+  g[9][67] = TileType.RUNE_HORN;
   placePipe(g, 72, 10, 12);
   g[9][77] = TileType.RUNE_ENT;
   g[9][78] = TileType.RUNE_ENT;
   g[5][77] = TileType.RUNE_1UP;
-  g[9][82] = TileType.RUNE_EAGLE;
+  g[9][82] = TileType.RUNE_CLOAK;
   g[12][86] = TileType.BOUNCE_PAD;
 
   fillRect(g, 90, 8, 5, 1, TileType.CRUMBLE_BRIDGE);
   g[9][104] = TileType.RUNE_MITHRIL;
   g[9][107] = TileType.RUNE_ATHELAS;
-  g[9][110] = TileType.RUNE_STAFF;
+  g[9][110] = TileType.RUNE_SILMARIL;
   g[5][110] = TileType.RUNE_NAUGLAMIR;
-  g[9][115] = TileType.RUNE_ROHAN;
-  g[9][120] = TileType.RUNE_MANWE;
+  g[9][115] = TileType.RUNE_HORN;
+  g[9][120] = TileType.RUNE_RADAGAST;
   g[12][126] = TileType.BOUNCE_PAD;
 
   fillRect(g, 130, 7, 5, 1, TileType.BRIDGE);
   g[9][141] = TileType.RUNE_NARSIL;
-  g[9][144] = TileType.RUNE_PHIAL;
-  g[5][144] = TileType.RUNE_RINGIL;
+  g[9][144] = TileType.RUNE_MITHRIL;
+  g[5][144] = TileType.RUNE_AEGLOS;
   placePipe(g, 148, 10, 12);
   fillRect(g, 152, 8, 7, 1, TileType.BRIDGE);
   g[8][154] = TileType.RUNE_AEGLOS;
@@ -3446,10 +3445,10 @@ function buildLothlorienLevel(): LevelDefinition {
   fillRect(sub, 25, 0, 1, 13, TileType.STONE_STEP);
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
-  sub[6][6] = TileType.RUNE_MALLORN;
-  sub[6][8] = TileType.RUNE_MIRROR;
+  sub[6][6] = TileType.RUNE_ATHELAS;
+  sub[6][8] = TileType.RUNE_AEGIS_MIRROR;
   sub[6][10] = TileType.RUNE_1UP;
-  sub[6][12] = TileType.RUNE_PHIAL;
+  sub[6][12] = TileType.RUNE_MITHRIL;
   placePipe(sub, 16, 10, 12);
   placePipe(sub, 21, 10, 12);
 
@@ -3548,38 +3547,38 @@ function buildEreborLevel(): LevelDefinition {
   g[9][12] = TileType.RUNE_DURIN;
   g[9][14] = TileType.RUNE_POWER;
   fillRect(g, 18, 9, 6, 1, TileType.STONE_STEP);
-  g[9][19] = TileType.RUNE_BOOMERANG;
-  g[9][21] = TileType.RUNE_FROST_ORB;
+  g[9][19] = TileType.RUNE_DURIN;
+  g[9][21] = TileType.RUNE_PALANTIR;
   g[9][23] = TileType.RUNE_NAUGLAMIR;
-  g[5][21] = TileType.RUNE_STAR;
+  g[5][21] = TileType.RUNE_SILMARIL;
   g[9][32] = TileType.RUNE_BOW;
   g[12][42] = TileType.BOUNCE_PAD;
 
   fillRect(g, 46, 11, 5, 1, TileType.BRIDGE);
   fillRect(g, 58, 9, 6, 1, TileType.BRICK);
-  g[9][59] = TileType.RUNE_ROCKET;
+  g[9][59] = TileType.RUNE_BOW;
   g[9][61] = TileType.MULTI_COIN_BRICK;
   g[5][60] = TileType.RUNE_RING;
-  g[9][66] = TileType.RUNE_BLADE;
+  g[9][66] = TileType.RUNE_NARSIL;
   placePipe(g, 74, 10, 12);
   g[9][80] = TileType.RUNE_ENT;
   g[9][81] = TileType.RUNE_ENT;
   g[5][80] = TileType.RUNE_1UP;
-  g[9][86] = TileType.RUNE_EAGLE;
+  g[9][86] = TileType.RUNE_CLOAK;
   g[12][92] = TileType.BOUNCE_PAD;
 
   fillRect(g, 96, 8, 5, 1, TileType.CRUMBLE_BRIDGE);
   g[9][110] = TileType.RUNE_SILMARIL;
-  g[9][113] = TileType.RUNE_GROND;
-  g[5][113] = TileType.RUNE_SHADOWFAX;
-  g[9][117] = TileType.RUNE_RINGIL;
-  g[9][122] = TileType.RUNE_ROHAN;
+  g[9][113] = TileType.RUNE_BEORN;
+  g[5][113] = TileType.RUNE_HORN;
+  g[9][117] = TileType.RUNE_AEGLOS;
+  g[9][122] = TileType.RUNE_HORN;
   g[12][130] = TileType.BOUNCE_PAD;
 
   fillRect(g, 134, 7, 5, 1, TileType.BRIDGE);
   g[9][146] = TileType.RUNE_NARSIL;
   g[9][149] = TileType.RUNE_PALANTIR;
-  g[5][149] = TileType.RUNE_PHIAL;
+  g[5][149] = TileType.RUNE_MITHRIL;
   placePipe(g, 152, 10, 12);
   fillRect(g, 155, 8, 7, 1, TileType.STONE_STEP);
   g[8][157] = TileType.RUNE_DURIN;
@@ -3704,13 +3703,13 @@ function buildBlackGateLevel(): LevelDefinition {
   g[9][8] = TileType.RUNE_LEMBAS;
   g[9][10] = TileType.RUNE_NARSIL;
   g[9][12] = TileType.RUNE_MITHRIL;
-  g[9][14] = TileType.RUNE_ROHAN;
+  g[9][14] = TileType.RUNE_HORN;
   fillRect(g, 18, 9, 6, 1, TileType.STONE_STEP);
-  g[9][19] = TileType.RUNE_GROND;
-  g[9][21] = TileType.RUNE_SHADOWFAX;
+  g[9][19] = TileType.RUNE_BEORN;
+  g[9][21] = TileType.RUNE_HORN;
   g[9][23] = TileType.RUNE_ATHELAS;
   g[5][21] = TileType.RUNE_BOW;
-  g[9][32] = TileType.RUNE_STAR;
+  g[9][32] = TileType.RUNE_SILMARIL;
   g[12][42] = TileType.BOUNCE_PAD;
 
   fillRect(g, 46, 11, 5, 1, TileType.BRIDGE);
@@ -3718,30 +3717,30 @@ function buildBlackGateLevel(): LevelDefinition {
   g[9][59] = TileType.RUNE_DURIN;
   g[9][61] = TileType.MULTI_COIN_BRICK;
   g[5][60] = TileType.RUNE_RING;
-  g[9][66] = TileType.RUNE_ROCKET;
+  g[9][66] = TileType.RUNE_BOW;
   placePipe(g, 74, 10, 12);
   g[9][80] = TileType.RUNE_ENT;
   g[9][81] = TileType.RUNE_ENT;
   g[5][80] = TileType.RUNE_1UP;
-  g[9][86] = TileType.RUNE_EAGLE;
+  g[9][86] = TileType.RUNE_CLOAK;
   g[12][94] = TileType.BOUNCE_PAD;
 
   fillRect(g, 99, 7, 6, 1, TileType.BRIDGE);
-  g[9][113] = TileType.RUNE_STAFF;
+  g[9][113] = TileType.RUNE_SILMARIL;
   g[9][116] = TileType.RUNE_HORN;
-  g[5][116] = TileType.RUNE_PHIAL;
-  g[9][120] = TileType.RUNE_RINGIL;
+  g[5][116] = TileType.RUNE_MITHRIL;
+  g[9][120] = TileType.RUNE_AEGLOS;
   g[9][125] = TileType.RUNE_BEORN;
   g[12][132] = TileType.BOUNCE_PAD;
 
   fillRect(g, 136, 7, 6, 1, TileType.BRIDGE);
   g[9][149] = TileType.RUNE_NARSIL;
-  g[9][151] = TileType.RUNE_ROHAN;
+  g[9][151] = TileType.RUNE_HORN;
   g[5][151] = TileType.RUNE_SILMARIL;
   placePipe(g, 154, 10, 12);
   fillRect(g, 158, 8, 7, 1, TileType.STONE_STEP);
   g[8][160] = TileType.RUNE_PALANTIR;
-  g[8][162] = TileType.RUNE_ELENDIL;
+  g[8][162] = TileType.RUNE_NAUGLAMIR;
 
   g[13][26] = TileType.VENT_BASE;
   g[12][37] = TileType.SPIKE_TRAP;
@@ -3759,7 +3758,7 @@ function buildBlackGateLevel(): LevelDefinition {
   fillRect(sub, 0, 0, 26, 2, TileType.STONE_STEP);
   fillRect(sub, 5, 10, 10, 3, TileType.BRICK);
   sub[6][6] = TileType.RUNE_NARSIL;
-  sub[6][8] = TileType.RUNE_ROHAN;
+  sub[6][8] = TileType.RUNE_HORN;
   sub[6][10] = TileType.RUNE_1UP;
   sub[6][12] = TileType.RUNE_SILMARIL;
   placePipe(sub, 16, 10, 12);
@@ -3792,7 +3791,7 @@ function buildBlackGateLevel(): LevelDefinition {
     pipeWarps: [
       { col: 74, row: 10, targetX: 2 * TILE_SIZE, targetY: 9 * TILE_SIZE, toSubArea: true, direction: 'DOWN' },
       { col: 16, row: 10, targetX: 154 * TILE_SIZE + 8, targetY: 8 * TILE_SIZE, toSubArea: false, direction: 'DOWN', label: 'EXIT' },
-      { col: 21, row: 10, targetX: 3 * TILE_SIZE, targetY: 11 * TILE_SIZE, toSubArea: false, direction: 'DOWN', targetStageIndex: 16, label: 'WARP 1-17' },
+      { col: 21, row: 10, targetX: 3 * TILE_SIZE, targetY: 11 * TILE_SIZE, toSubArea: false, direction: 'DOWN', targetStageIndex: 17, label: 'WARP 1-18' },
     ],
     platforms: [
       { col: 97, row: 11, widthCols: 3, endCol: 105, endRow: 10, speed: 84 },
@@ -3867,54 +3866,54 @@ function buildThangorodrimLevel(): LevelDefinition {
   // Gates of Angband (early: 0..63)
   g[9][6] = TileType.RUNE_SILMARIL;
   g[9][8] = TileType.RUNE_LEMBAS;
-  g[9][10] = TileType.RUNE_RINGIL;
+  g[9][10] = TileType.RUNE_AEGLOS;
   g[9][12] = TileType.RUNE_POWER;
   g[9][14] = TileType.RUNE_ATHELAS;
   fillRect(g, 17, 9, 6, 1, TileType.STONE_STEP);
-  g[9][18] = TileType.RUNE_ELENDIL;
+  g[9][18] = TileType.RUNE_NAUGLAMIR;
   g[9][20] = TileType.RUNE_CLOAK;
   g[9][22] = TileType.RUNE_BOMBADIL;
   g[5][20] = TileType.RUNE_BOW;
   g[9][25] = TileType.RUNE_AEGLOS;
   g[12][29] = TileType.BOUNCE_PAD;
-  g[9][41] = TileType.RUNE_STAR;
-  g[9][44] = TileType.RUNE_MALLORN;
+  g[9][41] = TileType.RUNE_SILMARIL;
+  g[9][44] = TileType.RUNE_ATHELAS;
   g[9][47] = TileType.RUNE_DURIN;
   g[9][50] = TileType.RUNE_HORN;
-  g[9][53] = TileType.RUNE_ROCKET;
-  g[9][56] = TileType.RUNE_SHADOWFAX;
+  g[9][53] = TileType.RUNE_BOW;
+  g[9][56] = TileType.RUNE_HORN;
   g[12][65] = TileType.BOUNCE_PAD;
 
   // Dungeons of Utumno & Vault Battlements (mid: 64..127)
   fillRect(g, 78, 9, 6, 1, TileType.BRICK);
-  g[9][79] = TileType.RUNE_BLADE;
+  g[9][79] = TileType.RUNE_NARSIL;
   g[9][81] = TileType.MULTI_COIN_BRICK;
   g[5][80] = TileType.RUNE_RING;
   g[9][83] = TileType.RUNE_NAUGLAMIR;
   g[5][83] = TileType.RUNE_1UP;
   g[9][88] = TileType.RUNE_ENT;
   g[9][89] = TileType.RUNE_ENT;
-  g[9][92] = TileType.RUNE_EAGLE;
+  g[9][92] = TileType.RUNE_CLOAK;
   g[9][95] = TileType.RUNE_NARSIL;
   g[9][98] = TileType.RUNE_MITHRIL;
-  g[5][98] = TileType.RUNE_PHIAL;
+  g[5][98] = TileType.RUNE_MITHRIL;
   g[12][103] = TileType.BOUNCE_PAD;
 
   // Checkpoint at col 115 + Morgoth's Iron Steps (late: 115..135)
   g[9][116] = TileType.RUNE_THORIN_KEY;
-  g[9][118] = TileType.RUNE_STAFF;
-  g[5][118] = TileType.RUNE_LUTHIEN;
+  g[9][118] = TileType.RUNE_SILMARIL;
+  g[5][118] = TileType.RUNE_CLOAK;
   g[9][120] = TileType.RUNE_PALANTIR;
-  g[9][122] = TileType.RUNE_ROHAN;
+  g[9][122] = TileType.RUNE_HORN;
   g[5][122] = TileType.RUNE_SILMARIL;
-  g[9][125] = TileType.RUNE_RINGIL;
-  g[5][125] = TileType.RUNE_MANWE;
+  g[9][125] = TileType.RUNE_AEGLOS;
+  g[5][125] = TileType.RUNE_RADAGAST;
   g[9][128] = TileType.RUNE_LEMBAS;
   g[5][128] = TileType.RUNE_MITHRIL;
   g[9][129] = TileType.RUNE_ATHELAS;
-  g[5][129] = TileType.RUNE_ROHAN;
+  g[5][129] = TileType.RUNE_HORN;
   g[9][130] = TileType.RUNE_SILMARIL;
-  g[5][130] = TileType.RUNE_PHIAL;
+  g[5][130] = TileType.RUNE_MITHRIL;
   g[9][131] = TileType.RUNE_NARSIL;
 
   // Iron thorns, saw-grinders & Balrog magma vents
@@ -4030,41 +4029,25 @@ function buildThangorodrimLevel(): LevelDefinition {
 export const ALL_POWERUP_RUNES: TileType[] = [
   TileType.RUNE_LEMBAS,
   TileType.RUNE_POWER,
-  TileType.RUNE_STAR,
   TileType.RUNE_1UP,
-  TileType.RUNE_ROCKET,
   TileType.RUNE_MITHRIL,
-  TileType.RUNE_EAGLE,
-  TileType.RUNE_BLADE,
   TileType.RUNE_ENT,
-  TileType.RUNE_PHIAL,
   TileType.RUNE_RING,
-  TileType.RUNE_STAFF,
   TileType.RUNE_HORN,
   TileType.RUNE_ATHELAS,
   TileType.RUNE_BOW,
   TileType.RUNE_DURIN,
-  TileType.RUNE_SHADOWFAX,
-  TileType.RUNE_MALLORN,
   TileType.RUNE_CLOAK,
   TileType.RUNE_AEGLOS,
   TileType.RUNE_NARSIL,
-  TileType.RUNE_PALANTIR,
-  TileType.RUNE_ROHAN,
   TileType.RUNE_SILMARIL,
-  TileType.RUNE_RINGIL,
   TileType.RUNE_NAUGLAMIR,
-  TileType.RUNE_LUTHIEN,
-  TileType.RUNE_BOOMERANG,
-  TileType.RUNE_FROST_ORB,
-  TileType.RUNE_GROND,
-  TileType.RUNE_MIRROR,
+  TileType.RUNE_PALANTIR,
+  TileType.RUNE_AEGIS_MIRROR,
   TileType.RUNE_BEORN,
   TileType.RUNE_RADAGAST,
-  TileType.RUNE_ELENDIL,
   TileType.RUNE_BOMBADIL,
   TileType.RUNE_THORIN_KEY,
-  TileType.RUNE_MANWE,
 ];
 
 const POWERUP_RUNE_SET = new Set<TileType>(ALL_POWERUP_RUNES);

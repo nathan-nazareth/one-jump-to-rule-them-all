@@ -107,49 +107,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'FLAME_OF_ANOR':
-      addRing('#fb923c', 6, 38, 0.36);
-      addBurst(14, ['#f97316', '#fbbf24', '#fef08a'], {
-        shape: 'EMBER',
-        minSpd: 85,
-        maxSpd: 205,
-        sizeMin: 4,
-        sizeMax: 7,
-        gravity: -120,
-        drag: 2.2,
-      });
-      addBurst(6, ['#fef08a', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 110,
-        maxSpd: 185,
-        sizeMin: 5,
-        sizeMax: 8,
-        gravity: 0,
-      });
-      break;
-
-    case 'FIREWORK_ROCKET':
-      addRing('#ef4444', 6, 42, 0.35);
-      addRing('#fbbf24', 4, 28, 0.25);
-      addBurst(16, ['#ef4444', '#f97316', '#fbbf24', '#fef08a', '#38bdf8'], {
-        shape: 'SPARK',
-        minSpd: 120,
-        maxSpd: 245,
-        sizeMin: 4,
-        sizeMax: 7,
-        gravity: 260,
-        drag: 2.8,
-        upwardBias: -65,
-      });
-      addBurst(6, ['#fef08a', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 85,
-        maxSpd: 165,
-        sizeMin: 5,
-        sizeMax: 9,
-        gravity: 0,
-      });
-      break;
 
     case 'MITHRIL_MAIL':
       addRing('#7dd3fc', 8, 38, 0.36);
@@ -186,19 +143,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'STAR_EARENDIL':
-      addRing('#fde047', 6, 46, 0.42);
-      addRing('#38bdf8', 4, 30, 0.3);
-      addBurst(18, ['#fde047', '#34d399', '#38bdf8', '#fb923c', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 115,
-        maxSpd: 250,
-        sizeMin: 5,
-        sizeMax: 9,
-        gravity: 80,
-        drag: 2.2,
-      });
-      break;
 
     case 'MIRUVOR_1UP':
       addRing('#4ade80', 6, 38, 0.36);
@@ -222,32 +166,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'FEATHER_GWAIHIR':
-      addRing('#f59e0b', 6, 40, 0.35);
-      addBurst(14, ['#fde68a', '#f59e0b', '#fef3c7', '#78350f'], {
-        shape: 'LEAF',
-        minSpd: 90,
-        maxSpd: 210,
-        sizeMin: 5,
-        sizeMax: 8,
-        gravity: 90,
-        drag: 2.2,
-        upwardBias: -95,
-      });
-      break;
-
-    case 'STING_BLADE':
-      addRing('#38bdf8', 6, 42, 0.34);
-      addBurst(14, ['#7dd3fc', '#e0f2fe', '#38bdf8', '#ffffff'], {
-        shape: 'SPARK',
-        minSpd: 120,
-        maxSpd: 245,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: 110,
-        drag: 2.8,
-      });
-      break;
 
     case 'ENT_DRAUGHT':
       addRing('#10b981', 8, 48, 0.4);
@@ -262,32 +180,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'PHIAL_GALADRIEL':
-      addRing('#e0f2fe', 8, 46, 0.42);
-      addBurst(16, ['#e0f2fe', '#bae6fd', '#fde047', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 85,
-        maxSpd: 215,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: -40,
-        drag: 2.6,
-      });
-      break;
-
-    case 'STAFF_WHITE':
-      addRing('#f8fafc', 8, 52, 0.4);
-      addRing('#fde047', 4, 34, 0.28);
-      addBurst(16, ['#ffffff', '#e0f2fe', '#fde047', '#38bdf8'], {
-        shape: 'STAR',
-        minSpd: 105,
-        maxSpd: 235,
-        sizeMin: 4.5,
-        sizeMax: 8.5,
-        gravity: 30,
-        drag: 2.5,
-      });
-      break;
 
     case 'HORN_GONDOR':
       addRing('#fbbf24', 10, 68, 0.46);
@@ -343,31 +235,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'SHADOWFAX_GRACE':
-      addRing('#f8fafc', 8, 52, 0.4);
-      addBurst(16, ['#f8fafc', '#e0f2fe', '#bae6fd', '#cbd5e1'], {
-        shape: 'STAR',
-        minSpd: 120,
-        maxSpd: 255,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: -30,
-        drag: 2.2,
-      });
-      break;
-
-    case 'GOLD_MALLORN':
-      addRing('#fbbf24', 10, 62, 0.44);
-      addBurst(16, ['#fbbf24', '#fef08a', '#f59e0b', '#ffffff'], {
-        shape: 'LEAF',
-        minSpd: 85,
-        maxSpd: 215,
-        sizeMin: 5,
-        sizeMax: 8.5,
-        gravity: 85,
-        drag: 2.3,
-      });
-      break;
 
     case 'ELVEN_CLOAK':
       addRing('#34d399', 8, 48, 0.38);
@@ -422,19 +289,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'ROHAN_STANDARD':
-      addRing('#f59e0b', 10, 66, 0.44);
-      addRing('#4ade80', 6, 40, 0.3);
-      addBurst(18, ['#fbbf24', '#fef08a', '#22c55e', '#ffffff'], {
-        shape: 'SPARK',
-        minSpd: 130,
-        maxSpd: 270,
-        sizeMin: 4.5,
-        sizeMax: 8.5,
-        gravity: 110,
-        drag: 2.2,
-      });
-      break;
 
     case 'SILMARIL_JEWEL':
       addRing('#fef9c3', 10, 64, 0.44);
@@ -450,19 +304,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'RINGIL_BLADE':
-      addRing('#38bdf8', 8, 52, 0.38);
-      addRing('#e0f2fe', 4, 34, 0.28);
-      addBurst(16, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff'], {
-        shape: 'SPARK',
-        minSpd: 120,
-        maxSpd: 255,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: 80,
-        drag: 2.6,
-      });
-      break;
 
     case 'NAUGLAMIR_NECKLACE':
       addRing('#fbbf24', 10, 58, 0.42);
@@ -477,59 +318,7 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'LUTHIEN_CLOAK':
-      addRing('#818cf8', 8, 52, 0.42);
-      addBurst(16, ['#a5b4fc', '#e0e7ff', '#38bdf8', '#c084fc'], {
-        shape: 'LEAF',
-        minSpd: 80,
-        maxSpd: 195,
-        sizeMin: 5,
-        sizeMax: 8.5,
-        gravity: 20,
-        drag: 2.6,
-      });
-      break;
-
-    case 'DWARVEN_HATCHET':
-      addRing('#fb923c', 8, 48, 0.36);
-      addBurst(15, ['#cbd5e1', '#f97316', '#fbbf24', '#e2e8f0'], {
-        shape: 'SPARK',
-        minSpd: 115,
-        maxSpd: 250,
-        sizeMin: 4,
-        sizeMax: 8,
-        gravity: 160,
-        drag: 2.4,
-      });
-      break;
-
-    case 'MITHRIN_FROST_ORB':
-      addRing('#38bdf8', 8, 52, 0.4);
-      addBurst(16, ['#e0f2fe', '#7dd3fc', '#38bdf8', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 95,
-        maxSpd: 225,
-        sizeMin: 4,
-        sizeMax: 8.5,
-        gravity: 50,
-        drag: 2.6,
-      });
-      break;
-
-    case 'GROND_MACE':
-      addRing('#ef4444', 10, 58, 0.4);
-      addBurst(16, ['#dc2626', '#f97316', '#78716c', '#fbbf24'], {
-        shape: 'SQUARE',
-        minSpd: 110,
-        maxSpd: 250,
-        sizeMin: 5,
-        sizeMax: 9,
-        gravity: 360,
-        drag: 1.9,
-      });
-      break;
-
-    case 'MIRROR_GALADRIEL':
+    case 'AEGIS_REFLECTING_MIRROR':
       addRing('#bae6fd', 8, 54, 0.42);
       addBurst(16, ['#ffffff', '#e0f2fe', '#7dd3fc', '#c7d2fe'], {
         shape: 'STAR',
@@ -569,18 +358,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'ELENDIL_STARLIGHT':
-      addRing('#60a5fa', 10, 58, 0.42);
-      addBurst(18, ['#60a5fa', '#e0f2fe', '#fde047', '#ffffff'], {
-        shape: 'STAR',
-        minSpd: 110,
-        maxSpd: 245,
-        sizeMin: 4.5,
-        sizeMax: 9,
-        gravity: 20,
-        drag: 2.5,
-      });
-      break;
 
     case 'BOMBADIL_SONG':
       addRing('#fde047', 10, 56, 0.42);
@@ -608,19 +385,6 @@ export function createItemCollectParticles(item: ItemEntity): Particle[] {
       });
       break;
 
-    case 'WIND_OF_MANWE':
-      addRing('#e0f2fe', 10, 62, 0.42);
-      addBurst(18, ['#f8fafc', '#bae6fd', '#7dd3fc', '#fde047'], {
-        shape: 'LEAF',
-        minSpd: 120,
-        maxSpd: 265,
-        sizeMin: 4.5,
-        sizeMax: 8.5,
-        gravity: -60,
-        drag: 2.0,
-        upwardBias: -105,
-      });
-      break;
   }
 
   return out;

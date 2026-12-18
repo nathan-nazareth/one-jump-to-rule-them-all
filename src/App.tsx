@@ -9,17 +9,14 @@ import {
   Crown,
   Eye,
   Feather,
-  Flag,
   Flame,
   Gem,
   Heart,
   Leaf,
   MapPin,
   Megaphone,
-  Moon,
   Pause,
   Play,
-  Rocket,
   RotateCcw,
   Settings,
   Shield,
@@ -32,7 +29,6 @@ import {
   User,
   Volume2,
   VolumeX,
-  Wand2,
   Wind,
   X,
   Zap,
@@ -66,36 +62,28 @@ const INITIAL_HUD: HudSnapshot = {
   sizeBonus: 0,
   hasRing: false,
   ringSeconds: 0,
-  starEarendilSeconds: 0,
   armorHits: 0,
   mithrilMastery: 0,
   showRunePreview: false,
-  rocketReady: false,
-  eagleFlaps: 0,
   giantSeconds: 0,
   giantStacks: 0,
-  phialSeconds: 0,
   hornSeconds: 0,
-  shadowfaxSeconds: 0,
   athelasWard: 0,
   shieldCharges: 0,
   meleeGuard: 0,
   cloakSeconds: 0,
   palantirSeconds: 0,
-  rohanSeconds: 0,
   nauglamirSeconds: 0,
-  luthienSeconds: 0,
-  mirrorSeconds: 0,
+  aegisMirrorSeconds: 0,
   beornSeconds: 0,
   radagastSeconds: 0,
-  elendilSeconds: 0,
   bombadilSeconds: 0,
   ereborSeconds: 0,
-  manweSeconds: 0,
   feverSeconds: 0,
   muted: false,
   inSubArea: false,
   defeatedEnemies: 0,
+  stageDefeatedEnemies: 0,
   stageBonus: 0,
   comboCount: 0,
   comboProgress: 0,
@@ -111,47 +99,13 @@ const INITIAL_HUD: HudSnapshot = {
 
 const FORM_LABEL: Record<HudSnapshot['form'], string> = {
   HALFLING: 'Halfling',
-  LEMBAS: 'Elven Cloak',
-  ISTARI: 'Hero Relic',
-  ROCKET: 'Firework Rocket',
+  LEMBAS: 'Lembas',
   MITHRIL: 'Mithril Mail',
-  EAGLE: 'Gwaihir Wings',
-  BLADE: 'Sting Blade',
-  WIZARD_WHITE: 'White Staff',
   BOW: 'Galadhrim Bow',
   HAMMER: 'Durin Hammer',
   SPEAR: 'Aeglos Spear',
   NARSIL: 'Narsil Flame',
   SILMARIL: 'Silmaril Jewel',
-  RINGIL: 'Ringil Blade',
-  BOOMERANG: 'Dwarven Hatchet',
-  FROST_ORB: 'Mithrim Frost Orb',
-  GROND: 'Grond Siege Mace',
-};
-
-const ISTARI_WEAPON_LABEL: Record<HeroId, string> = {
-  HOBBIT: 'Sting Wave',
-  SAM: 'Shire Pan',
-  LEGOLAS: 'Elven Bow',
-  GIMLI: 'Dwarven Axe',
-  ARAGORN: 'Andúril Wave',
-  GANDALF: 'Wizard Bolt',
-  BOROMIR: 'Gondor Blade',
-  EOWYN: 'Shieldmaiden Slash',
-  MERRY: 'Barrow Blade',
-  PIPPIN: 'Barrow Blade',
-  GALADRIEL: 'Nenya Starlight',
-  FEANOR: 'Silmaril Rays',
-  FINGOLFIN: 'Ringil Cleave',
-  LUTHIEN: 'Starlight Ray',
-  TURIN: 'Gurthang Wave',
-  EARENDIL: 'Starlight Ray',
-  THORIN: 'Orcrist Hammer',
-  ELROND: 'Vilya Starlight',
-  GLORFINDEL: 'Asfaloth Blade',
-  FARAMIR: 'Ranger Bow',
-  BARD: 'Black Arrow',
-  BOMBADIL: 'Golden Song',
 };
 
 const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
@@ -165,14 +119,14 @@ const HERO_OPTIONS: Array<{ id: HeroId; name: string; perk: string }> = [
   { id: 'EOWYN', name: 'Éowyn', perk: '+Stealthy · +Strong · -0 Wards' },
   { id: 'MERRY', name: 'Merry', perk: '+Stealth · +Air-Hop · -Weak Blows' },
   { id: 'PIPPIN', name: 'Pippin', perk: '+Stealth · +Coin Luck · -Weak Blows' },
-  { id: 'GALADRIEL', name: 'Galadriel', perk: '+Foes Flee* · -Giant Immune' },
+  { id: 'GALADRIEL', name: 'Galadriel', perk: '+Lesser Foes Flee · +Glide' },
   { id: 'FEANOR', name: 'Fëanor', perk: '+Sword · +2 Melee Guard · -Missiles' },
   { id: 'FINGOLFIN', name: 'Fingolfin', perk: '+Sword · +3 Melee Guard · -Missiles' },
   { id: 'LUTHIEN', name: 'Lúthien', perk: '+Shadow Veil · +Sleep & Walk' },
   { id: 'TURIN', name: 'Túrin', perk: '+6 Lives · +Action Shock · -Hordes' },
   { id: 'EARENDIL', name: 'Eärendil', perk: '+Dazzle · +Star-Hop · -Beacon' },
   { id: 'THORIN', name: 'Thorin Oakenshield', perk: '+Hammers · +2x Armor · -Heavy' },
-  { id: 'ELROND', name: 'Lord Elrond', perk: '+Phial · +Kingsfoil Ward · -Slow' },
+  { id: 'ELROND', name: 'Lord Elrond', perk: '+4 Lives · +Kingsfoil Ward · +Glide' },
   { id: 'GLORFINDEL', name: 'Glorfindel', perk: '+Agile · +Wraithbane · -Seen Far' },
   { id: 'FARAMIR', name: 'Faramir', perk: '+Stealthy · +Ranger Bow · -Light' },
   { id: 'BARD', name: 'Bard the Bowman', perk: '+Fast Arrows · +Dragonbane · -Armored' },
@@ -563,6 +517,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden && engineRef.current) {
+        engineRef.current.setInputKey('left', false);
+        engineRef.current.setInputKey('right', false);
+        engineRef.current.setInputKey('up', false);
+        engineRef.current.setInputKey('down', false);
+        engineRef.current.setInputKey('jump', false);
+        engineRef.current.setInputKey('run', false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
     if (!openDropdown) return;
     const onPointerDown = (e: PointerEvent) => {
       if (
@@ -578,18 +547,12 @@ export default function App() {
 
   const handleStart = useCallback(
     (stageIdx: number | null = selectedStage, hero: HeroId | null = selectedHero) => {
-      if (hero === null) {
-        setOpenDropdown('hero');
-        return;
-      }
-      if (stageIdx === null) {
-        setOpenDropdown('realm');
-        return;
-      }
+      const activeHero = hero ?? selectedHero ?? 'HOBBIT';
+      const activeStage = stageIdx ?? selectedStage ?? 0;
       setOpenDropdown(null);
       setSettingsOpen(false);
       setGuideOpen(false);
-      engineRef.current?.startNewGame(stageIdx, hero);
+      engineRef.current?.startNewGame(activeStage, activeHero);
     },
     [selectedStage, selectedHero]
   );
@@ -641,33 +604,30 @@ export default function App() {
   const handleToggleGuide = useCallback(() => {
     setOpenDropdown(null);
     setSettingsOpen(false);
-    setGuideOpen((prev) => {
-      const next = !prev;
-      if (next && engineRef.current?.getState() === 'PLAYING') {
-        pausedByModalRef.current = true;
-        engineRef.current.togglePause();
-      } else if (!next) {
-        resumeIfPausedByModal();
-      }
-      return next;
-    });
-  }, [resumeIfPausedByModal]);
+    setConfirmResetRecords(false);
+    const next = !guideOpen;
+    setGuideOpen(next);
+    if (next && engineRef.current?.getState() === 'PLAYING') {
+      pausedByModalRef.current = true;
+      engineRef.current.togglePause();
+    } else if (!next) {
+      resumeIfPausedByModal();
+    }
+  }, [guideOpen, resumeIfPausedByModal]);
 
   const handleToggleSettings = useCallback(() => {
     setOpenDropdown(null);
     setGuideOpen(false);
     setConfirmResetRecords(false);
-    setSettingsOpen((prev) => {
-      const next = !prev;
-      if (next && engineRef.current?.getState() === 'PLAYING') {
-        pausedByModalRef.current = true;
-        engineRef.current.togglePause();
-      } else if (!next) {
-        resumeIfPausedByModal();
-      }
-      return next;
-    });
-  }, [resumeIfPausedByModal]);
+    const next = !settingsOpen;
+    setSettingsOpen(next);
+    if (next && engineRef.current?.getState() === 'PLAYING') {
+      pausedByModalRef.current = true;
+      engineRef.current.togglePause();
+    } else if (!next) {
+      resumeIfPausedByModal();
+    }
+  }, [settingsOpen, resumeIfPausedByModal]);
 
   const handleUpdateSetting = useCallback((partial: Partial<GameSettings>) => {
     if (engineRef.current) {
@@ -778,18 +738,8 @@ export default function App() {
         if (settingsOpen || guideOpen || openDropdown) return;
         const st = engine.getState();
         if (st === 'TITLE_MENU') {
-          if (selectedHero === null) {
-            e.preventDefault();
-            setOpenDropdown('hero');
-            return;
-          }
-          if (selectedStage === null) {
-            e.preventDefault();
-            setOpenDropdown('realm');
-            return;
-          }
           e.preventDefault();
-          engine.startNewGame(selectedStage, selectedHero);
+          engine.startNewGame(selectedStage ?? 0, selectedHero ?? 'HOBBIT');
           return;
         }
         if (st === 'STAGE_CLEAR') {
@@ -799,7 +749,7 @@ export default function App() {
         }
         if (st === 'GAME_OVER' || st === 'VICTORY') {
           e.preventDefault();
-          engine.startNewGame(0, selectedHero ?? hud.hero);
+          engine.startNewGame(st === 'VICTORY' ? 0 : hud.stageIndex, selectedHero ?? hud.hero);
           return;
         }
       }
@@ -911,51 +861,9 @@ export default function App() {
 
             <div className="hidden md:flex items-center gap-3 text-xs font-medium text-stone-300">
               <div className="flex items-center gap-1.5">
-                {hud.form === 'ISTARI' ? (
-                  hud.hero === 'HOBBIT' ||
-                  hud.hero === 'ARAGORN' ||
-                  hud.hero === 'GIMLI' ||
-                  hud.hero === 'BOROMIR' ||
-                  hud.hero === 'EOWYN' ||
-                  hud.hero === 'MERRY' ||
-                  hud.hero === 'PIPPIN' ||
-                  hud.hero === 'FINGOLFIN' ||
-                  hud.hero === 'TURIN' ||
-                  hud.hero === 'THORIN' ||
-                  hud.hero === 'GLORFINDEL' ? (
-                    <Sword className="w-4 h-4 text-sky-300" />
-                  ) : hud.hero === 'GANDALF' ||
-                    hud.hero === 'GALADRIEL' ||
-                    hud.hero === 'FEANOR' ||
-                    hud.hero === 'LUTHIEN' ||
-                    hud.hero === 'EARENDIL' ||
-                    hud.hero === 'ELROND' ||
-                    hud.hero === 'BOMBADIL' ? (
-                    <Wand2 className="w-4 h-4 text-amber-200" />
-                  ) : hud.hero === 'LEGOLAS' ||
-                    hud.hero === 'FARAMIR' ||
-                    hud.hero === 'BARD' ? (
-                    <Feather className="w-4 h-4 text-emerald-300" />
-                  ) : (
-                    <Flame className="w-4 h-4 text-amber-300" />
-                  )
-                ) : hud.form === 'WIZARD_WHITE' ? (
-                  <Wand2 className="w-4 h-4 text-amber-100" />
-                ) : hud.form === 'SILMARIL' ? (
+                {hud.form === 'SILMARIL' ? (
                   <Gem className="w-4 h-4 text-sky-200" />
-                ) : hud.form === 'RINGIL' ? (
-                  <Sword className="w-4 h-4 text-sky-300" />
-                ) : hud.form === 'ROCKET' ? (
-                  <Rocket className="w-4 h-4 text-red-400" />
-                ) : hud.form === 'BOOMERANG' ? (
-                  <Sword className="w-4 h-4 text-amber-300" />
-                ) : hud.form === 'FROST_ORB' ? (
-                  <Sparkles className="w-4 h-4 text-cyan-300" />
-                ) : hud.form === 'GROND' ? (
-                  <Flame className="w-4 h-4 text-orange-400" />
-                ) : hud.form === 'EAGLE' ? (
-                  <Feather className="w-4 h-4 text-amber-200" />
-                ) : hud.form === 'BLADE' || hud.form === 'NARSIL' ? (
+                ) : hud.form === 'NARSIL' ? (
                   <Sword className="w-4 h-4 text-amber-200" />
                 ) : hud.form === 'SPEAR' ? (
                   <Sparkles className="w-4 h-4 text-sky-300" />
@@ -969,41 +877,24 @@ export default function App() {
                   <Shield className="w-4 h-4 text-emerald-400" />
                 )}
                 <span className="whitespace-nowrap">
-                  {hud.form === 'ISTARI' ? ISTARI_WEAPON_LABEL[hud.hero] : FORM_LABEL[hud.form]}
-                  {hud.form === 'ISTARI' ||
-                  hud.form === 'BLADE' ||
-                  hud.form === 'WIZARD_WHITE' ||
-                  hud.form === 'BOW' ||
+                  {FORM_LABEL[hud.form]}
+                  {hud.form === 'BOW' ||
                   hud.form === 'HAMMER' ||
                   hud.form === 'SPEAR' ||
                   hud.form === 'NARSIL' ||
-                  hud.form === 'SILMARIL' ||
-                  hud.form === 'RINGIL' ||
-                  hud.form === 'BOOMERANG' ||
-                  hud.form === 'FROST_ORB' ||
-                  hud.form === 'GROND'
+                  hud.form === 'SILMARIL'
                     ? hud.formTier > 1
                       ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                       : ''
-                    : hud.form === 'ROCKET'
-                      ? hud.formTier > 1
-                        ? ` Mk ${hud.formTier === 2 ? 'II' : 'III'}`
-                        : ''
-                      : hud.form === 'LEMBAS' && hud.sizeBonus > 0
-                        ? ` x${hud.sizeBonus + 1}`
-                        : ''}
+                    : hud.form === 'LEMBAS' && hud.sizeBonus > 0
+                      ? ` x${hud.sizeBonus + 1}`
+                      : ''}
                   {hud.form !== 'HALFLING' && hud.form !== 'LEMBAS' && hud.sizeBonus > 0
                     ? ` · Size +${hud.sizeBonus}`
                     : ''}
-                  {hud.form === 'ROCKET'
-                    ? hud.rocketReady
-                      ? ' · Ready'
-                      : ' · Cooling'
-                    : hud.form === 'EAGLE'
-                      ? ` · ${hud.eagleFlaps} Flaps`
-                      : hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
-                        ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
-                        : ''}
+                  {hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
+                    ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
+                    : ''}
                 </span>
               </div>
 
@@ -1014,10 +905,10 @@ export default function App() {
                 </div>
               )}
 
-              {hud.mirrorSeconds > 0 && (
+              {hud.aegisMirrorSeconds > 0 && (
                 <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
                   <Shield className="w-3.5 h-3.5 text-sky-300" />
-                  <span>Mirror {hud.mirrorSeconds}s</span>
+                  <span>Aegis Mirror {hud.aegisMirrorSeconds}s</span>
                 </div>
               )}
 
@@ -1035,13 +926,6 @@ export default function App() {
                 </div>
               )}
 
-              {hud.elendilSeconds > 0 && (
-                <div className="flex items-center gap-1 text-sky-100 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                  <span>Elendil {hud.elendilSeconds}s</span>
-                </div>
-              )}
-
               {hud.bombadilSeconds > 0 && (
                 <div className="flex items-center gap-1 text-yellow-200 font-semibold whitespace-nowrap font-mono-tabular">
                   <Sun className="w-3.5 h-3.5 text-yellow-300" />
@@ -1056,24 +940,10 @@ export default function App() {
                 </div>
               )}
 
-              {hud.manweSeconds > 0 && (
-                <div className="flex items-center gap-1 text-cyan-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Wind className="w-3.5 h-3.5 text-cyan-300" />
-                  <span>Gale {hud.manweSeconds}s</span>
-                </div>
-              )}
-
               {hud.nauglamirSeconds > 0 && (
                 <div className="flex items-center gap-1 text-amber-200 font-semibold whitespace-nowrap font-mono-tabular">
                   <Crown className="w-3.5 h-3.5 text-amber-300" />
                   <span>Nauglamír {hud.nauglamirSeconds}s</span>
-                </div>
-              )}
-
-              {hud.luthienSeconds > 0 && (
-                <div className="flex items-center gap-1 text-purple-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Moon className="w-3.5 h-3.5 text-purple-300" />
-                  <span>Lúthien {hud.luthienSeconds}s</span>
                 </div>
               )}
 
@@ -1105,13 +975,6 @@ export default function App() {
                 </div>
               )}
 
-              {hud.rohanSeconds > 0 && (
-                <div className="flex items-center gap-1 text-lime-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Flag className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Rohan {hud.rohanSeconds}s</span>
-                </div>
-              )}
-
               {hud.palantirSeconds > 0 && (
                 <div className="flex items-center gap-1 text-indigo-300 font-semibold whitespace-nowrap font-mono-tabular">
                   <Eye className="w-3.5 h-3.5 text-indigo-400" />
@@ -1126,13 +989,6 @@ export default function App() {
                 </div>
               )}
 
-              {hud.shadowfaxSeconds > 0 && (
-                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Zap className="w-3.5 h-3.5 text-sky-300" />
-                  <span>Swift {hud.shadowfaxSeconds}s</span>
-                </div>
-              )}
-
               {hud.giantSeconds > 0 && (
                 <div className="flex items-center gap-1 text-lime-300 font-semibold whitespace-nowrap font-mono-tabular">
                   <TreePine className="w-3.5 h-3.5 text-lime-400" />
@@ -1142,24 +998,10 @@ export default function App() {
                 </div>
               )}
 
-              {hud.phialSeconds > 0 && (
-                <div className="flex items-center gap-1 text-sky-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Sun className="w-3.5 h-3.5 text-sky-300" />
-                  <span>Phial {hud.phialSeconds}s</span>
-                </div>
-              )}
-
-              {hud.starEarendilSeconds > 0 && (
-                <div className="flex items-center gap-1 text-yellow-200 font-semibold whitespace-nowrap font-mono-tabular">
-                  <Sparkles className="w-3.5 h-3.5 text-yellow-300" />
-                  <span>Evenstar {hud.starEarendilSeconds}s</span>
-                </div>
-              )}
-
               {hud.hasRing && (
                 <div className="flex items-center gap-1 text-amber-300 font-semibold whitespace-nowrap font-mono-tabular">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Star {hud.ringSeconds}s</span>
+                  <span>Ring {hud.ringSeconds}s</span>
                 </div>
               )}
             </div>
@@ -1241,55 +1083,37 @@ export default function App() {
         {hud.gameState === 'PLAYING' && (
           <div className="flex md:hidden flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-stone-900/90 border border-stone-800 rounded-lg text-xs text-stone-200">
             <span className="font-medium">
-              {hud.form === 'ISTARI' ? ISTARI_WEAPON_LABEL[hud.hero] : FORM_LABEL[hud.form]}
-              {hud.form === 'ISTARI' ||
-              hud.form === 'BLADE' ||
-              hud.form === 'WIZARD_WHITE' ||
-              hud.form === 'BOW' ||
+              {FORM_LABEL[hud.form]}
+              {hud.form === 'BOW' ||
               hud.form === 'HAMMER' ||
               hud.form === 'SPEAR' ||
               hud.form === 'NARSIL' ||
-              hud.form === 'SILMARIL' ||
-              hud.form === 'RINGIL' ||
-              hud.form === 'BOOMERANG' ||
-              hud.form === 'FROST_ORB' ||
-              hud.form === 'GROND'
+              hud.form === 'SILMARIL'
                 ? hud.formTier > 1
                   ? ` ${hud.formTier === 2 ? 'II' : hud.formTier === 3 ? 'III' : 'IV'}`
                   : ''
-                : hud.form === 'ROCKET'
-                  ? hud.formTier > 1
-                    ? ` Mk ${hud.formTier === 2 ? 'II' : 'III'}`
-                    : ''
-                  : hud.form === 'LEMBAS' && hud.sizeBonus > 0
-                    ? ` x${hud.sizeBonus + 1}`
-                    : ''}
+                : hud.form === 'LEMBAS' && hud.sizeBonus > 0
+                  ? ` x${hud.sizeBonus + 1}`
+                  : ''}
               {hud.form !== 'HALFLING' && hud.form !== 'LEMBAS' && hud.sizeBonus > 0
                 ? ` · Size +${hud.sizeBonus}`
                 : ''}
-              {hud.form === 'ROCKET'
-                ? hud.rocketReady
-                  ? ' · Ready'
-                  : ' · Cooling'
-                : hud.form === 'EAGLE'
-                  ? ` · ${hud.eagleFlaps} Flaps`
-                  : hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
-                    ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
-                    : ''}
+              {hud.form === 'MITHRIL' && (hud.armorHits > 0 || hud.mithrilMastery > 0)
+                ? ` · Ward +${hud.armorHits}${hud.mithrilMastery > 0 ? ` · Forge +${hud.mithrilMastery}` : ''}`
+                : ''}
             </span>
             <div className="flex items-center gap-3 font-mono-tabular font-semibold">
               {hud.feverSeconds > 0 && <span className="text-amber-300">Fever 2x {hud.feverSeconds}s</span>}
-              {hud.mirrorSeconds > 0 && <span className="text-sky-200">Mirror {hud.mirrorSeconds}s</span>}
+              {hud.aegisMirrorSeconds > 0 && (
+                <span className="text-sky-200">Aegis Mirror {hud.aegisMirrorSeconds}s</span>
+              )}
               {hud.beornSeconds > 0 && <span className="text-amber-300">Beorn {hud.beornSeconds}s</span>}
               {hud.radagastSeconds > 0 && <span className="text-sky-200">Flock {hud.radagastSeconds}s</span>}
-              {hud.elendilSeconds > 0 && <span className="text-sky-100">Elendil {hud.elendilSeconds}s</span>}
               {hud.bombadilSeconds > 0 && <span className="text-yellow-200">Song {hud.bombadilSeconds}s</span>}
               {hud.ereborSeconds > 0 && <span className="text-amber-300">Erebor {hud.ereborSeconds}s</span>}
-              {hud.manweSeconds > 0 && <span className="text-cyan-200">Gale {hud.manweSeconds}s</span>}
               {hud.nauglamirSeconds > 0 && (
                 <span className="text-amber-200">Nauglamír {hud.nauglamirSeconds}s</span>
               )}
-              {hud.luthienSeconds > 0 && <span className="text-purple-200">Lúthien {hud.luthienSeconds}s</span>}
               {hud.shieldCharges > 0 && (
                 <span className="text-amber-200">Shield x{hud.shieldCharges}</span>
               )}
@@ -1300,22 +1124,14 @@ export default function App() {
                 <span className="text-emerald-300">Kingsfoil x{hud.athelasWard}</span>
               )}
               {hud.cloakSeconds > 0 && <span className="text-emerald-200">Cloak {hud.cloakSeconds}s</span>}
-              {hud.rohanSeconds > 0 && <span className="text-lime-200">Rohan {hud.rohanSeconds}s</span>}
               {hud.palantirSeconds > 0 && <span className="text-indigo-300">Orb {hud.palantirSeconds}s</span>}
               {hud.hornSeconds > 0 && <span className="text-amber-200">Horn {hud.hornSeconds}s</span>}
-              {hud.shadowfaxSeconds > 0 && (
-                <span className="text-sky-200">Swift {hud.shadowfaxSeconds}s</span>
-              )}
               {hud.giantSeconds > 0 && (
                 <span className="text-lime-300">
                   Ent{hud.giantStacks > 1 ? ` x${hud.giantStacks}` : ''} {hud.giantSeconds}s
                 </span>
               )}
-              {hud.phialSeconds > 0 && <span className="text-sky-200">Phial {hud.phialSeconds}s</span>}
-              {hud.starEarendilSeconds > 0 && (
-                <span className="text-yellow-200">Evenstar {hud.starEarendilSeconds}s</span>
-              )}
-              {hud.hasRing && <span className="text-amber-300">Star {hud.ringSeconds}s</span>}
+              {hud.hasRing && <span className="text-amber-300">Ring {hud.ringSeconds}s</span>}
               <span className="text-stone-400">T:{String(hud.timeLeft).padStart(3, '0')}</span>
             </div>
           </div>
@@ -1436,7 +1252,7 @@ export default function App() {
                 {/* Interactive menu and codex */}
                 <div className="relative z-10 p-4 sm:p-6 flex flex-col justify-between gap-4">
                   <div className="flex items-center justify-between text-xs font-medium text-stone-300 shrink-0">
-                    <span>Twenty Realms · Twenty-Two Heroes · 37 Relics</span>
+                    <span>Twenty Realms · Twenty-Two Heroes · 20 Relics</span>
                     <span className="font-mono-tabular">
                       High Score: {String(hud.highScore).padStart(6, '0')}
                     </span>
@@ -1765,7 +1581,7 @@ export default function App() {
                   <span aria-hidden="true">·</span>
                   <span>Jump / Glide / Flap: Space / W / Z</span>
                   <span aria-hidden="true">·</span>
-                  <span>Slash / Shoot / Rocket: Shift / X / J</span>
+                  <span>Slash / Shoot / Dash: Shift / X / J</span>
                   <span aria-hidden="true">·</span>
                   <span>Slam / Secret Pipe: Down / S</span>
                 </div>
@@ -1878,7 +1694,7 @@ export default function App() {
                   <div>
                     <div className="text-xs text-stone-400">Foes Bested</div>
                     <div className="font-mono-tabular font-bold text-stone-100 mt-0.5">
-                      {hud.defeatedEnemies}
+                      {hud.stageDefeatedEnemies}
                     </div>
                   </div>
                   <div>
@@ -2054,15 +1870,14 @@ export default function App() {
                 <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-stone-300">
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
                     <div className="font-semibold text-amber-300 uppercase tracking-wider text-[11px]">
-                      Relics &amp; Power-Ups (37)
+                      Relics &amp; Power-Ups (20)
                     </div>
                     <p><strong className="text-stone-100">Fever Rush (4x Combo / 10 Coins):</strong> Ignite 2x score multiplier, blistering sprint speed, and boosted leaps.</p>
-                    <p><strong className="text-stone-100">Hatchet, Frost Orb &amp; Grond:</strong> Hurl returning boomerangs, freeze foes into kickable ice-cubes, or smash brick walls with triple boss damage.</p>
-                    <p><strong className="text-stone-100">Mirror, Beorn, Radagast &amp; Elendil:</strong> Reflect shots, maul crowds in bear fury, summon bird guardians, or orbit twin star-comets.</p>
-                    <p><strong className="text-stone-100">Bombadil, Erebor &amp; Manwë:</strong> Shrug off thorns &amp; turn bolts into coins, double gold value with fountains, and launch gale jumps.</p>
-                    <p><strong className="text-stone-100">Silmaril, Ringil, Nauglamír &amp; Lúthien:</strong> Fire twin piercing rays, cleave bosses icy-cold, pull every coin &amp; star, or daze foes.</p>
-                    <p><strong className="text-stone-100">Aeglos, Narsil &amp; Elven Cloak:</strong> Hurl frost spears, unleash golden waves, or air-dash cleanly past spikes and webs.</p>
-                    <p><strong className="text-stone-100">Galadhrim Bow, Durin Hammer &amp; Gwaihir:</strong> Loose arrow volleys, seismic slams, and Eagle wing-flaps.</p>
+                    <p><strong className="text-stone-100">Lembas, Miruvor &amp; Mithril Mail:</strong> Grow in stature across 3 tiers, gain extra lives, or wrap in brick-slamming armor that shields against hits.</p>
+                    <p><strong className="text-stone-100">One Ring &amp; Ent-Draught:</strong> Turn invulnerable to defeat foes on contact, or tower as a giant Ent crushing everything underfoot.</p>
+                    <p><strong className="text-stone-100">Bow, Hammer, Aeglos, Narsil &amp; Silmaril:</strong> Fire homing arrows, smash bricks with storm hammers, hurl frost spears, cleave with golden waves, or purge bolts with twin rays.</p>
+                    <p><strong className="text-stone-100">Elven Cloak, Palantír, Horn &amp; Kingsfoil:</strong> Dash past spikes and webs, shock nearby foes, stun crowds with Gondor&apos;s horn, or carry a healing hit ward.</p>
+                    <p><strong className="text-stone-100">Nauglamír, Aegis Mirror, Beorn, Radagast, Bombadil &amp; Erebor:</strong> Magnetize treasure, reflect bolts from a starlight basin, maul in bear fury, summon bird guardians, turn shots to coins, and trigger gold fountains.</p>
                   </div>
 
                   <div className="space-y-2 bg-stone-950/60 border border-stone-800 rounded-lg p-3">
@@ -2071,7 +1886,7 @@ export default function App() {
                     </div>
                     <p><strong className="text-stone-100">Frodo · Samwise · Merry · Pippin · Tom Bombadil:</strong> Small &amp; stealthy — enemies ignore Hobbits until close, balanced by lighter direct blows. Frodo extends the One Ring; Sam starts with 4 lives; Merry has an air-hop; Pippin finds extra coins; Bombadil is immune to spikes, traps, and webs.</p>
                     <p><strong className="text-stone-100">Legolas · Gimli · Aragorn · Gandalf · Thorin:</strong> Legolas sprints fastest and leaps highest; Gimli&apos;s jump &amp; landing throw foes far (or crush in Mithril); Aragorn deals 2x strength; Gandalf hovers longer; Thorin Oakenshield wields Orcrist hammers with 2x armor wards.</p>
-                    <p><strong className="text-stone-100">Boromir · Faramir · Éowyn · Bard · Elrond · Galadriel · Glorfindel:</strong> Boromir blocks up to 5 thrown weapons; Faramir pairs stealth with ranger arrows; Éowyn strikes Nazgûl &amp; bosses harder; Bard fires rapid dragonbane arrows; Elrond begins with Phial starlight &amp; Kingsfoil; Glorfindel dazzles wraiths; Galadriel scatters lesser foes in terror.</p>
+                    <p><strong className="text-stone-100">Boromir · Faramir · Éowyn · Bard · Elrond · Galadriel · Glorfindel:</strong> Boromir blocks up to 5 thrown weapons; Faramir pairs stealth with ranger arrows; Éowyn strikes Nazgûl &amp; bosses harder; Bard fires rapid dragonbane arrows; Elrond begins with 4 lives, Kingsfoil Ward, and a glide; Glorfindel dazzles wraiths; Galadriel scatters lesser foes in terror.</p>
                     <p><strong className="text-stone-100">Fëanor · Fingolfin · Lúthien · Túrin · Eärendil:</strong> Noldor kings wield innate blades and soak melee hits while drawing crowds; Lúthien walks through sleeping foes; Túrin holds 6 lives &amp; shockwaves against hordes; Eärendil dazzles &amp; star-hops. In Moria, Mithril coins gradually empower your Mithril Coat across every attribute.</p>
                     <p><strong className="text-stone-100">Realms 1-1 to 1-20:</strong> Shire → Mirkwood (Giant Spiders &amp; The Necromancer) → Lake-town → Moria → Mount Doom → Weathertop → Lothlórien → Erebor → Black Gate → Doriath → Gondolin → Bragollach → Thangorodrim.</p>
                   </div>
@@ -2348,77 +2163,27 @@ export default function App() {
                 onLostPointerCapture={() => setTouchKey('run', false)}
                 className="touch-none h-12 px-4 rounded-xl bg-orange-600 active:bg-orange-500 text-white font-bold text-sm"
               >
-                {hud.form === 'ROCKET'
-                  ? 'Rocket'
-                  : hud.form === 'EAGLE'
-                    ? 'Swoop'
-                    : hud.form === 'MITHRIL'
-                      ? 'Bash'
-                      : hud.form === 'BLADE'
-                        ? 'Slash'
-                        : hud.form === 'NARSIL'
-                          ? 'Narsil'
-                          : hud.form === 'SILMARIL'
-                            ? 'Silmaril'
-                            : hud.form === 'RINGIL'
-                              ? 'Ringil'
-                              : hud.form === 'BOOMERANG'
-                                ? 'Hatchet'
-                                : hud.form === 'FROST_ORB'
-                                  ? 'Frost'
-                                  : hud.form === 'GROND'
-                                    ? 'Grond'
-                                    : hud.form === 'SPEAR'
-                                      ? 'Spear'
-                                      : hud.form === 'WIZARD_WHITE'
-                                        ? 'Staff'
-                                        : hud.form === 'BOW'
-                                          ? 'Bow'
-                                          : hud.form === 'HAMMER'
-                                            ? 'Hammer'
-                                            : hud.form === 'ISTARI'
-                                              ? hud.hero === 'LEGOLAS' ||
-                                                hud.hero === 'FARAMIR' ||
-                                                hud.hero === 'BARD'
-                                                ? 'Bow'
-                                                : hud.hero === 'GIMLI'
-                                                  ? 'Axe'
-                                                  : hud.hero === 'THORIN'
-                                                    ? 'Hammer'
-                                                    : hud.hero === 'ARAGORN' ||
-                                                        hud.hero === 'BOROMIR' ||
-                                                        hud.hero === 'EOWYN' ||
-                                                        hud.hero === 'MERRY' ||
-                                                        hud.hero === 'PIPPIN' ||
-                                                        hud.hero === 'FINGOLFIN' ||
-                                                        hud.hero === 'TURIN' ||
-                                                        hud.hero === 'GLORFINDEL'
-                                                      ? 'Blade'
-                                                      : hud.hero === 'GANDALF'
-                                                        ? 'Staff'
-                                                        : hud.hero === 'GALADRIEL' ||
-                                                            hud.hero === 'FEANOR' ||
-                                                            hud.hero === 'LUTHIEN' ||
-                                                            hud.hero === 'EARENDIL' ||
-                                                            hud.hero === 'ELROND' ||
-                                                            hud.hero === 'BOMBADIL'
-                                                          ? 'Light'
-                                                          : hud.hero === 'SAM'
-                                                            ? 'Pan'
-                                                            : 'Sting'
-                                              : hud.cloakSeconds > 0
-                                                ? 'Dash'
-                                                : hud.hornSeconds > 0
-                                                  ? 'Horn'
-                                                  : hud.beornSeconds > 0
-                                                    ? 'Roar'
-                                                    : hud.luthienSeconds > 0
-                                                      ? 'Song'
-                                                      : hud.palantirSeconds > 0
-                                                        ? 'Pulse'
-                                                        : hud.manweSeconds > 0
-                                                          ? 'Gale'
-                                                          : 'Strike'}
+                {hud.form === 'MITHRIL'
+                  ? 'Bash'
+                  : hud.form === 'NARSIL'
+                    ? 'Narsil'
+                    : hud.form === 'SILMARIL'
+                      ? 'Silmaril'
+                      : hud.form === 'SPEAR'
+                        ? 'Spear'
+                        : hud.form === 'BOW'
+                          ? 'Bow'
+                          : hud.form === 'HAMMER'
+                            ? 'Hammer'
+                            : hud.cloakSeconds > 0
+                              ? 'Dash'
+                              : hud.hornSeconds > 0
+                                ? 'Horn'
+                                : hud.beornSeconds > 0
+                                  ? 'Roar'
+                                  : hud.palantirSeconds > 0
+                                    ? 'Pulse'
+                                    : 'Strike'}
               </button>
               <button
                 type="button"
